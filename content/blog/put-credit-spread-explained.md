@@ -137,6 +137,8 @@ mark worse than the credit does not, by itself, mean the $119 has been lost;
 the [max loss post](/blog/credit-spread-max-loss) covers what a mark settles
 and what it does not.
 
+Related: [bull call spread explained](/blog/bull-call-spread-explained) prices a 50/52 call debit spread at the mark and the natural on the same chain.
+
 ## How does width change a put credit spread?
 
 Width sets the risk more than the credit does. Keep the 50 put and move the long put down to the 46, on the same chain. The

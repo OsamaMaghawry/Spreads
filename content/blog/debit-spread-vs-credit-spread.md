@@ -175,6 +175,8 @@ the 48/50 pair above shows. What the comparison actually measures is
 therefore not "credit or debit" but where the strikes sit and what the width
 less the premium leaves at risk.
 
+Related: [bull call spread explained](/blog/bull-call-spread-explained) prices this 50/52 call debit spread at the mid as well as the natural, and shows what it is worth before expiration.
+
 ## Frequently asked questions
 
 - **Is a debit spread safer than a credit spread?** This post ranks neither. On the same strikes the maximum loss and the break-even match, give or take a few cents. What differs is when the loss is paid (at the fill for the debit spread, held as collateral for the credit spread) and which short leg can be assigned early.
