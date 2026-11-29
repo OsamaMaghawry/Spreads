@@ -64,6 +64,8 @@ This is the part that differs from a calendar. The long call always covers the s
 
 The break-even is near 49.08, found by pricing the long call at each stock price at 40%. The shortcut some pages quote, long strike plus debit, gives 50.80 here: it leaves out the time value the long call still holds, which also moves with implied volatility.
 
+Related: put both calls on one expiration and this diagonal becomes a vertical; a [bull call spread](/blog/bull-call-spread-explained) on one date can gain at most the width between its strikes less the debit.
+
 ## How does a diagonal spread differ from a calendar spread?
 
 A calendar at the same 50 strike cost 0.94 in the [calendar spread post](/blog/calendar-spread-explained). Setting the two next to each other at the same near expiration shows what moving the strikes does:

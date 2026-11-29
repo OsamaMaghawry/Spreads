@@ -57,6 +57,8 @@ options approval tiers a broker offers, well below what a naked call or an
 uncovered straddle requires, since the broker is never exposed beyond the
 cash already set aside.
 
+Related: [options approval levels](/blog/options-approval-levels) places this same put on a common ladder of tiers, and shows why it commonly sits below a spread whose worst case is smaller.
+
 ## Example: one hypothetical cash-secured put on XYZ
 
 A hypothetical trader is willing to own XYZ at $50.00, while the stock
