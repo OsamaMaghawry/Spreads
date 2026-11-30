@@ -1,0 +1,37 @@
+<svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Value per share of the same hypothetical XYZ 50 long straddle, bought for 3.43, if the stock stays at 50 and implied volatility stays at 30%. With 30 days left it is worth 3.43; with 23 days, 3.00, a loss of $43 per straddle; with 15 days, 2.42, a loss of $101; with 7 days, 1.66, a loss of $177; with 1 day, 0.63, a loss of $280; at expiration, zero, a loss of the full $343. Each interval costs more per day than the one before.">
+  <rect width="720" height="360" fill="#FFFFFF"/>
+
+  <!-- legend -->
+  <rect x="150" y="22" width="16" height="16" fill="#767B8E"/>
+  <text x="174" y="36" font-size="15" fill="#14151C">value left</text>
+  <rect x="330" y="22" width="16" height="16" fill="#B4485C"/>
+  <text x="354" y="36" font-size="15" fill="#14151C">lost to time, stock unchanged</text>
+
+  <line x1="80" y1="300" x2="660" y2="300" stroke="#C9CEDC" stroke-width="1.5"/>
+  <line x1="80" y1="120.0" x2="660" y2="120.0" stroke="#B4485C" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="72" y="125.0" font-size="15" text-anchor="end" fill="#B4485C">3.43</text>
+  <text x="72" y="305" font-size="15" text-anchor="end" fill="#767B8E">0</text>
+  <rect x="100.3" y="120.0" width="56" height="180.0" fill="#767B8E"/>
+  <text x="128.3" y="110.0" font-size="15" font-weight="600" text-anchor="middle" fill="#14151C">3.43</text>
+  <text x="128.3" y="326" font-size="16" text-anchor="middle" fill="#14151C">30 d</text>
+  <rect x="197.0" y="142.6" width="56" height="157.4" fill="#767B8E"/>
+  <rect x="197.0" y="120.0" width="56" height="22.6" fill="#B4485C" opacity="0.85"/>
+  <text x="225.0" y="110.0" font-size="15" font-weight="600" text-anchor="middle" fill="#B4485C">-$43</text>
+  <text x="225.0" y="326" font-size="16" text-anchor="middle" fill="#14151C">23 d</text>
+  <rect x="293.7" y="173.0" width="56" height="127.0" fill="#767B8E"/>
+  <rect x="293.7" y="120.0" width="56" height="53.0" fill="#B4485C" opacity="0.85"/>
+  <text x="321.7" y="110.0" font-size="15" font-weight="600" text-anchor="middle" fill="#B4485C">-$101</text>
+  <text x="321.7" y="326" font-size="16" text-anchor="middle" fill="#14151C">15 d</text>
+  <rect x="390.3" y="212.9" width="56" height="87.1" fill="#767B8E"/>
+  <rect x="390.3" y="120.0" width="56" height="92.9" fill="#B4485C" opacity="0.85"/>
+  <text x="418.3" y="110.0" font-size="15" font-weight="600" text-anchor="middle" fill="#B4485C">-$177</text>
+  <text x="418.3" y="326" font-size="16" text-anchor="middle" fill="#14151C">7 d</text>
+  <rect x="487.0" y="266.9" width="56" height="33.1" fill="#767B8E"/>
+  <rect x="487.0" y="120.0" width="56" height="146.9" fill="#B4485C" opacity="0.85"/>
+  <text x="515.0" y="110.0" font-size="15" font-weight="600" text-anchor="middle" fill="#B4485C">-$280</text>
+  <text x="515.0" y="326" font-size="16" text-anchor="middle" fill="#14151C">1 d</text>
+  <rect x="583.7" y="120.0" width="56" height="180.0" fill="#B4485C" opacity="0.85"/>
+  <text x="611.7" y="110.0" font-size="15" font-weight="600" text-anchor="middle" fill="#B4485C">-$343</text>
+  <text x="611.7" y="326" font-size="16" text-anchor="middle" fill="#14151C">expiry</text>
+  <text x="370" y="350" font-size="14" text-anchor="middle" fill="#767B8E">days left, stock at 50</text>
+</svg>

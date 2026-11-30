@@ -69,6 +69,8 @@ The call sits above the put at 50 by about the interest on the strike, as [put-c
 
 The narrowest is about two-thirds of the widest, on the same chain at the same moment. Nothing in the chain explains the gap; only the arithmetic applied to it differs.
 
+Related: the [long straddle break-even](/blog/long-straddle-break-even) post holds this same 3.43 straddle as a position: 46.57 and 53.43 are its break-evens at expiration, and they sit closer in on every day before it.
+
 Under the model's bell curve, the ±4.30 range holds about 68% of outcomes, the raw straddle about 57%, and the two shortcuts about half. Those shares come from the model's assumptions, not from any record of how stocks have moved.
 
 ![On a hypothetical XYZ at 50 with 30 days left, the IV formula gives ±4.30, the straddle ±3.43, the weighted strangle ±2.99 and 85% of the straddle ±2.92, and a 46 strike sits inside only the widest.](/assets/blog/expected-move-three-methods.svg)
