@@ -41,6 +41,28 @@ switch. The arithmetic is shown so the replacement is one edit.
 | ← Signups connecting a live account | 25 % (the rest stay on paper, at least at first) | **~2,700 signups** |
 | ← Visitors signing up | 3 % (intent-matched educational traffic) | **~90,000 visitors** over 17 weeks ≈ **5,300 a week** ≈ **760 a day** |
 
+### Measured, Mon 30 Nov 2026 (W49): source `docs/growth/metrics/2026-11-29.json` on `main`
+
+`staging` has no snapshots after 2026-10-21. The daily snapshot commits to
+`main` only, so read it there.
+
+| Step | Benchmark | Measured | n | Use for planning |
+| --- | --- | --- | --- | --- |
+| Signups → live account traded | 25 % | **25 %** (1 of 4) | 4 | Keep 25 %. It matches the benchmark, but n = 4 is anecdote, not a rate |
+| Signups → any account connected | — | 75 % (3 of 4) | 4 | Not a plan rate. Recorded only |
+| Live → paid | 15 % | **not measurable**: billing is still hidden (`billing_visible` off), 0 paying | 0 | Keep the benchmark |
+| Visitors → signup | 3 % | **not measurable**: GA4 is not configured, so there is no visitor count | — | Keep the benchmark |
+| Organic search clicks a day | plan: 100–300 by December | **0.07** (2 clicks in 28 days; 415 impressions; CTR 0.48 %; average position 31.4) | 28 days | **Replace.** Organic is not 1/5 of the line. It is under 1/1,000 |
+| Signups a week | ~160 needed | **0** for 12 straight weeks; 4 in total; every source is `unknown` | 12 weeks | — |
+
+**What the measured rates say:** 100 paying by 31 Dec cannot be reached.
+Billing is not live, there are 0 paying users and there were 0 signups this
+quarter. Even at the benchmark rates, the 31 Dec target would need about
+2,700 signups in 31 days. This plan does not re-date the target, because a
+new date is the owner's call for the Friday board pack. Until then every
+weekly play is measured against signups with a known source. It is not
+measured against the 760-a-day line.
+
 Two levers change this by more than any channel does:
 
 - **Signup → live**: if the product's own paper experience pushes the rate
