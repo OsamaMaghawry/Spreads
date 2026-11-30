@@ -70,6 +70,8 @@ single difference sets everything else in the table below.
 | Worth nothing when | The stock finishes at or below the strike | The stock finishes at or above the strike |
 | If it is used, the seller must | Deliver 100 shares at the strike | Buy 100 shares at the strike |
 
+Related: [put-call parity](/blog/put-call-parity) ties a call and a put with the same strike and expiration to the stock itself, read off one hypothetical chain.
+
 ## Example: what all four positions settle for
 
 Hold both hypothetical contracts to expiration and the arithmetic is fixed.

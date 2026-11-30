@@ -104,6 +104,8 @@ at $45 is worth more than the right to buy at $55. What the table does not
 explain is the size of the gaps - why $640 and $65, rather than some other pair
 of numbers. That is the subject of the next post.
 
+Related: a call bought at one strike and a call sold at a higher strike on the same expiration, such as the 50 and the 55 above, form a [bull call spread](/blog/bull-call-spread-explained), a net debit whose risk moves with the price paid at the fill.
+
 ## Frequently asked questions
 
 - **Is there a "strike date" on an option?** No. An option has a strike price, the price shares change hands at, and an expiration date, the contract's last day. "Strike date" usually means one of those two.
