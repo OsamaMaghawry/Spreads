@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sma, ema, bollinger, rsi, macd, stochastic, atr, vwap, cleanIndicators, indicatorSeries, indicatorLabel, regressionChannel, sourceValue } from "./indicators.js";
+import { sma, ema, bollinger, rsi, macd, stochastic, atr, vwap, cleanIndicators, indicatorSeries, indicatorLabel, regressionChannel, sourceValue, volumeProfile, anchoredVwap, relativeVolume } from "./indicators.js";
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
@@ -134,4 +134,34 @@ test("a channel's settings kept within sense: choices from their list, bands may
   // The others as before.
   const [bb] = cleanIndicators([{ id: "b", type: "bb", params: { period: 20, mult: 2 } }]);
   assert.deepEqual(bb.params, { period: 20, mult: 2 });
+});
+
+test("volume profile: volume spread over each candle's range, the point of control and a 70% value area", () => {
+  const bars = [
+    { time: 1, open: 10, high: 11, low: 10, close: 11, volume: 100 },
+    { time: 2, open: 11, high: 12, low: 11, close: 11.5, volume: 300 },
+    { time: 3, open: 11.5, high: 12, low: 11, close: 11.2, volume: 100 }
+  ];
+  const p = volumeProfile(bars, 4, 70);
+  assert.equal(Math.round(p.total), 500);
+  assert.ok(p.poc > 11 && p.poc < 12);
+  assert.ok(p.val >= 10 && p.vah <= 12 && p.val < p.poc && p.vah > p.poc);
+  const inside = p.bins.filter((b) => b.inValue).reduce((a, b) => a + b.volume, 0);
+  assert.ok(inside >= 0.7 * p.total);
+  assert.equal(volumeProfile([], 10), null);
+});
+
+test("anchored VWAP from the highest high, and relative volume against earlier days at the same time", () => {
+  const bars = [
+    { time: 0, high: 10, low: 9, close: 9.5, volume: 100 },
+    { time: 60, high: 12, low: 11, close: 11.5, volume: 100 },
+    { time: 120, high: 11, low: 10, close: 10.5, volume: 300 }
+  ];
+  const a = anchoredVwap(bars, "high");
+  assert.equal(a[0], null);
+  assert.ok(Math.abs(a[1] - 11.5) < 1e-9);
+  assert.ok(Math.abs(a[2] - (11.5 * 100 + 10.5 * 300) / 400) < 1e-9);
+  const day = (t) => Math.floor(t / 86400);
+  const r = relativeVolume([{ time: 3600, volume: 100 }, { time: 86400 + 3600, volume: 300 }, { time: 2 * 86400 + 3600, volume: 100 }], 10, day);
+  assert.deepEqual(r, [null, 3, 0.5]);
 });

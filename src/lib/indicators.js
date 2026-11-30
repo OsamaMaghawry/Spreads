@@ -148,6 +148,108 @@ export function vwap(bars, sessionOf) {
   return out;
 }
 
+// ---------- volume: profile, anchored VWAP, relative volume ----------
+//
+// The owner, 30 Nov: "Can we build on DeltaMint Order Flow indicators like
+// DeepCharts and Quantower". The part that needs no tick data comes first:
+// these three read the chart's own candles. A candle's volume is spread evenly
+// over the prices it traded between, so the profile is an estimate of volume
+// at price, closer the shorter the candles; a footprint from every trade is
+// the futures replay's (Databento's trades).
+
+/**
+ * Volume at price over `bars`: `rows` equal price bins from the lowest low to
+ * the highest high, the point of control (the busiest bin) and the value
+ * area (the bins around it holding `va` percent of the volume, grown a bin at
+ * a time toward the busier side, as Market Profile does).
+ */
+export function volumeProfile(bars, rows = 60, va = 70) {
+  const list = (Array.isArray(bars) ? bars : []).filter((b) => Number(b.volume) > 0 && b.high >= b.low);
+  if (!list.length) return null;
+  const lo = Math.min(...list.map((b) => b.low));
+  const hi = Math.max(...list.map((b) => b.high));
+  const n = Math.max(2, Math.round(rows));
+  const step = hi > lo ? (hi - lo) / n : 1;
+  const bins = new Array(n).fill(0);
+  for (const b of list) {
+    const v = Number(b.volume);
+    if (b.high === b.low || hi === lo) { bins[Math.min(n - 1, Math.floor((b.close - lo) / step))] += v; continue; }
+    const first = Math.max(0, Math.floor((b.low - lo) / step));
+    const last = Math.min(n - 1, Math.floor((b.high - lo) / step - 1e-12));
+    for (let k = first; k <= last; k++) {
+      const top = Math.min(b.high, lo + (k + 1) * step);
+      const bottom = Math.max(b.low, lo + k * step);
+      if (top > bottom) bins[k] += v * (top - bottom) / (b.high - b.low);
+    }
+  }
+  const total = bins.reduce((a, c) => a + c, 0);
+  let poc = 0;
+  for (let k = 1; k < n; k++) if (bins[k] > bins[poc]) poc = k;
+  let a = poc, z = poc, inside = bins[poc];
+  while (inside < total * va / 100 && (a > 0 || z < n - 1)) {
+    const up = z < n - 1 ? bins[z + 1] : -1;
+    const down = a > 0 ? bins[a - 1] : -1;
+    if (up >= down) { z += 1; inside += up; } else { a -= 1; inside += down; }
+  }
+  return {
+    low: lo, high: hi, step, total,
+    bins: bins.map((v, k) => ({ from: lo + k * step, to: lo + (k + 1) * step, volume: v, inValue: k >= a && k <= z })),
+    poc: lo + (poc + 0.5) * step, vah: lo + (z + 1) * step, val: lo + a * step
+  };
+}
+
+/**
+ * VWAP from an anchor: the day's (or week's) first candle, the highest high
+ * or the lowest low among the candles; a null until the anchor.
+ */
+/** @param {any[]} bars @param {string} [anchor] @param {(t: number) => any} [sessionOf] */
+export function anchoredVwap(bars, anchor = "week", sessionOf = (t) => Math.floor(t / 86400)) {
+  const out = new Array(bars.length).fill(null);
+  if (!bars.length) return out;
+  let start = 0;
+  if (anchor === "high") start = bars.reduce((m, b, i) => (b.high > bars[m].high ? i : m), 0);
+  else if (anchor === "low") start = bars.reduce((m, b, i) => (b.low < bars[m].low ? i : m), 0);
+  else if (anchor === "session") { const last = sessionOf(bars.at(-1).time); start = bars.findIndex((b) => sessionOf(b.time) === last); }
+  else if (anchor === "week") {
+    const wk = (t) => { const d = new Date(t * 1000); const day = (d.getUTCDay() + 6) % 7; return Math.floor(t / 86400) - day; };
+    const last = wk(bars.at(-1).time);
+    start = bars.findIndex((b) => wk(b.time) === last);
+  }
+  let pv = 0, vol = 0;
+  for (let i = Math.max(0, start); i < bars.length; i++) {
+    const b = bars[i];
+    const v = Number(b.volume) || 0;
+    pv += ((b.high + b.low + b.close) / 3) * v;
+    vol += v;
+    out[i] = vol > 0 ? pv / vol : (b.high + b.low + b.close) / 3;
+  }
+  return out;
+}
+
+/**
+ * Relative volume: each candle's volume over the average of the candles at
+ * the same time of day on the `days` sessions before it (1.0 is normal); a
+ * null until one earlier session is loaded.
+ */
+/** @param {any[]} bars @param {number} [days] @param {(t: number) => any} [sessionOf] */
+export function relativeVolume(bars, days = 10, sessionOf = (t) => Math.floor(t / 86400)) {
+  const out = new Array(bars.length).fill(null);
+  const seen = new Map();
+  for (let i = 0; i < bars.length; i++) {
+    const b = bars[i];
+    const slot = ((b.time % 86400) + 86400) % 86400;
+    const past = seen.get(slot) || [];
+    const prior = past.filter((x) => x.day !== sessionOf(b.time)).slice(-days);
+    if (prior.length) {
+      const avg = prior.reduce((a, x) => a + x.v, 0) / prior.length;
+      out[i] = avg > 0 ? (Number(b.volume) || 0) / avg : null;
+    }
+    past.push({ day: sessionOf(b.time), v: Number(b.volume) || 0 });
+    seen.set(slot, past);
+  }
+  return out;
+}
+
 // ---------- standard deviation channel ----------
 //
 // The owner, 18 Nov, with TradingView's "Std Dev Chn" on NVDA (length 500,
@@ -220,6 +322,16 @@ export const INDICATORS = {
   sma: { label: "Moving average (SMA)", pane: "price", params: [{ key: "period", label: "Period", value: 50 }] },
   ema: { label: "Exponential MA (EMA)", pane: "price", params: [{ key: "period", label: "Period", value: 21 }] },
   vwap: { label: "VWAP", pane: "price", params: [] },
+  avwap: { label: "Anchored VWAP", pane: "price", params: [{ key: "anchor", label: "From", value: "week", options: ["session", "week", "high", "low"] }] },
+  // Drawn as one layer on the chart's right edge (profileLayer.js), not as lines.
+  vp: {
+    label: "Volume profile", pane: "price", params: [
+      { key: "range", label: "Range", value: "session", options: ["session", "all"] },
+      { key: "rows", label: "Rows", value: 60, min: 10, max: 200 },
+      { key: "va", label: "Value %", value: 70, min: 50, max: 95 }
+    ]
+  },
+  rvol: { label: "Relative volume", pane: "own", params: [{ key: "days", label: "Days", value: 10, min: 1, max: 30 }] },
   bb: { label: "Bollinger Bands", pane: "price", params: [{ key: "period", label: "Period", value: 20 }, { key: "mult", label: "Std dev", value: 2 }] },
   rsi: { label: "RSI", pane: "own", params: [{ key: "period", label: "Period", value: 14 }] },
   macd: { label: "MACD", pane: "own", params: [{ key: "fast", label: "Fast", value: 12 }, { key: "slow", label: "Slow", value: 26 }, { key: "signal", label: "Signal", value: 9 }] },
@@ -286,6 +398,9 @@ export function indicatorLabel(x) {
     case "sma": return `SMA ${p.period}`;
     case "ema": return `EMA ${p.period}`;
     case "vwap": return "VWAP";
+    case "avwap": return `AVWAP ${{ session: "day", week: "week", high: "high", low: "low" }[p.anchor] || p.anchor}`;
+    case "vp": return `Vol profile ${p.range === "all" ? "all" : "day"}`;
+    case "rvol": return `RVOL ${p.days}`;
     case "bb": return `BB ${p.period}, ${p.mult}`;
     case "rsi": return `RSI ${p.period}`;
     case "macd": return `MACD ${p.fast}, ${p.slow}, ${p.signal}`;
@@ -312,6 +427,22 @@ export function indicatorSeries(x, bars, sessionOf) {
     case "sma": return { lines: [line("sma", sma(closes, p.period), x.color)] };
     case "ema": return { lines: [line("ema", ema(closes, p.period), x.color)] };
     case "vwap": return { lines: [line("vwap", vwap(bars, sessionOf), x.color, { width: 2 })] };
+    case "avwap": return { lines: [line("avwap", anchoredVwap(bars, p.anchor, sessionOf), x.color, { width: 2 })] };
+    case "vp": {
+      // The day's candles, or every candle loaded; the legend reads the point of control.
+      const last = bars.length ? sessionOf(bars.at(-1).time) : null;
+      const use = p.range === "all" ? bars : bars.filter((b) => sessionOf(b.time) === last);
+      const prof = volumeProfile(use, p.rows, p.va);
+      const at = (v) => bars.map((b) => ({ time: b.time, value: v }));
+      return { lines: [], legend: prof ? [{ key: "poc", color: "#7c3aed", data: at(prof.poc) }, { key: "vah", color: "#94a3b8", data: at(prof.vah) }, { key: "val", color: "#94a3b8", data: at(prof.val) }] : [], profile: prof ? { ...prof, color: x.color } : null };
+    }
+    case "rvol": {
+      const r = relativeVolume(bars, p.days, sessionOf);
+      return {
+        lines: [{ ...line("rvol", r, "#64748b"), kind: "histogram", data: r.map((value, i) => (value === null ? null : { time: bars[i].time, value, color: value >= 2 ? "#7c3aedcc" : value >= 1 ? "#64748b99" : "#94a3b855" })).filter(Boolean) }],
+        levels: [1, 2]
+      };
+    }
     case "bb": {
       const b = bollinger(closes, p.period, p.mult);
       return { lines: [line("upper", b.upper, x.color), line("mid", b.mid, x.color, { dashed: true }), line("lower", b.lower, x.color)] };

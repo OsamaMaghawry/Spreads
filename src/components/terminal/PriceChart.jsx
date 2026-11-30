@@ -12,6 +12,7 @@ import useAccountSetting from "@/components/terminal/useAccountSetting";
 import { replayCandles, REPLAY_INTERVALS } from "@/lib/replay";
 import { DrawingLayer } from "./drawingLayer";
 import { ChannelLayer } from "./channelLayer";
+import { ProfileLayer } from "./profileLayer";
 import { chartGamma, gexLines as gexLineList, GEX_LINE_KINDS, anyGexLine, hedgePct } from "@/lib/gexChart";
 import { money } from "@/lib/gex";
 import { CALL, PUT, FLIP, INK, at as gexAt, dist as gexDist } from "@/components/terminal/gexParts";
@@ -134,7 +135,7 @@ function momentText(t, crypto, interval) {
 }
 
 // An indicator's value: a price on the candles, two places (four when small) in a pane of its own.
-const indicatorValue = (type, v) => (v === null || v === undefined ? "—" : INDICATORS[type].pane === "price" ? px(v) : v.toFixed(Math.abs(v) < 1 ? 4 : 2));
+const indicatorValue = (type, v) => (v === null || v === undefined ? "—" : type === "rvol" ? `${v.toFixed(2)}×` : INDICATORS[type].pane === "price" ? px(v) : v.toFixed(Math.abs(v) < 1 ? 4 : 2));
 
 /**
  * Top left of the chart: the candle under the pointer (the latest without
@@ -219,6 +220,7 @@ function PriceChart({
   const layerRef = useRef(null);
   // The standard deviation channels' own layer (channelLayer.js).
   const channelRef = useRef(null);
+  const profileRef = useRef(null);
   const lastRef = useRef(null);
   // The first candle built from live trades since the history was read: what
   // the history read again is joined to, never drawn over.
@@ -403,6 +405,9 @@ function PriceChart({
     const channels = new ChannelLayer();
     candles.attachPrimitive(channels);
     channelRef.current = channels;
+    const profile = new ProfileLayer();
+    candles.attachPrimitive(profile);
+    profileRef.current = profile;
     markersRef.current = createSeriesMarkers(candles, []);
     candlesRef.current = candles;
     layerRef.current = layer;
@@ -728,15 +733,18 @@ function PriceChart({
     const day = (t) => sessionDay(t, cryptoRef.current);
     const data = {};
     const channels = [];
+    const profiles = [];
     for (const { ind, series } of indSeriesRef.current) {
       const out = indicatorSeries(ind, bars, day);
       out.lines.forEach((l, i) => series[i]?.setData(l.data));
       // A channel has no lines of its own: the legend reads its centre line.
       data[ind.id] = (out.lines.length ? out.lines : out.legend || []).map((l) => l.data);
       if (out.channel) channels.push(out.channel);
+      if (out.profile) profiles.push(out.profile);
     }
     indDataRef.current = data;
     channelRef.current?.set(channels);
+    profileRef.current?.set(profiles);
   }, []);
   const scheduleIndicators = useCallback(() => {
     if (!indTimer.current) indTimer.current = setTimeout(paintIndicators, 500);
