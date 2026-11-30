@@ -332,6 +332,11 @@ export const INDICATORS = {
     ]
   },
   rvol: { label: "Relative volume", pane: "own", params: [{ key: "days", label: "Days", value: 10, min: 1, max: 30 }] },
+  // From the share's trades (functions/terminal "flow", _shared/orderFlow.js):
+  // `flow` marks the ones that need them read.
+  delta: { label: "Delta (buys − sells)", pane: "own", params: [], flow: true },
+  cvd: { label: "Cumulative delta", pane: "own", params: [], flow: true },
+  bubbles: { label: "Big trades (bubbles)", pane: "price", params: [{ key: "min", label: "From size", value: 5000, min: 100, max: 10000000 }], flow: true },
   bb: { label: "Bollinger Bands", pane: "price", params: [{ key: "period", label: "Period", value: 20 }, { key: "mult", label: "Std dev", value: 2 }] },
   rsi: { label: "RSI", pane: "own", params: [{ key: "period", label: "Period", value: 14 }] },
   macd: { label: "MACD", pane: "own", params: [{ key: "fast", label: "Fast", value: 12 }, { key: "slow", label: "Slow", value: 26 }, { key: "signal", label: "Signal", value: 9 }] },
@@ -401,6 +406,9 @@ export function indicatorLabel(x) {
     case "avwap": return `AVWAP ${{ session: "day", week: "week", high: "high", low: "low" }[p.anchor] || p.anchor}`;
     case "vp": return `Vol profile ${p.range === "all" ? "all" : "day"}`;
     case "rvol": return `RVOL ${p.days}`;
+    case "delta": return "Delta";
+    case "cvd": return "Cum. delta";
+    case "bubbles": return `Big trades ${Number(p.min).toLocaleString("en-US")}+`;
     case "bb": return `BB ${p.period}, ${p.mult}`;
     case "rsi": return `RSI ${p.period}`;
     case "macd": return `MACD ${p.fast}, ${p.slow}, ${p.signal}`;
@@ -416,7 +424,7 @@ export function indicatorLabel(x) {
  * line, each a list of { time, value } with the warm-up bars left out.
  * Reference lines (RSI 70/30, Stochastic 80/20) come back as `levels`.
  */
-export function indicatorSeries(x, bars, sessionOf) {
+export function indicatorSeries(x, bars, sessionOf, extra = {}) {
   const closes = bars.map((b) => b.close);
   const p = x.params || defaultParams(x.type);
   const line = (key, values, color, extra = {}) => ({
@@ -436,6 +444,24 @@ export function indicatorSeries(x, bars, sessionOf) {
       const at = (v) => bars.map((b) => ({ time: b.time, value: v }));
       return { lines: [], legend: prof ? [{ key: "poc", color: "#7c3aed", data: at(prof.poc) }, { key: "vah", color: "#94a3b8", data: at(prof.vah) }, { key: "val", color: "#94a3b8", data: at(prof.val) }] : [], profile: prof ? { ...prof, color: x.color } : null };
     }
+    case "delta": case "cvd": {
+      // Each candle's buys less sells from its trades; the running sum restarts each session.
+      const by = new Map((extra.flow?.bars || []).map((f) => [f.time, f]));
+      let run = 0;
+      let day = null;
+      const vals = bars.map((b) => {
+        const f = by.get(b.time);
+        if (x.type === "delta") return f ? f.delta : null;
+        const k = sessionOf(b.time);
+        if (k !== day) { day = k; run = 0; }
+        if (!f) return by.size && b.time <= (extra.flow?.until ?? 0) ? run : null;
+        run += f.delta;
+        return run;
+      });
+      if (x.type === "cvd") return { lines: [line("cvd", vals, "#7c3aed", { width: 2 })], levels: [0] };
+      return { lines: [{ ...line("delta", vals, "#64748b"), kind: "histogram", data: vals.map((value, i) => (value === null ? null : { time: bars[i].time, value, color: value >= 0 ? "#059669aa" : "#e11d48aa" })).filter(Boolean) }], levels: [0] };
+    }
+    case "bubbles": return { lines: [], bubbles: (extra.flow?.big || []).filter((t) => t.size >= (Number(p.min) || 0)) };
     case "rvol": {
       const r = relativeVolume(bars, p.days, sessionOf);
       return {

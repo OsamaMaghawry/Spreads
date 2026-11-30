@@ -13,6 +13,7 @@ import { replayCandles, REPLAY_INTERVALS } from "@/lib/replay";
 import { DrawingLayer } from "./drawingLayer";
 import { ChannelLayer } from "./channelLayer";
 import { ProfileLayer } from "./profileLayer";
+import { BubbleLayer } from "./bubbleLayer";
 import { chartGamma, gexLines as gexLineList, GEX_LINE_KINDS, anyGexLine, hedgePct } from "@/lib/gexChart";
 import { money } from "@/lib/gex";
 import { CALL, PUT, FLIP, INK, at as gexAt, dist as gexDist } from "@/components/terminal/gexParts";
@@ -221,6 +222,9 @@ function PriceChart({
   // The standard deviation channels' own layer (channelLayer.js).
   const channelRef = useRef(null);
   const profileRef = useRef(null);
+  const bubbleRef = useRef(null);
+  // A share's order flow from its trades (functions/terminal "flow"), for Delta, Cumulative delta and the bubbles.
+  const flowRef = useRef(null);
   const lastRef = useRef(null);
   // The first candle built from live trades since the history was read: what
   // the history read again is joined to, never drawn over.
@@ -408,6 +412,9 @@ function PriceChart({
     const profile = new ProfileLayer();
     candles.attachPrimitive(profile);
     profileRef.current = profile;
+    const bubbles = new BubbleLayer();
+    candles.attachPrimitive(bubbles);
+    bubbleRef.current = bubbles;
     markersRef.current = createSeriesMarkers(candles, []);
     candlesRef.current = candles;
     layerRef.current = layer;
@@ -734,8 +741,10 @@ function PriceChart({
     const data = {};
     const channels = [];
     const profiles = [];
+    let bubbles = [];
     for (const { ind, series } of indSeriesRef.current) {
-      const out = indicatorSeries(ind, bars, day);
+      const out = indicatorSeries(ind, bars, day, { flow: flowRef.current });
+      if (out.bubbles) bubbles = bubbles.concat(out.bubbles);
       out.lines.forEach((l, i) => series[i]?.setData(l.data));
       // A channel has no lines of its own: the legend reads its centre line.
       data[ind.id] = (out.lines.length ? out.lines : out.legend || []).map((l) => l.data);
@@ -745,6 +754,7 @@ function PriceChart({
     indDataRef.current = data;
     channelRef.current?.set(channels);
     profileRef.current?.set(profiles);
+    bubbleRef.current?.set(bubbles);
   }, []);
   const scheduleIndicators = useCallback(() => {
     if (!indTimer.current) indTimer.current = setTimeout(paintIndicators, 500);
@@ -1074,6 +1084,46 @@ function PriceChart({
       ...(acct.orders || []).map((o) => line(o.price, o.side === "buy" ? "#0d9488" : "#c026d3", `${o.side === "buy" ? "Buy" : "Sell"} ${o.kind === "limit" ? "limit" : "stop"} ${sizeText(o.qty)}`, LineStyle.SparseDotted))
     ].filter(Boolean);
   }, [acct, marks.lines]);
+  // Order flow from the share's trades, while Delta, Cumulative delta or the
+  // bubbles are on: the chart's latest session at first, then every minute
+  // from the last candle read (the trades are every exchange's, 15 minutes
+  // late, where the chart's history is; IEX's otherwise).
+  const flowKinds = indicators.filter((x) => !x.hidden && INDICATORS[x.type]?.flow);
+  const flowMin = Math.min(...flowKinds.filter((x) => x.type === "bubbles").map((x) => Number(x.params?.min) || 0), Infinity);
+  const flowStep = { "1Min": 60, "2Min": 120, "3Min": 180, "5Min": 300, "10Min": 600, "15Min": 900, "30Min": 1800, "1Hour": 3600 }[interval] || null;
+  const [flowNote, setFlowNote] = useState("");
+  useEffect(() => {
+    flowRef.current = null;
+    setFlowNote("");
+    if (!flowKinds.length || crypto || replayOn || !accountId) { paintIndicators(); return undefined; }
+    if (!flowStep) { setFlowNote("Order flow reads minute to hourly charts."); paintIndicators(); return undefined; }
+    let alive = true;
+    let timer = null;
+    const read = async () => {
+      const have = flowRef.current;
+      const bars = barsRef.current;
+      const day = bars.length ? sessionDay(bars.at(-1).time, false) : null;
+      const first = bars.find((b) => sessionDay(b.time, false) === day);
+      const from = have?.bars?.length ? have.bars.at(-1).time : first?.time;
+      if (!from) { timer = setTimeout(read, 3000); return; }
+      const r = await invokeFunction("terminal", { action: "flow", accountId, symbol, step: flowStep, from, minSize: Number.isFinite(flowMin) ? flowMin : 0, stockFeed }).catch(() => null);
+      if (!alive) return;
+      const d = r?.data;
+      if (d && !d.error) {
+        const keep = (have?.bars || []).filter((b) => b.time < from);
+        const keepBig = (have?.big || []).filter((t) => t.time < from);
+        flowRef.current = { bars: [...keep, ...(d.bars || [])], big: [...keepBig, ...(d.big || [])], until: d.until ?? have?.until ?? null };
+        setFlowNote(`${d.feed === "sip-delayed" ? "Every exchange, 15 min late" : "IEX trades only"} · buy or sell from each trade's tick${d.complete ? "" : " · a busy day: the first 300,000 trades so far"}`);
+        paintIndicators();
+      } else if (d?.error) setFlowNote(d.error);
+      timer = setTimeout(read, 60000);
+    };
+    read();
+    return () => { alive = false; clearTimeout(timer); };
+    // Read again when what it is read for changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flowKinds.length, flowMin, flowStep, symbol, accountId, crypto, replayOn, stockFeed, state.count > 0]);
+
   // Gamma on the chart (lib/gexChart.js): this chart reads its own symbol's
   // options (expiries within 30 days, as the screener) and draws the walls and
   // the flip that are switched on, on the live chart only (never over a
@@ -1418,6 +1468,7 @@ function PriceChart({
         </span>
       </div>
       {state.error && <p className="px-3 py-2 text-xs text-rose-700">{state.error}</p>}
+      {flowNote && flowKinds.length > 0 && <p className="px-3 py-1 text-[11px] text-slate-500">Order flow: {flowNote}</p>}
       {state.loading && replayOn && crypto === "cme" && (
         <p className="px-3 py-2 text-xs text-amber-800">Reading CME candles for {symbol} from Databento: the first time for these dates can take up to a minute; after that they come from the saved copy.</p>
       )}

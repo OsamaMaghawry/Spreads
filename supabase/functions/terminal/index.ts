@@ -1,4 +1,5 @@
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
+import { flowFromTrades } from "../_shared/orderFlow.js";
 import { adminClient, requireUser, connectorUser } from "../_shared/supabaseClients.ts";
 import { bearerToken, isConnectorToken, connectorMayRead } from "../_shared/connectorToken.ts";
 import { loadAccount, alpacaFetch, tradingBase } from "../_shared/alpaca.ts";
@@ -111,6 +112,30 @@ const num = (v: unknown) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };
+
+// Order flow for a share's chart (_shared/orderFlow.js): its trades from
+// `from` (the chart's latest session), oldest first, up to FLOW_TRADES, read
+// from every exchange (15 minutes late) where the chart's history is, else
+// IEX's. A busy share's day can hold more: what was read is said back.
+const FLOW_TRADES = 300000;
+async function orderFlow(account: any, symbol: string, input: any, sf: StockFeed) {
+  const step = Math.min(3600, Math.max(60, Math.floor(Number(input?.step) || 60)));
+  const from = Math.max(Math.floor(Number(input?.from) || 0), Math.floor(Date.now() / 1000) - 4 * 86400);
+  const minSize = Math.max(0, Math.floor(Number(input?.minSize) || 0));
+  const start = new Date(from * 1000).toISOString();
+  const trades: any[] = [];
+  let token: string | null = null;
+  let pages = 0;
+  do {
+    const url = `${DATA}/stocks/${encodeURIComponent(symbol)}/trades?${historyFeed(sf)}&start=${start}&limit=10000&sort=asc` + (token ? `&page_token=${encodeURIComponent(token)}` : "");
+    const page = await alpacaFetch(url, account);
+    for (const t of page?.trades || []) trades.push({ t: Date.parse(t.t) / 1000, p: t.p, s: t.s });
+    token = page?.next_page_token || null;
+    pages += 1;
+  } while (token && trades.length < FLOW_TRADES && pages < 30);
+  const flow = flowFromTrades(trades, step, minSize);
+  return { symbol, step, feed: feedName(sf), trades: trades.length, complete: !token, until: trades.length ? Math.floor(trades.at(-1).t) : null, ...flow };
+}
 
 // Seconds candles: the latest trades (up to ten thousand), bucketed. On a busy
 // share that is the last hour or two; on a thin coin, days. A candle exists
@@ -3583,6 +3608,10 @@ Deno.serve(async (req) => {
         };
       });
       return jsonResponse({ group: rows || [] });
+    }
+    if (action === "flow") {
+      if (!SYMBOL.test(symbol)) return jsonResponse({ error: "Order flow is for shares here; futures take theirs from the replay." }, 400);
+      return jsonResponse(await orderFlow(account, symbol, body, stockFeedOf(body.stockFeed)));
     }
     if (action === "trades") {
       if (!TERMINAL_SYMBOL(symbol)) return jsonResponse({ error: "Choose a symbol." }, 400);
