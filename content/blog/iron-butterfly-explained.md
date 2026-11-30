@@ -134,6 +134,8 @@ explains why a mark worse than the credit is not yet a loss. The butterfly
 simply spends more of its life marked far from its peak, because the peak is
 one price wide.
 
+Related: the [long straddle break-even](/blog/long-straddle-break-even) post holds the opposite side, a bought straddle, and shows its value against the stock price, the days left and implied volatility.
+
 ## At expiration, every close but the short strike leaves a short leg in the money
 
 This is the after-the-fill fact that separates the butterfly from the condor.
