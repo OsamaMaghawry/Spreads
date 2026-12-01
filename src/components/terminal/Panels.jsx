@@ -3,6 +3,7 @@ import { px, sizeText, clockMs, pctText, isCrypto, orderState } from "@/lib/term
 import { fmtMoney } from "@/lib/format";
 import { orderBlocks, stopOf } from "@/lib/accountGroup";
 import { protectiveOrder, editableOrder, qtyChangeable, qtySplit, cancelRows, changeBlock } from "./orderActions";
+import ContextMenu from "./ContextMenu";
 import useAccountSetting from "@/components/terminal/useAccountSetting";
 
 // The terminal's lower panels: the tape, the account's shares and coins, and
@@ -137,14 +138,24 @@ export function GroupHoldings({ symbol, rows }) {
 }
 
 export function Positions({ positions, others = [], onPick, onClose, onStop }) {
+  // Right-click a row (1 Dec): chart it, close it or put a stop on it (the ticket, filled in, for review).
+  const [menu, setMenu] = useState(null);
+  const items = menu ? [
+    { head: `${menu.p.symbol} · ${menu.p.side === "short" ? "short" : "long"} ${sizeText(Math.abs(menu.p.qty))}` },
+    { label: "Chart", run: () => onPick(menu.p.symbol) },
+    onClose && { label: "Close…", tone: "sell", run: () => onClose(menu.p) },
+    onStop && { label: "Stop…", run: () => onStop(menu.p) }
+  ] : [];
   return (
     <div className="h-full overflow-auto">
+      <ContextMenu at={menu} items={items} onClose={() => setMenu(null)} />
       <table className="w-full text-xs">
         <thead className="sticky top-0 bg-white"><tr><th className={th}>Symbol</th><th className={th}>Quantity</th><th className={th}>Avg</th><th className={th}>Last</th><th className={th}>Value</th><th className={th}>Today</th><th className={th}>Unrealized</th><th className={th} /></tr></thead>
         <tbody>
           {others.length > 0 && <tr><td colSpan={8} className="bg-slate-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">This account (on screen)</td></tr>}
           {positions.map((p) => (
-            <tr key={p.symbol} className="cursor-pointer whitespace-nowrap hover:bg-slate-50" onClick={() => onPick(p.symbol)}>
+            <tr key={p.symbol} className="cursor-pointer whitespace-nowrap hover:bg-slate-50" onClick={() => onPick(p.symbol)}
+              onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, p }); }}>
               <td className={`${td} font-semibold`}>{p.symbol}</td>
               <td className={td} title={p.qtyText || undefined}>{p.assetClass === "crypto" && p.qtyText ? String(Number(p.qtyText)) : sizeText(p.qty)}{p.side === "short" ? " short" : ""}</td>
               <td className={td}>{px(p.avgPrice)}</td>
@@ -283,6 +294,15 @@ export function Orders({ accountId, name = "This account", live = false, orders,
     if (!r.nothing) onChanged?.();
   };
 
+  // Right-click an order (1 Dec): change it (its fields open) or cancel it.
+  const [orderMenu, setOrderMenu] = useState(null);
+  const orderItems = orderMenu ? [
+    { head: `${orderMenu.b.symbol} · ${orderMenu.b.side} ${orderMenu.b.qty != null ? sizeText(orderMenu.b.qty) : ""}` },
+    { label: "Chart", run: () => onPick?.(orderMenu.b.symbol) },
+    editable(orderMenu.b.first) && { label: "Change…", run: () => setEdit((x) => ({ ...x, [orderMenu.b.key]: x[orderMenu.b.key] || {} })) },
+    { label: orderMenu.b.rows.length > 1 ? `Cancel on all ${orderMenu.b.rows.length} accounts` : "Cancel", tone: "sell", run: () => cancel(orderMenu.b) }
+  ] : [];
+
   const switcher = (
     <div className="flex gap-1 px-2 pt-1 text-[11px]">
       {[["today", `Working (${working}) and today (${today.length})`], ["done", `Finished, last 7 days (${finishedAll.length})`]].map(([id, label]) => (
@@ -333,6 +353,7 @@ export function Orders({ accountId, name = "This account", live = false, orders,
   const input = "w-16 rounded border px-1 py-0.5 text-right tabular-nums focus:outline-none";
   return (
     <div className="h-full overflow-auto">
+      <ContextMenu at={orderMenu} items={orderItems} onClose={() => setOrderMenu(null)} />
       {switcher}
       {note && <p className="px-2 py-1 text-xs text-rose-700">{note}</p>}
       <table className="w-full text-xs">
@@ -345,7 +366,7 @@ export function Orders({ accountId, name = "This account", live = false, orders,
             const p = e ? plan(b) : null;
             return (
               <FragmentRows key={b.key}>
-                <tr className="border-t border-slate-200">
+                <tr className="border-t border-slate-200" onContextMenu={(ev) => { ev.preventDefault(); setOrderMenu({ x: ev.clientX, y: ev.clientY, b }); }}>
                   <td className={`${td} font-semibold`}>
                     <button type="button" className="hover:underline" onClick={() => onPick?.(b.symbol)}>{b.symbol}</button>
                     {b.orderClass === "bracket" ? <span className="ml-1 text-[10px] font-normal text-slate-400">bracket</span> : null}

@@ -171,10 +171,16 @@ export default function OrderTicket({ account, symbol, quote, held = 0, heldText
   }, [tracked?.id, account?.id]);
 
   // A price clicked in the order book or elsewhere becomes the limit price.
+  // From the chart's right-click menu (1 Dec): the side and kind as well.
   useEffect(() => {
     if (!pick?.price) return;
-    setLimit(px(pick.price));
-    setType((t) => (t === "market" ? "limit" : t === "stop" ? "stop_limit" : t));
+    if (pick.side === "buy" || pick.side === "sell") setSide(pick.side);
+    if (pick.type === "stop") { setStop(px(pick.price)); setType("stop"); }
+    else if (pick.type === "limit") { setLimit(px(pick.price)); setType("limit"); }
+    else {
+      setLimit(px(pick.price));
+      setType((t) => (t === "market" ? "limit" : t === "stop" ? "stop_limit" : t));
+    }
     setReview(false);
   }, [pick]);
   // Closing a position from the Positions tab: the opposite side, exactly the

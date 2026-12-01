@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ContextMenu from "@/components/terminal/ContextMenu";
+import { playAlert } from "@/lib/beep";
 import { Search, X, Plus, Lock, LockOpen, RotateCcw, Maximize2, Minimize2, GripVertical, Keyboard, Square, Columns2, LayoutGrid, ChevronDown, Check, History, PanelLeftClose, PanelLeftOpen, SlidersHorizontal } from "lucide-react";
 import { Responsive, WidthProvider } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
@@ -692,6 +694,45 @@ export default function Terminal() {
   const deskTo = useMemo(() => [...(plan.leadOff || !account ? [] : [account]), ...plan.group.map((g) => accounts.find((a) => a.id === g.id)).filter(Boolean)]
     .map((a) => `${a.name}${a.type === "Live" ? " (live)" : ""}`), [accounts, plan, account]);
   const desk = useTradeLines({ symbol, view, blocks: deskBlocks, getCtx: () => live$.current, notify, refresh: refreshAll, to: deskTo, off: phone || replaying || page !== "trade" });
+  // Price alerts set from the chart's right-click menu (1 Dec), kept with the
+  // account: a pop-up and a sound when the price crosses, while the Terminal
+  // is open and the symbol is on screen or in the watchlist (its prices stream here).
+  const [alerts, setAlerts] = useAccountSetting("pricealerts", { localKey: "terminal.pricealerts", initial: () => [], clean: (v) => (Array.isArray(v) ? v.filter((a) => a && typeof a.symbol === "string" && Number(a.price) > 0).slice(0, 100) : []) });
+  const alertsRef = useRef(alerts);
+  alertsRef.current = alerts;
+  useEffect(() => {
+    const hit = alerts.filter((a) => {
+      const last = quoteOf(a.symbol).last;
+      return Number.isFinite(last) && (a.dir === "up" ? last >= a.price : last <= a.price);
+    });
+    if (!hit.length) return;
+    for (const a of hit) notify({ key: `al${a.symbol}${a.price}`, tone: "ok", title: `${a.symbol} ${a.dir === "up" ? "rose to" : "fell to"} ${px(a.price)}`, detail: `Your alert at ${px(a.price)}. Last ${px(quoteOf(a.symbol).last)}.` });
+    try { playAlert(2); } catch { /* no sound */ }
+    setAlerts(alerts.filter((a) => !hit.includes(a)));
+  }, [alerts, quoteOf, notify, setAlerts]);
+  // The chart's right-click actions: an order opens the ticket at the price (nothing is sent before review), an alert is kept.
+  const chartAction = useCallback((a, sym) => {
+    if (a.kind === "order") { setPick({ price: a.price, side: a.side, type: a.type, at: Date.now() }); return; }
+    if (a.kind === "alert") {
+      const last = quoteOf(sym).last;
+      setAlerts([...alertsRef.current, { symbol: sym, price: a.price, dir: Number.isFinite(last) && a.price < last ? "down" : "up" }]);
+      notify({ key: `als${Date.now()}`, tone: "ok", title: `Alert set: ${sym} at ${px(a.price)}`, detail: "A pop-up and a sound when it trades there, while the Terminal is open." });
+    }
+    if (a.kind === "unalert") setAlerts(alertsRef.current.filter((x) => !(x.symbol === sym && x.price === a.price)));
+  }, [quoteOf, notify, setAlerts]);
+
+  // Right-click a watchlist row (1 Dec): chart it, buy or sell it (the ticket, at the touch, for review), remove it.
+  const [watchMenu, setWatchMenu] = useState(null);
+  const watchItems = watchMenu ? [
+    { head: watchMenu.s },
+    { label: "Chart", run: () => setSymbol(watchMenu.s) },
+    { label: "Buy…", tone: "buy", run: () => { const w = quoteOf(watchMenu.s); setSymbol(watchMenu.s); setPick({ price: w.ask ?? w.last, side: "buy", type: "limit", at: Date.now() }); } },
+    { label: "Sell…", tone: "sell", run: () => { const w = quoteOf(watchMenu.s); setSymbol(watchMenu.s); setPick({ price: w.bid ?? w.last, side: "sell", type: "limit", at: Date.now() }); } },
+    { label: `Alert at ${px(quoteOf(watchMenu.s).last)}…`, run: () => { setSymbol(watchMenu.s); notify({ key: "alhint", tone: "muted", title: "Right-click the chart at the price", detail: "Alert at … sets it there." }); } },
+    "-",
+    { label: "Remove from the list", tone: "sell", run: () => setWatch((l) => l.filter((x) => x !== watchMenu.s)) }
+  ] : [];
+
   // The chart panel's parts, shared by the desktop grid and the phone.
   const replayFormEl = (
 replayForm && !replaying && (
@@ -725,11 +766,12 @@ session && (
     />
   )
   );
-  const chartPane = (p, i, extra = {}) => (
+  const chartPane = (p, i, { onChartAction: own = null, ...extra } = {}) => (
     <PriceChart accountId={accountId} symbol={p.symbol} interval={p.interval} onInterval={paneInterval[i]} listen={listen} fills={fillsBySymbol[p.symbol] || NO_FILLS}
       replay={replay} replayOn={replaying} replayCursor={session?.cursor ?? null} replayVersion={replayVersion} replayMove={session?.moveId || 0} replayAcct={session?.book[p.symbol] || null}
       onReplayButton={replayButton} active={panes.active === i} label={panes.list.length > 1} stockFeed={shares.history} liveSource={shares.live}
-      onSearch={() => setChartSearch({ pane: i, initial: "" })} fullView={full || chartFill} gexLines={gexLines} onGexLines={setGexLines} {...extra} />
+      onSearch={() => setChartSearch({ pane: i, initial: "" })} fullView={full || chartFill} gexLines={gexLines} onGexLines={setGexLines}
+      onChartAction={(a) => (own ? own(a, p.symbol) : chartAction(a, p.symbol))} alerts={alerts.filter((a) => a.symbol === p.symbol)} {...extra} />
   );
   // The account panel's tabs, on the desktop and in the phone's More.
   const accountPanel = (t) => (
@@ -763,11 +805,11 @@ session && (
         watch={watch} getCtx={() => live$.current} hotkeys={hotkeys} extDefault={extDefault} onExtDefault={setExtDefault}
         replaying={replaying} onPage={setPage} renderPanel={accountPanel} crypto={crypto} futuresOn={futuresOn}
         toasts={<Toasts toasts={toasts} onClose={closeToast} low={replaying} />}
-        renderChart={(tradeLines, onLineMove, askConfirm) => (
+        renderChart={(tradeLines, onLineMove, askConfirm, onChartAction) => (
           <div className="flex h-full min-h-0 flex-col bg-white">
             {replayFormEl}
             {replayOfferEl}
-            <div className="flex min-h-0 flex-1 flex-col">{chartPane(panes.list[panes.active] || panes.list[0], panes.active, { tradeLines, onLineMove, phone: true })}</div>
+            <div className="flex min-h-0 flex-1 flex-col">{chartPane(panes.list[panes.active] || panes.list[0], panes.active, { tradeLines, onLineMove, phone: true, onChartAction: (a, sym) => (onChartAction?.(a) ? null : chartAction(a, sym)) })}</div>
             {session && (
               <PhoneReplay session={{ ...session, clockText: replayClock(session.cursor, crypto) }} replay={replay} symbol={symbol}
                 acct={acctIn(session.book, symbol)} price={replay.lastPrice(symbol)} askConfirm={askConfirm} fullBar={replayBarEl} />
@@ -941,7 +983,8 @@ session && (
             {watch.map((s) => {
               const w = quoteOf(s);
               return (
-                <div key={s} className={`group relative flex cursor-pointer items-center gap-1 border-b border-slate-100 px-2 py-1.5 ${s === symbol ? "bg-emerald-50" : "hover:bg-slate-50"}`} onClick={() => setSymbol(s)}>
+                <div key={s} className={`group relative flex cursor-pointer items-center gap-1 border-b border-slate-100 px-2 py-1.5 ${s === symbol ? "bg-emerald-50" : "hover:bg-slate-50"}`} onClick={() => setSymbol(s)}
+                  onContextMenu={(e) => { e.preventDefault(); setWatchMenu({ x: e.clientX, y: e.clientY, s }); }}>
                   <span className="w-[4.5rem] shrink-0 truncate text-[13px] font-semibold" title={s}>{s}</span>
                   <span className="min-w-0 flex-1 truncate text-right text-[13px] tabular-nums">{px(w.last)}</span>
                   <span className={`ml-1.5 w-[3.25rem] shrink-0 text-right text-[11px] tabular-nums ${w.changePct >= 0 ? "text-emerald-700" : "text-rose-700"}`}>{pctText(w.changePct)}</span>
@@ -951,6 +994,7 @@ session && (
                 </div>
               );
             })}
+            <ContextMenu at={watchMenu} items={watchItems} onClose={() => setWatchMenu(null)} />
             {!watch.length && <p className="px-2 py-3 text-xs text-slate-500">An empty list: add symbols with the box above, or the + beside a chart&apos;s symbol.</p>}
           </div>
         </div>}

@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import TradeLines from "./TradeLines";
 import IndicatorWindow from "./IndicatorWindow";
+import ContextMenu, { longPress } from "./ContextMenu";
 import { createChart, createSeriesMarkers, createTextWatermark, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, CrosshairMode } from "lightweight-charts";
 import { MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet } from "lucide-react";
 import { invokeFunction } from "@/lib/functions";
@@ -213,7 +214,8 @@ function PriceChart({
   accountId, symbol, interval, onInterval, listen, fills = [],
   replay = null, replayOn = false, replayCursor = null, replayVersion = 0, replayMove = 0, replayAcct = null, onReplayButton = () => {}, active = true, label = false,
   stockFeed = "iex", liveSource = "iex", onSearch = null, fullView = false, gexLines = null, onGexLines = null,
-  tradeLines = null, onLineMove = null, phone = false
+  tradeLines = null, onLineMove = null, phone = false,
+  onChartAction = null, alerts = null
 }) {
   const boxRef = useRef(null);
   const chartRef = useRef(null);
@@ -1212,6 +1214,91 @@ function PriceChart({
   const [indWin, setIndWin] = useState(null);
   const removeIndicator = (id) => setIndicators((list) => list.filter((x) => x.id !== id));
   const toggleIndicator = (id) => setIndicators((list) => list.map((x) => (x.id === id ? { ...x, hidden: !x.hidden } : x)));
+
+  // Price alerts set from the chart's menu (the page watches them): dotted amber lines.
+  const alertLinesRef = useRef([]);
+  const alertWire = JSON.stringify(alerts || []);
+  useEffect(() => {
+    const series = candlesRef.current;
+    if (!series) return;
+    for (const l of alertLinesRef.current) { try { series.removePriceLine(l); } catch { /* gone */ } }
+    alertLinesRef.current = replayOn ? [] : JSON.parse(alertWire).map((a) =>
+      series.createPriceLine({ price: a.price, color: "#d97706", title: "Alert", lineStyle: LineStyle.Dotted, lineWidth: 1, axisLabelVisible: true }));
+  }, [alertWire, replayOn, state.count]);
+
+  // The chart's right-click menu (1 Dec, the owner's approved design), or a
+  // long press on a phone: what is under the pointer first (a big trade, the
+  // volume profile, an alert line), then the price there (orders open the
+  // ticket at it, nothing is sent before it is confirmed; the stop or target
+  // moved waits as not sent), then the chart's own.
+  const [menuAt, setMenuAt] = useState(null);
+  const closeMenu = useCallback(() => setMenuAt(null), []);
+  const openMenu = (clientX, clientY) => {
+    const chart = chartRef.current;
+    const series = candlesRef.current;
+    const box = boxRef.current;
+    if (!chart || !series || !box) return;
+    const r = box.getBoundingClientRect();
+    const x = clientX - r.left;
+    const y = clientY - r.top;
+    const raw = series.coordinateToPrice(y);
+    if (raw === null) return;
+    const price = Number(Number(raw).toFixed(Math.abs(raw) >= 1 ? 2 : 4));
+    const logical = chart.timeScale().coordinateToLogical(x);
+    const time = logical === null ? null : logicalToTime(timesRef.current, logical, stepRef.current);
+    setMenuAt({ x: clientX, y: clientY, price, time, bubble: bubbleRef.current?.hit(x, y) || null, profile: !!profileRef.current?.hit(x, y),
+      alert: (alerts || []).find((a) => { const ay = series.priceToCoordinate(a.price); return ay !== null && Math.abs(ay - y) < 7; }) || null });
+  };
+  const pressHold = longPress((cx, cy) => openMenu(cx, cy));
+  const settingsOf = (type) => indicators.find((x) => x.type === type);
+  const menuItems = () => {
+    if (!menuAt) return [];
+    const { price, time, bubble, profile, alert } = menuAt;
+    const at = px(price);
+    const out = [];
+    const bub = settingsOf("bubbles");
+    if (bubble && bub) {
+      out.push({ head: `${bubble.side === "buy" ? "Buy" : "Sell"} of ${Number(bubble.size).toLocaleString("en-US")} at ${px(bubble.price)}` },
+        { label: "Big trades settings…", run: () => setIndWin({ startId: bub.id }) },
+        { label: `Show only trades of ${Number(bubble.size).toLocaleString("en-US")}+`, run: () => setIndicators((list) => cleanIndicators(list.map((x) => (x.id === bub.id ? { ...x, params: { ...x.params, measure: "shares", auto: "off", min: bubble.size } } : x)))) },
+        { label: "Hide big trades", run: () => toggleIndicator(bub.id) }, "-");
+    } else if (profile && settingsOf("vp")) {
+      const vp = settingsOf("vp");
+      out.push({ head: "Volume profile" }, { label: "Volume profile settings…", run: () => setIndWin({ startId: vp.id }) }, { label: "Hide volume profile", run: () => toggleIndicator(vp.id) }, "-");
+    }
+    if (alert && onChartAction) out.push({ head: `Alert at ${px(alert.price)}` }, { label: "Remove this alert", run: () => onChartAction({ kind: "unalert", price: alert.price }) }, "-");
+    const live = !replayOn && onChartAction;
+    out.push({ head: `At ${at}` });
+    if (live) {
+      out.push(
+        { label: `Buy limit ${at}`, tone: "buy", run: () => onChartAction({ kind: "order", side: "buy", type: "limit", price }) },
+        { label: `Sell limit ${at}`, tone: "sell", run: () => onChartAction({ kind: "order", side: "sell", type: "limit", price }) },
+        { label: `Buy stop ${at}`, run: () => onChartAction({ kind: "order", side: "buy", type: "stop", price }) },
+        { label: `Sell stop ${at}`, run: () => onChartAction({ kind: "order", side: "sell", type: "stop", price }) }
+      );
+      if (onLineMove && (tradeLines || []).some((l) => l.id === "stop")) {
+        out.push({ label: `Move my stop to ${at}`, run: () => onLineMove({ id: "stop" }, price) }, { label: `Move my target to ${at}`, run: () => onLineMove({ id: "target" }, price) });
+      }
+      out.push("-", { label: `Alert at ${at}`, run: () => onChartAction({ kind: "alert", price }) });
+    }
+    out.push({ label: `Horizontal line at ${at}`, run: () => { if (time !== null) commit([...drawingsRef.current, { id: newId(), type: "hline", points: [{ time, price }], color: colorRef.current }]); } });
+    if (time !== null) {
+      out.push({
+        label: "Anchored VWAP from this candle", run: () => {
+          const av = settingsOf("avwap");
+          if (av) setIndicators((list) => cleanIndicators(list.map((x) => (x.id === av.id ? { ...x, hidden: false, params: { ...x.params, anchor: "pick", at: time } } : x))));
+          else addIndicator("avwap", { ...defaultParams("avwap"), ...(indDefaults.avwap || {}), anchor: "pick", at: time });
+        }
+      });
+    }
+    out.push("-", { label: "Indicators…", run: () => setIndWin({ startId: null }) },
+      ...indicators.filter((x) => !x.hidden).map((x) => ({ label: `${INDICATORS[x.type].label} settings…`, run: () => setIndWin({ startId: x.id }) })),
+      "-",
+      { label: "Reset chart scale", run: () => { chartRef.current?.priceScale("right").applyOptions({ autoScale: true }); chartRef.current?.timeScale().scrollToRealTime(); setFitted(true); } },
+      { label: `Copy price ${at}`, run: () => { navigator.clipboard?.writeText(at).catch(() => {}); } });
+    return out;
+  };
+
   // The legend's figures at a moment: the candle, and each shown indicator's values.
   const readLegend = useCallback((t) => {
     const got = legendBar(barsRef.current, t);
@@ -1477,7 +1564,9 @@ function PriceChart({
       )}
       {/* Shrinks to the room left, so the time axis is never cut off below
           the replay bar (it was, at a fixed 260 pixels). */}
-      <div className={`relative flex-1 ${compact ? "min-h-[90px]" : "min-h-[160px]"}`}>
+      <div className={`relative flex-1 ${compact ? "min-h-[90px]" : "min-h-[160px]"}`}
+        onContextMenu={(e) => { e.preventDefault(); openMenu(e.clientX, e.clientY); }} {...(TOUCH ? pressHold : {})}>
+        <ContextMenu at={menuAt} items={menuItems()} onClose={closeMenu} />
         <div ref={boxRef} className={`absolute inset-0 ${tool !== "cursor" ? "cursor-crosshair" : ""}`} />
         {/* The phone's position, exits and orders, with handles to drag them (TradeLines.jsx). */}
         {tradeLines && !replayOn && onLineMove && <TradeLines series={candlesRef} box={boxRef} lines={tradeLines} onMove={onLineMove} />}

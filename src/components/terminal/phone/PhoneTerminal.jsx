@@ -99,7 +99,12 @@ export default function PhoneTerminal(props) {
       <main className={`min-h-0 flex-1 ${tab === "chart" ? "flex flex-col overflow-hidden" : "overflow-y-auto overscroll-contain"}`}>
         {tab === "chart" && (
           <>
-            <div className="min-h-0 flex-1">{renderChart(tradeLines, onLineMove, setConfirm)}</div>
+            <div className="min-h-0 flex-1">{renderChart(tradeLines, onLineMove, setConfirm, (a) => {
+              // An order from the chart's long-press menu opens the phone's ticket at that price; the rest the page handles.
+              if (a.kind !== "order") return false;
+              setTicket({ side: a.side, type: a.type, price: a.price, at: Date.now() });
+              return true;
+            })}</div>
             {pending}
             {!replaying && (
               <div className="flex shrink-0 gap-2 overflow-x-auto border-t border-slate-200 bg-white px-3 py-2">
