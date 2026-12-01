@@ -1,0 +1,29 @@
+<svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="A hypothetical three-contract 50/45 put credit spread that closed exactly on its 50 strike on Friday, shown branching into three of its four possible Monday accounts. The fourth case, one contract assigned, leaves 100 shares. If no contract is assigned, the account holds no shares. If two of the three short puts are assigned, it holds 200 shares bought at 50. If all three are assigned, it holds 300 shares bought at 50. In every branch the long 45 puts have expired, so nothing sits beneath any shares.">
+  <rect width="720" height="320" fill="#FFFFFF"/>
+
+  <!-- Friday -->
+  <rect x="40" y="145" width="180" height="70" rx="8" fill="#FFFFFF" stroke="#14151C" stroke-width="2"/>
+  <text x="130" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">Friday close</text>
+
+  <!-- branches -->
+  <line x1="220" y1="180" x2="400" y2="88" stroke="#767B8E" stroke-width="2"/>
+  <line x1="220" y1="180" x2="400" y2="180" stroke="#767B8E" stroke-width="2"/>
+  <line x1="220" y1="180" x2="400" y2="272" stroke="#767B8E" stroke-width="2"/>
+
+  <text x="520" y="38" font-size="16" text-anchor="middle" fill="#767B8E">Monday</text>
+
+  <!-- none assigned -->
+  <rect x="400" y="56" width="240" height="64" rx="8" fill="#F2F3F6"/>
+  <text x="520" y="84" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">0 assigned</text>
+  <text x="520" y="106" font-size="16" text-anchor="middle" fill="#14151C">no shares</text>
+
+  <!-- two assigned -->
+  <rect x="400" y="148" width="240" height="64" rx="8" fill="#F2F3F6"/>
+  <text x="520" y="176" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">2 assigned</text>
+  <text x="520" y="198" font-size="16" text-anchor="middle" fill="#14151C">200 shares</text>
+
+  <!-- all assigned -->
+  <rect x="400" y="240" width="240" height="64" rx="8" fill="#F2F3F6"/>
+  <text x="520" y="268" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">3 assigned</text>
+  <text x="520" y="290" font-size="16" text-anchor="middle" fill="#14151C">300 shares</text>
+</svg>

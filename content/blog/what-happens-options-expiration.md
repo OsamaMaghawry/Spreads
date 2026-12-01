@@ -127,6 +127,8 @@ Pin risk has three parts, and each one follows from the rules above:
 - **The long leg rarely helps.** It usually sits out of the money and expires unless you file to exercise it before the cutoff, which only pays off if the stock trades past that strike after hours.
 - **The answer arrives later.** Assignment is allocated overnight, with a weekend attached.
 
+Related: [pin risk at options expiration](/blog/pin-risk-options-expiration) follows one three-contract spread that closes on its short strike into each account it can open with on Monday, from no shares to all 300.
+
 ## Example: one hypothetical spread and five closing prices
 
 Take a hypothetical [put credit spread](/blog/put-credit-spread-explained) on the 50-strike series this series has
