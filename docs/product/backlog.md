@@ -116,6 +116,12 @@ got one blog post and search-title edits; `staging` got the terminal's phone
 layout and wording (`ad5ab21`, `da9f8a7`, `663412d`), none of it in the
 screener. All three proposals stay open and unshipped; no re-scope, no kill.
 
+End-of-day reconcile **2026-11-27**: nothing shipped against #1–#3. Today's code
+(terminal exits, chart handles, hours switch) is staging-only and outside the
+screener; main got content only. `ResultsTable.jsx` on staging still shows no
+bid/ask width, no POP, and no `scan_runs` table exists. All three stand as
+written; ranking is Tuesday's.
+
 ## Open proposals
 
 **As of 2026-11-24: two of five slots used** (#1 release path, #2 quoted

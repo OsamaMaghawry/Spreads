@@ -620,3 +620,5 @@ English. Newest first.
 - 2026-11-24 · New blog post: debit spread vs credit spread (`2b8cda2`, published `9b07344`).
 - 2026-11-25 · New blog post: the iron butterfly explained, priced beside an iron condor on one hypothetical chain, with two diagrams (payoff against the condor, and which leg is in the money at expiration); the iron condor post links to it (`58130be`, `d9e4e01`).
 - 2026-11-25 · Search surface: the collar post has a new search title and description, the credit spread assignment post a new description, and the credit spread max loss and diagonal spread posts each gain a related link (to the iron butterfly and stock replacement posts) (`667941a`, `0065a91`).
+- 2026-11-27 · New blog post: put-call parity explained with an option chain, with a diagram of the quoted band; linked from the cash-secured put and debit-vs-credit spread posts (`4013531f`, published `e7ecfc0c`).
+- 2026-11-27 · Blog search surface: a new search description on the buy-write post, and links to the newest posts from the covered-call and buying-power posts (`016a2d5b`, published `c44ab5e9`).
