@@ -3,7 +3,7 @@ import TradeLines from "./TradeLines";
 import IndicatorWindow from "./IndicatorWindow";
 import ContextMenu, { longPress } from "./ContextMenu";
 import { createChart, createSeriesMarkers, createTextWatermark, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, CrosshairMode } from "lightweight-charts";
-import { MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet } from "lucide-react";
+import { Settings2, MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet } from "lucide-react";
 import { invokeFunction } from "@/lib/functions";
 import { INTERVALS, applyTrade, applyMinuteBar, isFutures, marketOf, priceFormatFor, inRegularHours, sessionDay, sessionOf, px, sizeText, legendBar, valueAt } from "@/lib/terminal";
 import { INDICATORS, LINE_COLORS, cleanIndicators, defaultParams, indicatorLabel, indicatorSeries } from "@/lib/indicators";
@@ -148,7 +148,7 @@ const indicatorValue = (type, v) => (v === null || v === undefined ? "—" : typ
  * above"; "not to delete the moving average or the indicator, just to hide
  * it"). Its own state, so the chart is not drawn again as the pointer moves.
  */
-function ChartLegend({ subscribe, read, indicators, onToggle, onRemove, crypto, interval, folded = false, open = false, setOpen = (v) => void v }) {
+function ChartLegend({ subscribe, read, indicators, onToggle, onRemove, crypto, interval, folded = false, open = false, setOpen = (v) => void v, onSettings = (id) => void id, onMenu = (x, cx, cy) => void [x, cx, cy] }) {
   const [, setTick] = useState(0);
   const atRef = useRef(null);
   useEffect(() => subscribe((t) => { atRef.current = t; setTick((n) => n + 1); }), [subscribe]);
@@ -183,7 +183,8 @@ function ChartLegend({ subscribe, read, indicators, onToggle, onRemove, crypto, 
           {indicators.map((x) => {
             const values = got?.values[x.id] || [];
             return (
-              <span key={x.id} className={`group pointer-events-auto flex items-center gap-1 rounded bg-white/80 px-1 ${x.hidden ? "text-slate-400" : "text-slate-600"}`}>
+              <span key={x.id} className={`group pointer-events-auto flex items-center gap-1 rounded bg-white/80 px-1 ${x.hidden ? "text-slate-400" : "text-slate-600"}`}
+                onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); onMenu(x, e.clientX, e.clientY); }} onDoubleClick={() => onSettings(x.id)}>
                 <span className={`h-0.5 w-3 ${x.hidden ? "opacity-40" : ""}`} style={{ backgroundColor: INDICATORS[x.type].pane === "price" ? x.color : "#94a3b8" }} />
                 <span>{indicatorLabel(x)}</span>
                 {!x.hidden && values.map((v, i) => (
@@ -193,6 +194,7 @@ function ChartLegend({ subscribe, read, indicators, onToggle, onRemove, crypto, 
                   <button type="button" title={x.hidden ? "Show" : "Hide"} aria-label={`${x.hidden ? "Show" : "Hide"} ${indicatorLabel(x)}`} onClick={() => onToggle(x.id)}>
                     {x.hidden ? <EyeOff className="h-3 w-3 text-slate-400 hover:text-slate-700" /> : <Eye className="h-3 w-3 text-slate-500 hover:text-slate-900" />}
                   </button>
+                  <button type="button" title="Settings" aria-label={`Settings for ${indicatorLabel(x)}`} onClick={() => onSettings(x.id)}><Settings2 className="h-3 w-3 text-slate-500 hover:text-slate-900" /></button>
                   <button type="button" title="Remove" aria-label={`Remove ${indicatorLabel(x)}`} onClick={() => onRemove(x.id)}><X className="h-3 w-3 text-slate-400 hover:text-rose-600" /></button>
                 </span>
               </span>
@@ -1231,72 +1233,122 @@ function PriceChart({
   // volume profile, an alert line), then the price there (orders open the
   // ticket at it, nothing is sent before it is confirmed; the stop or target
   // moved waits as not sent), then the chart's own.
+  const settingsOf = (type) => indicators.find((x) => x.type === type);
   const [menuAt, setMenuAt] = useState(null);
   const closeMenu = useCallback(() => setMenuAt(null), []);
-  const openMenu = (clientX, clientY) => {
+  // What a right-click lands on, in order: a drawing, a big trade, an
+  // indicator's line (or its pane), the volume profile, an alert line; else
+  // the chart itself. Each gets its own short menu, as on any platform.
+  const openMenu = (clientX, clientY, forced = null) => {
     const chart = chartRef.current;
     const series = candlesRef.current;
     const box = boxRef.current;
     if (!chart || !series || !box) return;
+    if (forced) { setMenuAt({ x: clientX, y: clientY, ...forced }); return; }
     const r = box.getBoundingClientRect();
     const x = clientX - r.left;
     const y = clientY - r.top;
+    const logical = chart.timeScale().coordinateToLogical(x);
+    const time = logical === null ? null : logicalToTime(timesRef.current, logical, stepRef.current);
+    // A lower pane: its indicator.
+    const panes = chart.panes();
+    const h0 = panes[0]?.getHeight() ?? box.clientHeight;
+    if (y > h0) {
+      let top = h0;
+      let at = 0;
+      for (let i = 1; i < panes.length; i++) { const h = panes[i].getHeight(); if (y >= top && y <= top + h + 2) { at = i; break; } top += h + 1; }
+      let n = 0;
+      const own = indSeriesRef.current.find(({ ind }) => INDICATORS[ind.type].pane === "own" && ++n === at);
+      setMenuAt(own ? { x: clientX, y: clientY, ind: own.ind } : { x: clientX, y: clientY, pane: true });
+      return;
+    }
     const raw = series.coordinateToPrice(y);
     if (raw === null) return;
     const price = Number(Number(raw).toFixed(Math.abs(raw) >= 1 ? 2 : 4));
-    const logical = chart.timeScale().coordinateToLogical(x);
-    const time = logical === null ? null : logicalToTime(timesRef.current, logical, stepRef.current);
-    setMenuAt({ x: clientX, y: clientY, price, time, bubble: bubbleRef.current?.hit(x, y) || null, profile: !!profileRef.current?.hit(x, y),
-      alert: (alerts || []).find((a) => { const ay = series.priceToCoordinate(a.price); return ay !== null && Math.abs(ay - y) < 7; }) || null });
+    const base = { x: clientX, y: clientY, price, time };
+    const xy = layerRef.current ? (pt) => layerRef.current.xy(pt) : null;
+    const drawing = xy ? hitTest(drawingsRef.current, xy, x, y) : null;
+    if (drawing) { setMenuAt({ ...base, drawing: drawingsRef.current.find((d) => d.id === (drawing.id ?? drawing)) || drawing }); return; }
+    const bubble = bubbleRef.current?.hit(x, y) || null;
+    if (bubble) { setMenuAt({ ...base, bubble }); return; }
+    if (time !== null) {
+      for (const { ind } of indSeriesRef.current) {
+        if (INDICATORS[ind.type].pane !== "price") continue;
+        const near = (indDataRef.current[ind.id] || []).some((points) => {
+          const v = valueAt(points, time);
+          const yy = v === null || v === undefined ? null : series.priceToCoordinate(v);
+          return yy !== null && Math.abs(yy - y) <= 6;
+        });
+        if (near) { setMenuAt({ ...base, ind }); return; }
+      }
+    }
+    if (profileRef.current?.hit(x, y)) { setMenuAt({ ...base, ind: settingsOf("vp") }); return; }
+    const alert = (alerts || []).find((a) => { const ay = series.priceToCoordinate(a.price); return ay !== null && Math.abs(ay - y) < 7; });
+    if (alert) { setMenuAt({ ...base, alert }); return; }
+    setMenuAt(base);
   };
   const pressHold = longPress((cx, cy) => openMenu(cx, cy));
-  const settingsOf = (type) => indicators.find((x) => x.type === type);
+  const indicatorMenu = (ind) => [
+    { head: indicatorLabel(ind) },
+    { label: "Settings…", run: () => setIndWin({ startId: ind.id }) },
+    { label: ind.hidden ? "Show" : "Hide", run: () => toggleIndicator(ind.id) },
+    { label: "Duplicate", run: () => addIndicator(ind.type, ind.params) },
+    "-",
+    { label: "Remove", tone: "sell", run: () => removeIndicator(ind.id) }
+  ];
   const menuItems = () => {
     if (!menuAt) return [];
-    const { price, time, bubble, profile, alert } = menuAt;
+    const { price, time, bubble, alert, drawing, ind, pane } = menuAt;
+    if (ind) return indicatorMenu(ind);
+    if (bubble) {
+      const bub = settingsOf("bubbles");
+      return [
+        { head: `${bubble.side === "buy" ? "Buy" : "Sell"} ${Number(bubble.size).toLocaleString("en-US")} at ${px(bubble.price)}` },
+        { label: `Show only trades of ${Number(bubble.size).toLocaleString("en-US")}+`, run: () => bub && setIndicators((list) => cleanIndicators(list.map((x) => (x.id === bub.id ? { ...x, params: { ...x.params, measure: "shares", auto: "off", min: bubble.size } } : x)))) },
+        bub && { label: "Big trades settings…", run: () => setIndWin({ startId: bub.id }) },
+        bub && { label: "Hide big trades", run: () => toggleIndicator(bub.id) }
+      ];
+    }
+    if (drawing) {
+      return [
+        { head: TOOLS.find((t) => t.id === drawing.type)?.label || "Drawing" },
+        { label: "Delete", tone: "sell", run: () => { commit(drawingsRef.current.filter((d) => d.id !== drawing.id)); select(null); } }
+      ];
+    }
+    if (alert) {
+      return [{ head: `Alert at ${px(alert.price)}` }, { label: "Remove alert", tone: "sell", run: () => onChartAction?.({ kind: "unalert", price: alert.price }) }];
+    }
+    if (pane) return [{ label: "Indicators…", run: () => setIndWin({ startId: null }) }];
     const at = px(price);
-    const out = [];
-    const bub = settingsOf("bubbles");
-    if (bubble && bub) {
-      out.push({ head: `${bubble.side === "buy" ? "Buy" : "Sell"} of ${Number(bubble.size).toLocaleString("en-US")} at ${px(bubble.price)}` },
-        { label: "Big trades settings…", run: () => setIndWin({ startId: bub.id }) },
-        { label: `Show only trades of ${Number(bubble.size).toLocaleString("en-US")}+`, run: () => setIndicators((list) => cleanIndicators(list.map((x) => (x.id === bub.id ? { ...x, params: { ...x.params, measure: "shares", auto: "off", min: bubble.size } } : x)))) },
-        { label: "Hide big trades", run: () => toggleIndicator(bub.id) }, "-");
-    } else if (profile && settingsOf("vp")) {
-      const vp = settingsOf("vp");
-      out.push({ head: "Volume profile" }, { label: "Volume profile settings…", run: () => setIndWin({ startId: vp.id }) }, { label: "Hide volume profile", run: () => toggleIndicator(vp.id) }, "-");
-    }
-    if (alert && onChartAction) out.push({ head: `Alert at ${px(alert.price)}` }, { label: "Remove this alert", run: () => onChartAction({ kind: "unalert", price: alert.price }) }, "-");
     const live = !replayOn && onChartAction;
-    out.push({ head: `At ${at}` });
-    if (live) {
-      out.push(
-        { label: `Buy limit ${at}`, tone: "buy", run: () => onChartAction({ kind: "order", side: "buy", type: "limit", price }) },
-        { label: `Sell limit ${at}`, tone: "sell", run: () => onChartAction({ kind: "order", side: "sell", type: "limit", price }) },
-        { label: `Buy stop ${at}`, run: () => onChartAction({ kind: "order", side: "buy", type: "stop", price }) },
-        { label: `Sell stop ${at}`, run: () => onChartAction({ kind: "order", side: "sell", type: "stop", price }) }
-      );
-      if (onLineMove && (tradeLines || []).some((l) => l.id === "stop")) {
-        out.push({ label: `Move my stop to ${at}`, run: () => onLineMove({ id: "stop" }, price) }, { label: `Move my target to ${at}`, run: () => onLineMove({ id: "target" }, price) });
-      }
-      out.push("-", { label: `Alert at ${at}`, run: () => onChartAction({ kind: "alert", price }) });
-    }
-    out.push({ label: `Horizontal line at ${at}`, run: () => { if (time !== null) commit([...drawingsRef.current, { id: newId(), type: "hline", points: [{ time, price }], color: colorRef.current }]); } });
-    if (time !== null) {
-      out.push({
+    const hasPosition = onLineMove && (tradeLines || []).some((l) => l.id === "stop");
+    return [
+      { head: at },
+      live && {
+        label: `Trade at ${at}`, sub: [
+          { label: `Buy limit ${at}`, tone: "buy", run: () => onChartAction({ kind: "order", side: "buy", type: "limit", price }) },
+          { label: `Sell limit ${at}`, tone: "sell", run: () => onChartAction({ kind: "order", side: "sell", type: "limit", price }) },
+          { label: `Buy stop ${at}`, run: () => onChartAction({ kind: "order", side: "buy", type: "stop", price }) },
+          { label: `Sell stop ${at}`, run: () => onChartAction({ kind: "order", side: "sell", type: "stop", price }) },
+          hasPosition && "-",
+          hasPosition && { label: `Move my stop to ${at}`, run: () => onLineMove({ id: "stop" }, price) },
+          hasPosition && { label: `Move my target to ${at}`, run: () => onLineMove({ id: "target" }, price) }
+        ]
+      },
+      live && { label: `Add alert at ${at}`, run: () => onChartAction({ kind: "alert", price }) },
+      time !== null && { label: `Horizontal line at ${at}`, run: () => commit([...drawingsRef.current, { id: newId(), type: "hline", points: [{ time, price }], color: colorRef.current }]) },
+      time !== null && {
         label: "Anchored VWAP from this candle", run: () => {
           const av = settingsOf("avwap");
           if (av) setIndicators((list) => cleanIndicators(list.map((x) => (x.id === av.id ? { ...x, hidden: false, params: { ...x.params, anchor: "pick", at: time } } : x))));
           else addIndicator("avwap", { ...defaultParams("avwap"), ...(indDefaults.avwap || {}), anchor: "pick", at: time });
         }
-      });
-    }
-    out.push("-", { label: "Indicators…", run: () => setIndWin({ startId: null }) },
-      ...indicators.filter((x) => !x.hidden).map((x) => ({ label: `${INDICATORS[x.type].label} settings…`, run: () => setIndWin({ startId: x.id }) })),
+      },
       "-",
-      { label: "Reset chart scale", run: () => { chartRef.current?.priceScale("right").applyOptions({ autoScale: true }); chartRef.current?.timeScale().scrollToRealTime(); setFitted(true); } },
-      { label: `Copy price ${at}`, run: () => { navigator.clipboard?.writeText(at).catch(() => {}); } });
-    return out;
+      { label: "Indicators…", run: () => setIndWin({ startId: null }) },
+      { label: "Reset chart", run: () => { chartRef.current?.priceScale("right").applyOptions({ autoScale: true }); chartRef.current?.timeScale().scrollToRealTime(); setFitted(true); } },
+      { label: `Copy price ${at}`, run: () => { navigator.clipboard?.writeText(at).catch(() => {}); } }
+    ];
   };
 
   // The legend's figures at a moment: the candle, and each shown indicator's values.
@@ -1605,6 +1657,7 @@ function PriceChart({
           />
         )}
         <ChartLegend subscribe={onLegend} read={readLegend} indicators={indicators} onToggle={toggleIndicator} onRemove={removeIndicator} folded open={legendOpen} setOpen={setLegendOpen}
+          onSettings={(id) => setIndWin({ startId: id })} onMenu={(x, cx, cy) => openMenu(cx, cy, { ind: x })}
           crypto={crypto} interval={interval} />
       </div>
     </div>
