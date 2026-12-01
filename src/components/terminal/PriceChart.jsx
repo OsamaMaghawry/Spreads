@@ -1269,8 +1269,9 @@ function PriceChart({
     const xy = layerRef.current ? (pt) => layerRef.current.xy(pt) : null;
     const drawing = xy ? hitTest(drawingsRef.current, xy, x, y) : null;
     if (drawing) { setMenuAt({ ...base, drawing: drawingsRef.current.find((d) => d.id === (drawing.id ?? drawing)) || drawing }); return; }
+    // A bubble belongs to the Big trades indicator: its menu (1 Dec, the owner: "It's an indicator").
     const bubble = bubbleRef.current?.hit(x, y) || null;
-    if (bubble) { setMenuAt({ ...base, bubble }); return; }
+    if (bubble && settingsOf("bubbles")) { setMenuAt({ ...base, ind: settingsOf("bubbles") }); return; }
     if (time !== null) {
       for (const { ind } of indSeriesRef.current) {
         if (INDICATORS[ind.type].pane !== "price") continue;
@@ -1298,17 +1299,8 @@ function PriceChart({
   ];
   const menuItems = () => {
     if (!menuAt) return [];
-    const { price, time, bubble, alert, drawing, ind, pane } = menuAt;
+    const { price, time, alert, drawing, ind, pane } = menuAt;
     if (ind) return indicatorMenu(ind);
-    if (bubble) {
-      const bub = settingsOf("bubbles");
-      return [
-        { head: `${bubble.side === "buy" ? "Buy" : "Sell"} ${Number(bubble.size).toLocaleString("en-US")} at ${px(bubble.price)}` },
-        { label: `Show only trades of ${Number(bubble.size).toLocaleString("en-US")}+`, run: () => bub && setIndicators((list) => cleanIndicators(list.map((x) => (x.id === bub.id ? { ...x, params: { ...x.params, measure: "shares", auto: "off", min: bubble.size } } : x)))) },
-        bub && { label: "Big trades settings…", run: () => setIndWin({ startId: bub.id }) },
-        bub && { label: "Hide big trades", run: () => toggleIndicator(bub.id) }
-      ];
-    }
     if (drawing) {
       return [
         { head: TOOLS.find((t) => t.id === drawing.type)?.label || "Drawing" },
