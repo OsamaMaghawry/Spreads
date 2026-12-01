@@ -9,6 +9,8 @@ Every entry carries: the user problem in the user's words, its evidence, the
 smallest test that could disprove it, the kill criterion, and a cost guess.
 
 Last run: **2026-09-01** (vp-product, Tuesday cadence).
+Last daily reconciliation: **2026-12-01** — nothing that reached `main` or
+`staging` today touches proposals #1–#3; all three remain open and unshipped.
 
 ## Open proposals
 

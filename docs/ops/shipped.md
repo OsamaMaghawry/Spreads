@@ -3,6 +3,8 @@
 One line per change that reached `main`. What a user can now do, in plain
 English. Newest first.
 
+- 2026-12-01 · New blog post: pin risk at options expiration — how a short strike that closes at or near the money can leave a spread holding shares on Monday after the long leg has expired, with two diagrams (`810703f`, `a1d897b`).
+- 2026-12-01 · Two internal links added from existing blog posts to related posts, from the daily SEO pass; wording otherwise unchanged (`1258351`, `b63fd4c`).
 - 2026-10-06 · New blog post: the diagonal spread explained, with two diagrams comparing it to a calendar spread (`4cef92c`).
 - 2026-09-28 · New blog post: the wheel strategy explained, with two diagrams, and a cross-link from the covered-call post (`9a76e9d`).
 - 2026-09-27 · The Saturday weekly digest no longer goes silent for
