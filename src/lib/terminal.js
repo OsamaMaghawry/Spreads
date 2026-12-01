@@ -665,6 +665,11 @@ export function exitText(d, name, session = "regular") {
     ? `${out} ${sizeText(d.qty)} ${name}: take profit at ${px(d.targetPrice)}, ${stop}; when one fills the other is cancelled`
     : d.stopPrice ? `${out} ${sizeText(d.qty)} ${name}: ${stop}`
       : `${out} ${sizeText(d.qty)} ${name}: take profit at ${px(d.targetPrice)}`;
+  // A pair outside regular hours (1 Dec, NVDA short: the take profit "never
+  // executed"): Alpaca works the whole pair from 9:30 only, the target included.
+  if (d.stopPrice && d.targetPrice && session !== "regular") {
+    return `${words}. Alpaca works a stop-and-target pair from 9:30 to 16:00 New York only: until then neither can fill. For a take profit that fills now, set the target alone.`;
+  }
   return d.stopPrice && session !== "regular" ? `${words}. ${stopWaitText(session)}` : words;
 }
 
