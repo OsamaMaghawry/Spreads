@@ -1,0 +1,29 @@
+<svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="A hypothetical XYZ price line on expiration Friday from 3:30 to 5:45 p.m. Eastern, with the 50 strike drawn as a dashed horizontal line. The stock wanders around the strike and closes at exactly 50.00 at the 4:00 p.m. close. In the shaded window between the close and the 5:30 p.m. latest exercise cutoff, the options can no longer be traded but the stock still trades, and it drifts down to 49.70, below the short put's strike.">
+  <rect width="720" height="300" fill="#FFFFFF"/>
+
+  <!-- after-hours window: options closed, stock trading -->
+  <rect x="193" y="50" width="400" height="200" fill="#F2F3F6"/>
+  <text x="393" y="76" font-size="16" text-anchor="middle" fill="#767B8E">options closed, stock trading</text>
+
+  <!-- strike -->
+  <line x1="60" y1="150" x2="660" y2="150" stroke="#767B8E" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="602" y="140" font-size="16" font-weight="600" text-anchor="start" fill="#14151C">50 strike</text>
+
+  <!-- clock lines -->
+  <line x1="193" y1="50" x2="193" y2="250" stroke="#14151C" stroke-width="2"/>
+  <line x1="593" y1="50" x2="593" y2="250" stroke="#14151C" stroke-width="2"/>
+  <text x="193" y="276" font-size="16" font-weight="600" text-anchor="middle" fill="#14151C">4:00 close</text>
+  <text x="593" y="276" font-size="16" font-weight="600" text-anchor="middle" fill="#14151C">5:30 cutoff</text>
+
+  <!-- regular session path, ends on the strike -->
+  <polyline points="60,128 90,140 120,165 150,145 175,158 193,150" fill="none" stroke="#14151C" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- after-hours path, drifts below the strike -->
+  <polyline points="193,150 230,162 280,175 340,190 400,200 470,212 540,216 593,217" fill="none" stroke="#B4485C" stroke-width="3" stroke-linejoin="round"/>
+
+  <circle cx="193" cy="150" r="7" fill="#14151C"/>
+  <text x="205" y="132" font-size="16" font-weight="600" fill="#14151C">50.00</text>
+
+  <circle cx="593" cy="217" r="7" fill="#B4485C"/>
+  <text x="605" y="222" font-size="16" font-weight="600" fill="#B4485C">49.70</text>
+</svg>

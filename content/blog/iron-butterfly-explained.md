@@ -170,6 +170,8 @@ choice is between closing the position before the close on expiration day and ac
 the shares, a trade-off the [close early or hold post](/blog/close-credit-spread-early-or-hold)
 works through for a single spread.
 
+Related: the [pin risk at options expiration](/blog/pin-risk-options-expiration) post follows a spread whose stock closes exactly on its short strike, from the 4:00 p.m. close to Monday's account, including the case where only some contracts are assigned.
+
 ## The bottom line: the full credit is kept at one price, not across a range
 
 An iron butterfly is an iron condor with no gap between its short strikes. On
