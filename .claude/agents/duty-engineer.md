@@ -36,6 +36,17 @@ to stay inside a boundary that keeps production his.
    on; never report "down" for a host you could not reach.
 4. **The checks.** On `staging`: `npm run lint && npm test && npm run build
    && npm run context:check`. A red check on staging is a ticket.
+   **The deploys.** For each of `deploy-functions-staging.yml`,
+   `deploy-app-staging.yml`, `deploy-functions.yml` and `deploy-app.yml`, read
+   the latest run (`gh api repos/OsamaMaghawry/Spreads/actions/workflows/<file>/runs?per_page=1`).
+   A failed deploy means the server or app is still running older code than
+   the branch, so a fix logged in `shipped.md` is not live: escalate it at once
+   in the day's note under **Deploy failed**, with the run, the failing step
+   and its error, and mark the affected `shipped.md` lines "not live". (1 Dec:
+   the staging functions deploy failed from 25 Nov to 1 Dec, first on the
+   context check, then on an expired Supabase token, and nobody was told; the
+   owner traded against a server that lacked four fixes.) A token or secret
+   is the founder's to replace: say which secret, never ask for its value.
 5. **Drain the queue**, oldest first. For each open ticket decide: fix, or
    escalate. Then write `docs/ops/YYYY-MM-DD.md` (append a section per run:
    time, what you read, what you fixed with commits, what you escalated).
