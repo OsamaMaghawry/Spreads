@@ -72,6 +72,8 @@ Maximum loss is the width times 100 less the credit, as in the [max loss post](/
 
 Read across the table and the width never changes, yet the position does. Each step down takes a larger share of the credit than the one before (0.81 to 0.54, then to 0.31, then to 0.13), and the maximum loss climbs toward the full $200 of width, because the credit that offsets it is shrinking.
 
+Related: [options screener limitations](/blog/options-screener-limitations) ranks two hypothetical spreads by credit against maximum loss and shows the order reversing when the credit is taken at the natural instead of the mid.
+
 ## What is a credit spread's net delta?
 
 A spread has two legs and each has its own delta. The label usually carries the short leg's, which is the leg that sets how close the position sits to the stock. The position's own sensitivity is a different number, because the long put is also in the account and it moves the other way.

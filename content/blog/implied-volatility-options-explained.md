@@ -149,6 +149,8 @@ fill](/blog/managing) posts rather than this one.
 
 Related: a [calendar spread](/blog/calendar-spread-explained) holds options at two expirations, so a change in implied volatility reaches its two legs differently. A [diagonal spread](/blog/diagonal-spread-explained) does the same with the two legs at different strikes as well.
 
+Related: a [long straddle](/blog/long-straddle-break-even) buys a call and a put at one strike, so a fall in implied volatility after the announcement works against both of its legs at once.
+
 ## Does high implied volatility mean the stock will move?
 
 No. It means a large move is priced into the contracts today, which is a
