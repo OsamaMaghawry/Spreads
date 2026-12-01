@@ -110,6 +110,12 @@ covers. The scan is still not recorded (#3 open); the screener still has no widt
 or POP column (#1, #2 open). This backlog has not had a Tuesday run since
 2026-09-01.
 
+Daily reconciliation **2026-11-25** (vp-product, end of day): nothing that
+reached `main` or `staging` in the last 26 hours touches #1, #2 or #3 — `main`
+got one blog post and search-title edits; `staging` got the terminal's phone
+layout and wording (`ad5ab21`, `da9f8a7`, `663412d`), none of it in the
+screener. All three proposals stay open and unshipped; no re-scope, no kill.
+
 ## Open proposals
 
 **As of 2026-11-24: two of five slots used** (#1 release path, #2 quoted
