@@ -312,7 +312,18 @@ export async function handBackFired(admin: any) {
       const at = row.kind === "target" ? row.target_price : row.stop_price;
       const what = g.stop && g.target ? "the stop and take profit are" : g.stop ? "the stop is" : "the take profit is";
       try {
-        const back = await alpacaFetch(`${base}/orders`, account, { method: "POST", body: JSON.stringify(restoreOrder(g, Math.min(left, Number(row.qty) || left), `TERM_R_${Date.now()}`)) });
+        const qty = Math.min(left, Number(row.qty) || left);
+        const whole = Math.floor(qty + 1e-9);
+        const part = Number((qty - whole).toFixed(9));
+        // Part of a share with a stop and a target (1 Dec): the whole shares
+        // take the pair, the part share the stop alone, as the terminal sets them.
+        if (g.stop && g.target && part > 0 && whole >= 1) {
+          const back = await alpacaFetch(`${base}/orders`, account, { method: "POST", body: JSON.stringify(restoreOrder(g, whole, `TERM_R_${Date.now()}`)) });
+          const rest = await alpacaFetch(`${base}/orders`, account, { method: "POST", body: JSON.stringify(restoreOrder({ ...g, target: null }, part, `TERM_RP_${Date.now()}`)) }).catch(() => null);
+          await set("returned", `The limit at ${at} ${why}; ${what} back on ${whole} shares (order ${back.id})${rest ? `, the ${part} part share has the stop alone` : `; the ${part} part share has no stop`}.`);
+          continue;
+        }
+        const back = await alpacaFetch(`${base}/orders`, account, { method: "POST", body: JSON.stringify(restoreOrder(g, qty, `TERM_R_${Date.now()}`)) });
         await set("returned", `The limit at ${at} ${why}; ${what} back as before (order ${back.id}).`);
       } catch (e) {
         await set("failed", `The limit at ${at} ${why}, and the exits could not be put back (${String((e as Error)?.message || e)}). The position has no stop.`);

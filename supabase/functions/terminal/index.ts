@@ -3206,11 +3206,13 @@ async function openOrdersFor(account: any, symbol: string) {
 }
 
 // Cancel, then wait until the broker no longer lists them as working (it
-// releases the shares they held only then), for up to three seconds.
+// releases the shares they held only then), for up to ten seconds (1 Dec:
+// three was too short before the open, "The old exit is still being
+// cancelled; press again in a moment").
 async function cancelAndWait(account: any, symbol: string, ids: string[]) {
   if (!ids.length) return true;
   await Promise.all(ids.map((id) => alpacaFetch(`${tradingBase(account)}/orders/${id}`, account, { method: "DELETE" }).catch(() => null)));
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 33; i++) {
     const open = await openOrdersFor(account, symbol);
     if (!open.some((o: any) => ids.includes(o.id))) return true;
     await pause(300);
@@ -3301,6 +3303,34 @@ async function protect(admin: any, user: any, account: any, input: any) {
   let built;
   // The stop's limit, said back with it: a stop-limit alone or in the pair.
   let limitPrice: number | null = stop && !crypto ? stopLimitPrice(closing, stop) : null;
+  // A stop and a target outside regular hours (1 Dec, NVDA short: "even I put
+  // a TP and price came and never executed"). Alpaca works a one-cancels-other
+  // pair from 9:30 only, so a target sent in one sat idle at 4:02 while the
+  // price traded through it; and no stop triggers before 9:30 either way. So
+  // the target goes now, on its own, as an extended-hours limit, which fills;
+  // the minute job (stopGuardRun handBackFired) cancels it at 9:30 and puts
+  // the stop and the target in as the pair, at the same prices.
+  if (!crypto && stop && target && usSession(Date.now()) !== "regular") {
+    const fmt = (v: number) => (v >= 1 ? v.toFixed(2) : v.toFixed(4));
+    const sentT = await sendBody(admin, user, account, "protect", {
+      symbol, side: closing, qty: now.qtyText, type: "limit", limit_price: fmt(target), time_in_force: "day", extended_hours: true, client_order_id: `TERM_${Date.now()}`
+    });
+    if (sentT.error) return { status: 422, body: { error: sentT.error } };
+    const { error: kept } = await admin.from("terminal_stop_fires").insert({
+      order_id: `PAIR_${sentT.order.id}`, user_id: user.id, account_id: account.id, symbol, side: closing, qty: held,
+      stop_price: stop, limit_price: limitPrice, target_price: target, trigger_price: target, via: "server", kind: "target",
+      status: "sent", exit_order_id: sentT.order.id, note: `Set outside regular hours: the take profit at ${target} worked alone, the stop at ${stop} waited for 9:30.`
+    });
+    inBackground(writeMark(admin, { account_id: account.id, order_id: String(sentT.order.id), user_id: user.id, symbol, kind: "stop", stop, play_id: null }));
+    return {
+      status: 200,
+      body: {
+        orderId: sentT.order.id, status: sentT.order.status, kind, stopPrice: stop, targetPrice: target, limitPrice, qty: held, side: closing, replaced: have.ids.length, paired: false,
+        note: `Before 9:30 Alpaca works no stop and no stop-and-target pair. The take profit at ${target} is working now as an extended-hours limit; at 9:30 it becomes the pair with the stop at ${stop}.`,
+        warning: kept ? `${symbol}: the take profit at ${target} is working, but the stop at ${stop} could not be kept for 9:30. Set the stop again after the open.` : warning
+      }
+    };
+  }
   if (stop && !target) {
     const plan = stopPlan(now, { mode: "price", value: stop }, crypto);
     if (!plan.ok) return { status: 400, body: { error: plan.reason } };
