@@ -96,6 +96,7 @@ incomplete.
 
 From `docs/ops/shipped.md`, newest first.
 
+- 2026-11-24 · New blog post: debit spread vs credit spread — a put credit spread and a call debit spread on the same strikes pay the same at expiration; the post shows what differs (cash at the fill, collateral, early assignment), with two diagrams (`2b8cda2`, `9b07344`).
 - 2026-10-06 · New blog post: the diagonal spread explained, with two diagrams comparing it to a calendar spread (`4cef92c`).
 - 2026-09-28 · New blog post: the wheel strategy explained, with two diagrams, and a cross-link from the covered-call post (`9a76e9d`).
 - 2026-09-27 · The Saturday weekly digest no longer goes silent for
@@ -105,7 +106,6 @@ From `docs/ops/shipped.md`, newest first.
 - 2026-09-24 · The Alpaca branding review is also a PDF (for emailing to
 - 2026-09-24 · The free trial on checkout is 7 days, not 30, on both the
 - 2026-09-24 · A new About page explains the product step by step (Scanner,
-- 2026-09-24 · A pricing schedule now exists as a PDF for Alpaca's
 
 ## Server functions
 
@@ -650,6 +650,28 @@ Folds in the 10 Nov run's note, which sat on an unmerged branch.
   simulators, none of which this file covers or has verified. No teardown is
   written until the owner says one of them is the product (backlog #1):
   tearing down a market we may not enter is the wrong use of a run.
+
+### Changes this week (vp-product, 2026-12-01)
+
+- **Our shipped product: unchanged for the 13th week.** `main` took eight
+  blog posts and no product code. Every verdict in the edge table stands;
+  nothing on staging may be claimed.
+- **Competitor facts: no change, none re-verified.** `tiblio.com` and
+  `www.puthouse.com` still refuse at CONNECT (retested today); no new
+  source places either on Alpaca. Every Tiblio and Puthouse line above
+  stays `reported`.
+- **Staging moved into another market.** The admin-only Terminal now draws a
+  volume profile, anchored VWAP, relative volume and tape order flow (delta,
+  cumulative delta, large-trade bubbles) from an always-on paid vendor feed
+  (EODHD). If released, it competes with charting platforms
+  (TradingView-class) and order-flow tools — and with every broker's own
+  free charting — not with the options-tooling segment this file covers.
+  The "Squeezed from both sides" weakness below applies there with more
+  force: charting is the most broker-bundled category in retail trading,
+  and a vendor feed is a running cost the options desk does not have.
+  Not written up as a competitor set until the owner picks the product
+  (backlog #1); recorded so nobody plans the desk's positioning as if the
+  engineering were going into it.
 
 ### Honest weaknesses
 

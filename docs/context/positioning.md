@@ -192,6 +192,28 @@ Folds in the 10 Nov run's note, which sat on an unmerged branch.
   written until the owner says one of them is the product (backlog #1):
   tearing down a market we may not enter is the wrong use of a run.
 
+## Changes this week (vp-product, 2026-12-01)
+
+- **Our shipped product: unchanged for the 13th week.** `main` took eight
+  blog posts and no product code. Every verdict in the edge table stands;
+  nothing on staging may be claimed.
+- **Competitor facts: no change, none re-verified.** `tiblio.com` and
+  `www.puthouse.com` still refuse at CONNECT (retested today); no new
+  source places either on Alpaca. Every Tiblio and Puthouse line above
+  stays `reported`.
+- **Staging moved into another market.** The admin-only Terminal now draws a
+  volume profile, anchored VWAP, relative volume and tape order flow (delta,
+  cumulative delta, large-trade bubbles) from an always-on paid vendor feed
+  (EODHD). If released, it competes with charting platforms
+  (TradingView-class) and order-flow tools — and with every broker's own
+  free charting — not with the options-tooling segment this file covers.
+  The "Squeezed from both sides" weakness below applies there with more
+  force: charting is the most broker-bundled category in retail trading,
+  and a vendor feed is a running cost the options desk does not have.
+  Not written up as a competitor set until the owner picks the product
+  (backlog #1); recorded so nobody plans the desk's positioning as if the
+  engineering were going into it.
+
 ## Honest weaknesses
 
 - **No data moat.** No historical archive, so no credible backtesting story.

@@ -8,9 +8,58 @@ recorded below, as prominently as additions.
 Every entry carries: the user problem in the user's words, its evidence, the
 smallest test that could disprove it, the kill criterion, and a cost guess.
 
-Last run: **2026-11-24** (vp-product, Tuesday cadence). Previous: 2026-11-17
-(merged into this branch with the 16–23 Nov end-of-day notes; none had
-reached `main`). Last ranked run on `main`: 2026-09-01.
+Last run: **2026-12-01** (vp-product, Tuesday cadence). Previous: 2026-11-24
+(`origin/claude/youthful-hypatia-4v7ti9`, merged into this branch with the
+24–30 Nov end-of-day notes and the W48 board pack; none had reached `main`).
+Last ranked run on `main`: 2026-09-01.
+
+> **Note for the end-of-day runs.** They start from `main`, so they read the
+> 1 Sep backlog and reconcile against "#1 width, #2 POP, #3 scan log". That
+> list is stale: POP and the scan log are killed. The open list is below —
+> #1 release scope, #2 quoted exit width.
+
+## Reconciliation — 2026-12-01 (read first)
+
+**What shipped this week (24 Nov – 1 Dec).** Read from `git log origin/main`,
+`git log origin/staging` (79 commits), staging's `docs/ops/shipped.md`
+(lines 704–718), the daily notes 24–30 Nov and `docs/board/2026-W48.md`.
+
+- **`main`:** blog posts 66–73 (debit vs credit, iron butterfly, approval
+  levels, put-call parity, expected move, bull call spread, long straddle,
+  pin risk) and SEO edits. **No product code — the 13th week running.**
+  `optionScan.ts` and `ResultsTable.jsx` on `main` are what 1 Sep read.
+- **`staging`:** every product commit is the admin-only Terminal
+  (`src/App.jsx`, `LAB && <AdminOnly>`): the phone layout and its W48 order
+  fixes (`ad5ab21`…`8e135022`), part-share exits outside regular hours
+  (`61f07cfe`, unaudited), drag handles on the desktop chart, a volume
+  profile, anchored VWAP and relative volume (`184f5ce7`), tape order flow —
+  delta, cumulative delta, big-trade bubbles (`60167b87`), indicator settings
+  windows and right-click menus (`fd63f7eb`, `8bdc5971`), and an **always-on
+  EODHD trade feed** writing today's minute bars to a new `live_bars` table
+  (`b3233ced`, migration 0071). `git log origin/staging --since=2026-11-24 --
+  src/components/screener supabase/functions/_shared/optionScan.ts
+  supabase/functions/scanEntries supabase/functions/findEntry` is **empty**.
+- **Funnel** (`docs/growth/metrics/2026-11-30.json`): 4 signups ever, 0 in 7
+  days, 3 connected, 3 traded, 1 live, **0 paying**. Search 28 days: 2 clicks,
+  414 impressions (vp-growth W49 reads daily impressions down from 40–55 to
+  0–3 since 17 Nov). The `plan-100.md` 30 Nov checkpoint (>25 paying) **missed**.
+- **Owner answers:** none recorded to the 24 Nov product decision or to the
+  W48 board's thirteen. Revealed preference is not silent, though: the
+  Terminal commits this week include work done "at your request" (W48 board,
+  `61f07cfe`), so the owner is directing the Terminal, not the desk.
+
+| # | Proposal | Verdict | Evidence |
+| --- | --- | --- | --- |
+| 1 | Release scope: which product a stranger can pay for first | **Left; unanswered for a second week. Now carries a recommendation** | Nothing promoted; staging ~1,750 ahead. The Terminal widened again, this time into charting and order flow on a paid live feed |
+| 2 | Quoted exit width on scan results | **Left. Not shipped, not half-shipped.** Now explicitly conditional on #1 = desk | No screener file changed on either branch. Test still unrun: no Alpaca data key in the session (owner decision 13 in W48, unanswered); Cboe CDN still 403 |
+
+**No kills, no additions.** Nothing this week brought a user's words, a
+funnel move, or a file in `docs/product/research/` (still README only), so
+nothing earns a third slot, and neither open entry lost its evidence.
+**No teardown.** The only market this week's work entered (charting and
+order flow) is one the owner has not chosen; the standing rule from 24 Nov
+holds — no teardown of a market we may not enter. Tiblio and Puthouse retested
+today: still refused at CONNECT (`reachable.md`).
 
 ## Reconciliation — 2026-11-24 (read first)
 
@@ -124,7 +173,9 @@ written; ranking is Tuesday's.
 
 ## Open proposals
 
-**As of 2026-11-24: two of five slots used** (#1 release path, #2 quoted
+**As of 2026-12-01: two of five slots used.** Unchanged from 24 Nov.
+
+*24 Nov text:* **Two of five slots used** (#1 release path, #2 quoted
 width). #3 killed below. No addition: `docs/product/research/` still holds
 only its README, `growth/queue/` has had nothing since 29 Aug, and the funnel
 has not moved, so nothing carries the evidence a third slot needs.
@@ -164,6 +215,36 @@ cheap offline tests that need no release, so they keep their places.
   or a user quote in `growth/queue/`. The decision is therefore no longer
   only *when* to release, but *which one is the product* — the backlog,
   pricing and positioning can only be ranked against one.
+- **Added 2026-12-01 — a recommendation, because two weeks of an open
+  question has cost more than a wrong answer would.** This week the Terminal
+  became, in addition, a charting and order-flow tool (volume profile,
+  anchored VWAP, tape delta, big-trade bubbles) fed by an always-on paid
+  vendor stream (EODHD, `liveFeed`, migration 0071). That is a fourth
+  competitor set (TradingView-class charting, order-flow tools) and a
+  running data cost per watched symbol that `pricing.md` has never priced.
+  **Recommend (a): release the credit-spread desk first**, as it stands on
+  staging, scope gated by agent-manager. Reasons, all from the repo:
+  1. It is the only one of the three that the 73 blog posts, the homepage,
+     `positioning.md` and `pricing.md` already sell. Every visitor the blog
+     brings arrives for options, not for stock order flow.
+  2. Its staging changes include correctness fixes to numbers a Live user
+     would see today (`f10088f` break-even, `944798c` DTE), alongside
+     surface added since September (option-chain ratios and collars,
+     Protect & Repair, read-only accounts — `features.md` banner). The scope
+     can be cut to the fixes plus what agent-manager clears; it does not
+     need the whole branch.
+  3. The Terminal carries the open trading-audit STOP and its unanswered
+     order-behaviour calls (W48 board, decisions 1–4) and a running data
+     bill; releasing it first means pricing and positioning from zero.
+  4. The desk is the one already live, and it is live wrong: `main` has run
+     the summer market clock since 2 Nov (`docs/ops/queue.md` S1, staging,
+     re-confirmed by head-of-trading W45–W48), so the stale-price warning
+     goes quiet 15:00–16:00 ET every trading day. Releasing the desk scope
+     fixes what the 1 live trader and 3 connected users touch today.
+  This does not ask the owner to stop building the Terminal; it asks that
+  the thing a stranger can pay for not wait on it. If the owner picks (b) or
+  (c) instead, #2 below dies with the desk and `pricing.md` and
+  `positioning.md` get rewritten against that market the same week.
 - **Smallest test:** the owner names the one thing a stranger can do on day
   one of Live (the credit-spread desk as it stands, with this week's two
   fixes; or the terminal), and agent-manager gates *that* scope. A scoping
@@ -230,6 +311,14 @@ cheap offline tests that need no release, so they keep their places.
   file (`8b12742`, `_shared/openInterest.ts`) because Alpaca's contract OI is
   two sessions stale in the morning, and that file is personal-use only.
   So an OI floor has no clean source for paying users; width-first stands.
+- **2026-12-01:** unchanged and unrun. It is now explicitly **conditional on
+  #1 choosing the desk**: if the owner releases the Terminal or futures
+  practice first, this proposal is killed the same day, because no stranger
+  will see a scan result. If the desk is chosen, this is the first feature
+  of the release that follows it. The test still needs either one paper
+  scan by the owner (10 minutes: open Screener, S&P 500 preset, save the
+  network response) or an Alpaca paper data key in the scheduled
+  environment.
 - **Hand-off, not mine:** whether `ask + $0.05` with no step cap is the right
   ceiling is a money-path question for `head-of-trading` / `agent-manager`,
   not a product one. Flagged, not investigated.

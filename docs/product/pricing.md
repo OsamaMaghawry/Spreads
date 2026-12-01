@@ -213,3 +213,18 @@ Nine decisions stand; none reopened.
   here. If the owner makes either the product (backlog #1), this file is
   rewritten against that market's anchors, not stretched to cover it.
 - **Demand:** still none to price against — 0 paying, 0 signups in 7 days.
+
+## 10. 2026-12-01 run — nothing moved the price
+
+Nine decisions stand; none reopened.
+
+- **Demand:** still none to price against — 0 paying, 0 signups in 7 days,
+  and the `plan-100.md` 30 Nov checkpoint (>25 paying) missed. Billing is
+  still off, so the kill test in decision 4 has not started its 60 days.
+- **One new cost fact, for the Terminal only.** Staging's Terminal now runs
+  an always-on EODHD trade feed (`liveFeed`, migration 0071) for every
+  symbol charted. That is a per-use data cost; the desk has none (it reads
+  quotes through the user's own Alpaca connection). The vendor's price is
+  not in the repo. $29 was built for a product with no data bill — if the
+  owner makes the Terminal the product (backlog #1), this file is rewritten
+  with that cost under the price, not stretched to cover it.

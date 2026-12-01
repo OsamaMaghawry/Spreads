@@ -9,6 +9,10 @@
 > **Still stale, 2026-11-24:** staging is now 1,672 ahead and adds the
 > Terminal Playbook and futures practice. Same rule: re-inventory once
 > backlog #1 picks the release scope.
+> **Still stale, 2026-12-01:** ~1,750 ahead; the Terminal added charting
+> (volume profile, anchored VWAP), tape order flow and an always-on vendor
+> feed. No screener, trading-desk or monitor file changed this week on either
+> branch, so every row below is still accurate for what users have.
 
 Owned by `vp-product`. Read from the code on `main` at `3a22207` plus the
 `staging` delta (`git diff --stat main staging` = one migration and the
