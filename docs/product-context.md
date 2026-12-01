@@ -516,10 +516,12 @@ traders want, and that gap narrows each year.
 
 #### The closest competitor, named
 
-**Tiblio**, roughly $35/month, is the nearest thing to a direct competitor and
-should be treated as one. It screens spreads and iron condors, connects by OAuth
-to Schwab, Tradier, TradeStation, tastytrade **and Alpaca**, routes orders to the
-connected broker, and tracks open and closed positions with profit and loss and
+**Tiblio**, roughly $35–38/month (reported; see the 2026-11-17 note below), is
+the nearest thing to a direct competitor and should be treated as one. It
+screens spreads and iron condors, connects by OAuth to Schwab, Tradier,
+TradeStation, tastytrade and — **no source found as of 2026-11-24; the only
+documented integration is Tradier** — Alpaca, routes
+orders to the connected broker, and tracks open and closed positions with profit and loss and
 per-strategy win rates. That is screen → order → hold → measure, on our broker,
 already shipping and cheaper than most of the analytics layer.
 
@@ -597,6 +599,58 @@ documentation contradicts. Marketing should lead with what happens *after* the
 fill, not with the completeness of the chain, because the second claim is
 falsifiable in one search and the first is not.
 
+### Changes since August (vp-product, 2026-11-17)
+
+Folds in the 10 Nov run's note, which sat on an unmerged branch.
+
+- **Our shipped product has not changed since early September.** Everything
+  built since is on `staging`, and most of it is an administrator-only stock
+  day-trading terminal that no customer can reach. So every verdict in the
+  edge table above stands as written, including "end-of-session assignment
+  de-risking: not yet built". Nothing here may be claimed from staging.
+- **Alpaca ships its own MCP server — now `verified`.** Alpaca announced an
+  official MCP server on 20 Nov 2025 (alpaca.markets blog) and documents it
+  at `docs.alpaca.markets/us/docs/alpaca-mcp-server` (fetched 2026-11-17):
+  stocks, options and crypto orders **including multi-leg spreads**, option
+  chains with Greeks, works with Claude Desktop and Claude Code, paper by
+  default. Our Claude connector (`supabase/functions/mcp`, unlaunched; the
+  `/connect` page is on staging only) is **read-only and narrower** than the
+  broker's own. Its only distinct claim is that it returns positions grouped
+  as structures with booked P/L. Do not market "works with Claude" as an
+  edge; anyone with an Alpaca key already has more.
+- **Tiblio's Alpaca link is now unconfirmed.** This file said Tiblio connects
+  to Alpaca by OAuth; a search this run found no source for it, and one
+  undated review (daytradereview.com) describes Tiblio as Tradier-only, with
+  a Tradier partnership press release. Price sources disagree: $34.95/mo
+  single tier (that review) vs "Explore" $38/mo and a $99/mo top plan
+  (nexusfi.com listing, search snippet only — host 403). All `reported`.
+  `tiblio.com` still refuses at CONNECT (retested 2026-11-17). If Tiblio is
+  not on Alpaca, the "two competitors on our broker" line above weakens to
+  one (Puthouse, also unverified) — but it is not a reason to plan on broker
+  choice as an advantage until checked at source.
+
+### Changes this week (vp-product, 2026-11-24)
+
+- **Our shipped product: unchanged again.** `main` took four blog posts and
+  no product code. Every verdict in the edge table stands. Nothing on
+  staging may be claimed.
+- **Tiblio is a Tradier platform on the evidence we have.** A search this run
+  returns Tradier's own platform page for Tiblio (`tradier.com/platforms/tiblio`)
+  and the Tiblio–Tradier partnership press release ("unlimited
+  commission-free options trading from Tradier Brokerage"), and **no source
+  for Alpaca or Schwab**. Both pages are `reported` (search result only;
+  `tradier.com` and `tiblio.com` are 403 at CONNECT, retested today). Until
+  Tiblio's own broker page is read, plan as if our closest competitor is
+  **not on our broker**. That is a fact about overlap, not an advantage:
+  Alpaca still has the smaller pool of options traders.
+- **What staging now builds sits outside this document.** This week added
+  futures practice with a prop-style challenge and a per-play trade journal
+  to the admin-only terminal. If either is released it competes with trade
+  journals (Tradervue, TraderSync, Edgewonk) and prop-firm evaluation
+  simulators, none of which this file covers or has verified. No teardown is
+  written until the owner says one of them is the product (backlog #1):
+  tearing down a market we may not enter is the wrong use of a run.
+
 ### Honest weaknesses
 
 - **No data moat.** No historical archive, so no credible backtesting story.
@@ -604,8 +658,9 @@ falsifiable in one search and the first is not.
   earned slowly and neither purchasable.
 - **Alpaca is a smaller pond, and it is not empty.** Every competing automation
   product integrates tastytrade, Tradier, Schwab or TradeStation, and none of
-  them *leads* with Alpaca — but Tiblio already supports it via OAuth, so the
-  white space is narrower than previously recorded. The retail options traders
+  them *leads* with Alpaca. (This line used to say Tiblio supports Alpaca by
+  OAuth; as of 2026-11-24 no source says so — see the note above — so the
+  white space is not demonstrably narrower, only unmeasured.) The retail options traders
   with real size remain concentrated on the other platforms. Being first can mean
   uncontested or it can mean fishing where there are fewer fish — worth
   establishing empirically before betting the roadmap.
