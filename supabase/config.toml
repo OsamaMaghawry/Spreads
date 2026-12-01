@@ -33,3 +33,10 @@ verify_jwt = false
 # doing anything, and its tools only read. It also refuses to run outside the
 # staging project until it is released on purpose.
 verify_jwt = false
+
+[functions.liveFeed]
+# The always-on live feed process (scripts/livefeed/livefeed.py) holds no
+# Supabase token: it sends its own token (x-livefeed-token), which the
+# function checks in constant time against the LIVEFEED_TOKEN secret before
+# reading or writing anything. It can only list symbols and write candles.
+verify_jwt = false

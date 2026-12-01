@@ -259,7 +259,35 @@ async function bars(account: any, symbol: string, interval: string, session = ""
     ? `${CRYPTO_DATA}/bars?symbols=${encodeURIComponent(symbol)}&timeframe=${r.tf}&start=${start}${until}&limit=10000&sort=desc`
     : `${DATA}/stocks/${encodeURIComponent(symbol)}/bars?timeframe=${r.tf}&start=${start}${until}&limit=10000&${historyFeed(sf)}&adjustment=split&sort=desc`,
   (page) => (crypto ? page?.bars?.[symbol] : page?.bars), 8);
-  return { symbol, interval, feed: crypto ? "crypto" : feedName(sf), bars: list.map(candle).reverse() };
+  const out = list.map(candle).reverse();
+  // Today after the history ends, from the always-on live feed's candles
+  // (functions/liveFeed, migration 0071): EODHD's trades, every exchange,
+  // bad prints left out. Only past the history's last candle; the history
+  // stays as read.
+  if (!crypto && !before && LIVE_STEP[interval]) {
+    const live = await liveCandles(symbol, LIVE_STEP[interval], out.at(-1)?.time ?? 0);
+    if (live.length) return { symbol, interval, feed: feedName(sf), live: live.length, bars: [...out, ...live] };
+  }
+  return { symbol, interval, feed: crypto ? "crypto" : feedName(sf), bars: out };
+}
+
+// Candle seconds for the intervals the live feed's minute candles build.
+const LIVE_STEP: Record<string, number> = { "1Min": 60, "2Min": 120, "3Min": 180, "5Min": 300, "10Min": 600, "15Min": 900, "30Min": 1800, "1Hour": 3600 };
+/** The live feed's minute candles after `after` (unix seconds), as `step`-second candles. */
+async function liveCandles(symbol: string, step: number, after: number) {
+  const since = Math.max(after + 1, Math.floor(Date.now() / 1000) - 20 * 3600);
+  const { data } = await adminClient().from("live_bars").select("t, o, h, l, c, v").eq("symbol", symbol).gte("t", Math.floor(since / step) * step).order("t", { ascending: true }).limit(1500);
+  const out: any[] = [];
+  for (const m of data || []) {
+    const time = Math.floor(Number(m.t) / step) * step;
+    // A bucket the history already holds stays the history's.
+    if (time <= after) continue;
+    const last = out.at(-1);
+    if (last && last.time === time) {
+      last.high = Math.max(last.high, Number(m.h)); last.low = Math.min(last.low, Number(m.l)); last.close = Number(m.c); last.volume += Number(m.v);
+    } else out.push({ time, open: Number(m.o), high: Number(m.h), low: Number(m.l), close: Number(m.c), volume: Number(m.v) });
+  }
+  return out;
 }
 
 async function snapshot(account: any, symbols: string[], sf: StockFeed = "iex") {
@@ -3578,6 +3606,8 @@ Deno.serve(async (req) => {
     const symbol = String(body.symbol || "").toUpperCase().trim();
     if (action === "bars") {
       if (!TERMINAL_SYMBOL(symbol)) return jsonResponse({ error: "Choose a symbol." }, 400);
+      // Charted: the live feed follows it (functions/liveFeed).
+      if (SYMBOL.test(symbol)) inBackground(admin.from("live_symbols").upsert({ symbol, last_seen: new Date().toISOString() }).then(() => null, () => null));
       const before = Date.parse(String(body.before || ""));
       return jsonResponse(await bars(account, symbol, String(body.interval || "5Min"), String(body.session || ""), stockFeedOf(body.stockFeed), Number.isFinite(before) ? before : null));
     }

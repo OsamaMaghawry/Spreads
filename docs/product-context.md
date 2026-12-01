@@ -124,6 +124,7 @@ so a change to shared code requires redeploying all of them.
 - **dumpBrokerFeed** — Captures a broker activity feed so a refused sync can be diagnosed off-box.
 - **equityHistory** — (no summary comment)
 - **findEntry** — Scans the live chain and returns the delta-targeted setup for one strategy.
+- **liveFeed** — The always-on live feed's door into the database (1 Dec 2026, the owner's charts: gaps, prices that jump, everything read again on each open).
 - **manageOrder** — Reads the status of a working order, cancels it, or replaces its price or size.
 - **marketMail** — The market emails.
 - **marketStream** — Live underlying prices, relayed from Alpaca's stream.
@@ -201,6 +202,8 @@ revoked from the browser role entirely.
 - **terminal_order_marks** — account_id, order_id, user_id, symbol, kind, play_id, stop, at
 - **terminal_trade_reviews** — account_id, trip_key, opened_at, user_id, play_id, play_none, stop, followed, mistakes, notes, updated_at
 - **futures_bars** — root, schema, day, bars, fetched_at
+- **live_bars** — symbol, t, o, h, l, c, v, n, updated_at
+- **live_symbols** — symbol, last_seen
 
 ## Analytics vocabulary
 
