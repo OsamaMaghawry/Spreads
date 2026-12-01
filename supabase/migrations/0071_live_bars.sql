@@ -25,6 +25,13 @@ create table if not exists public.live_bars (
 );
 create index if not exists live_bars_t on public.live_bars (t);
 alter table public.live_bars enable row level security;
+revoke all on table public.live_bars from anon, authenticated;
+create policy connector_no_insert on public.live_bars as restrictive for insert to authenticated
+  with check (not public.is_connector_session());
+create policy connector_no_update on public.live_bars as restrictive for update to authenticated
+  using (not public.is_connector_session()) with check (not public.is_connector_session());
+create policy connector_no_delete on public.live_bars as restrictive for delete to authenticated
+  using (not public.is_connector_session());
 
 -- The symbols the process follows: those charted in the terminal lately
 -- (written by functions/terminal on each chart read) with the time last seen.
@@ -33,6 +40,13 @@ create table if not exists public.live_symbols (
   last_seen timestamptz not null default now()
 );
 alter table public.live_symbols enable row level security;
+revoke all on table public.live_symbols from anon, authenticated;
+create policy connector_no_insert on public.live_symbols as restrictive for insert to authenticated
+  with check (not public.is_connector_session());
+create policy connector_no_update on public.live_symbols as restrictive for update to authenticated
+  using (not public.is_connector_session()) with check (not public.is_connector_session());
+create policy connector_no_delete on public.live_symbols as restrictive for delete to authenticated
+  using (not public.is_connector_session());
 
 -- Older candles go each night (the all-exchange history covers them by then).
 select cron.schedule('live-bars-trim', '30 9 * * *',
