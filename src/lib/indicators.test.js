@@ -133,7 +133,7 @@ test("a channel's settings kept within sense: choices from their list, bands may
   assert.equal(indicatorLabel(kept), "Std dev 5000 hlc3");
   // The others as before.
   const [bb] = cleanIndicators([{ id: "b", type: "bb", params: { period: 20, mult: 2 } }]);
-  assert.deepEqual(bb.params, { period: 20, mult: 2 });
+  assert.deepEqual(bb.params, { period: 20, mult: 2, color: null });
 });
 
 test("volume profile: volume spread over each candle's range, the point of control and a 70% value area", () => {

@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import TradeLines from "./TradeLines";
+import IndicatorWindow from "./IndicatorWindow";
 import { createChart, createSeriesMarkers, createTextWatermark, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, CrosshairMode } from "lightweight-charts";
 import { MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet } from "lucide-react";
 import { invokeFunction } from "@/lib/functions";
@@ -288,7 +289,6 @@ function PriceChart({
     return () => legendFns.current.delete(f);
   }, []);
   const indTimer = useRef(null);
-  const [menu, setMenu] = useState(false);
   // Events: which kinds show, the company's reports, and the badge under the pointer.
   const [shown, setShown] = useState(() => {
     try { return cleanShown(JSON.parse(read(EVENTS_KEY, "null"))); } catch { return cleanShown(null); }
@@ -740,20 +740,29 @@ function PriceChart({
     const day = (t) => sessionDay(t, cryptoRef.current);
     const data = {};
     const channels = [];
-    const profiles = [];
+    let profiles = [];
+    let naked = [];
+    let nakedColor = "#7c3aed";
     let bubbles = [];
+    // What the settings read besides the candles: the trades, the hours, the timeframe, what is on screen.
+    const range = chartRef.current?.timeScale().getVisibleRange?.() || null;
+    const extra = {
+      flow: flowRef.current, interval: intervalRef.current, step: stepRef.current,
+      isExt: (t) => !cryptoRef.current && sessionOf(t) !== "regular",
+      visibleFrom: range ? Number(range.from) : null, visibleTo: range ? Number(range.to) : null
+    };
     for (const { ind, series } of indSeriesRef.current) {
-      const out = indicatorSeries(ind, bars, day, { flow: flowRef.current });
+      const out = indicatorSeries(ind, bars, day, extra);
       if (out.bubbles) bubbles = bubbles.concat(out.bubbles);
       out.lines.forEach((l, i) => series[i]?.setData(l.data));
       // A channel has no lines of its own: the legend reads its centre line.
       data[ind.id] = (out.lines.length ? out.lines : out.legend || []).map((l) => l.data);
       if (out.channel) channels.push(out.channel);
-      if (out.profile) profiles.push(out.profile);
+      if (out.profiles) { profiles = profiles.concat(out.profiles); naked = naked.concat(out.naked || []); nakedColor = out.nakedColor || nakedColor; }
     }
     indDataRef.current = data;
     channelRef.current?.set(channels);
-    profileRef.current?.set(profiles);
+    profileRef.current?.set(profiles, naked, nakedColor);
     bubbleRef.current?.set(bubbles);
   }, []);
   const scheduleIndicators = useCallback(() => {
@@ -1088,8 +1097,18 @@ function PriceChart({
   // bubbles are on: the chart's latest session at first, then every minute
   // from the last candle read (the trades are every exchange's, 15 minutes
   // late, where the chart's history is; IEX's otherwise).
-  const flowKinds = indicators.filter((x) => !x.hidden && INDICATORS[x.type]?.flow);
-  const flowMin = Math.min(...flowKinds.filter((x) => x.type === "bubbles").map((x) => Number(x.params?.min) || 0), Infinity);
+  // Those that read the trades: delta, cumulative delta, the bubbles, and a
+  // volume profile split into buys and sells. The bubbles' settings that need
+  // every trade go to the server (_shared/orderFlow.js); the rest filter here.
+  const flowKinds = indicators.filter((x) => !x.hidden && (INDICATORS[x.type]?.flow || (x.type === "vp" && x.params?.split && x.params.split !== "total")));
+  const bub = flowKinds.find((x) => x.type === "bubbles")?.params || null;
+  const deltaMin = Math.min(...flowKinds.filter((x) => x.type === "delta" || x.type === "cvd").map((x) => Number(x.params?.minf) || 0), Infinity);
+  const flowAsk = JSON.stringify({
+    minSize: bub && bub.measure === "shares" && (!bub.auto || bub.auto === "off") ? Number(bub.min) || 0 : 0,
+    minTrade: Number.isFinite(deltaMin) ? deltaMin : 0,
+    excludeOdd: bub ? bub.odd !== false : true, excludeLate: bub ? bub.late !== false : true,
+    aggMs: bub && bub.agg === "sweep" ? Number(bub.aggms) || 0 : 0, aggSamePrice: bub ? bub.aggpx === "same" : false
+  });
   const flowStep = { "1Min": 60, "2Min": 120, "3Min": 180, "5Min": 300, "10Min": 600, "15Min": 900, "30Min": 1800, "1Hour": 3600 }[interval] || null;
   const [flowNote, setFlowNote] = useState("");
   useEffect(() => {
@@ -1106,13 +1125,15 @@ function PriceChart({
       const first = bars.find((b) => sessionDay(b.time, false) === day);
       const from = have?.bars?.length ? have.bars.at(-1).time : first?.time;
       if (!from) { timer = setTimeout(read, 3000); return; }
-      const r = await invokeFunction("terminal", { action: "flow", accountId, symbol, step: flowStep, from, minSize: Number.isFinite(flowMin) ? flowMin : 0, stockFeed }).catch(() => null);
+      const r = await invokeFunction("terminal", { action: "flow", accountId, symbol, step: flowStep, from, stockFeed, ...JSON.parse(flowAsk) }).catch(() => null);
       if (!alive) return;
       const d = r?.data;
       if (d && !d.error) {
         const keep = (have?.bars || []).filter((b) => b.time < from);
         const keepBig = (have?.big || []).filter((t) => t.time < from);
-        flowRef.current = { bars: [...keep, ...(d.bars || [])], big: [...keepBig, ...(d.big || [])], until: d.until ?? have?.until ?? null };
+        const keepLevels = (have?.levels || []).filter((l) => l[0] < from);
+        // The trade-size figures from the first read of the day (a later read sees only its own minutes).
+        flowRef.current = { bars: [...keep, ...(d.bars || [])], big: [...keepBig, ...(d.big || [])], levels: [...keepLevels, ...(d.levels || [])], stats: have?.stats || d.stats, until: d.until ?? have?.until ?? null };
         setFlowNote(`${d.feed === "sip-delayed" ? "Every exchange, 15 min late" : "IEX trades only"} · buy or sell from each trade's tick${d.complete ? "" : " · a busy day: the first 300,000 trades so far"}`);
         paintIndicators();
       } else if (d?.error) setFlowNote(d.error);
@@ -1122,7 +1143,17 @@ function PriceChart({
     return () => { alive = false; clearTimeout(timer); };
     // Read again when what it is read for changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flowKinds.length, flowMin, flowStep, symbol, accountId, crypto, replayOn, stockFeed, state.count > 0]);
+  }, [flowKinds.length, flowAsk, flowStep, symbol, accountId, crypto, replayOn, stockFeed, state.count > 0]);
+  // What is on screen moves: a profile of it, or a running delta from it, is worked out again.
+  const onScreenKinds = indicators.some((x) => !x.hidden && ((x.type === "vp" && x.params?.range === "visible") || (x.type === "cvd" && x.params?.reset === "visible")));
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !onScreenKinds) return undefined;
+    const ts = chart.timeScale();
+    const on = () => scheduleIndicators();
+    ts.subscribeVisibleTimeRangeChange(on);
+    return () => { try { ts.unsubscribeVisibleTimeRangeChange(on); } catch { /* chart gone */ } };
+  }, [onScreenKinds, scheduleIndicators]);
 
   // Gamma on the chart (lib/gexChart.js): this chart reads its own symbol's
   // options (expiries within 30 days, as the screener) and draws the walls and
@@ -1166,17 +1197,21 @@ function PriceChart({
     if (replayOn && !REPLAY_INTERVALS.includes(interval)) onInterval("1Min");
   }, [replayOn, interval, onInterval]);
 
-  const addIndicator = (type) => {
+  // Each indicator starts as the person last saved it (Save as default), kept with the account.
+  const [indDefaults, setIndDefaults] = useAccountSetting("inddefaults", { localKey: "dm.terminal.inddefaults", initial: () => ({}), clean: (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}) });
+  const addIndicator = (type, params = null) => {
     const used = indicators.filter((x) => INDICATORS[x.type].pane === "price").map((x) => x.color);
     // A channel's legend mark in its line's orange.
     const color = type === "sdc" ? "#d97706" : LINE_COLORS.find((c) => !used.includes(c)) || LINE_COLORS[0];
-    setIndicators((list) => [...list, { id: newId(), type, params: defaultParams(type), color }]);
+    const id = newId();
+    const [made] = cleanIndicators([{ id, type, color, params: params || { ...defaultParams(type), ...(indDefaults[type] || {}) } }]);
+    if (!made) return null;
+    setIndicators((list) => [...list, made]);
+    return id;
   };
-  const editIndicator = (id, key, value) => setIndicators((list) => cleanIndicators(list.map((x) => (x.id === id ? { ...x, params: { ...x.params, [key]: value } } : x))));
+  const [indWin, setIndWin] = useState(null);
   const removeIndicator = (id) => setIndicators((list) => list.filter((x) => x.id !== id));
   const toggleIndicator = (id) => setIndicators((list) => list.map((x) => (x.id === id ? { ...x, hidden: !x.hidden } : x)));
-  const allHidden = indicators.length > 0 && indicators.every((x) => x.hidden);
-  const hideAll = () => setIndicators((list) => list.map((x) => ({ ...x, hidden: !allHidden })));
   // The legend's figures at a moment: the candle, and each shown indicator's values.
   const readLegend = useCallback((t) => {
     const got = legendBar(barsRef.current, t);
@@ -1277,49 +1312,12 @@ function PriceChart({
           </div>
         )}
         <div className="relative ml-1">
-          <button type="button" onClick={() => setMenu((v) => !v)} title="Indicators" className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] ${menu ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+          <button type="button" onClick={() => setIndWin({ startId: null })} title="Indicators and their settings" className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] ${indWin ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
             <Activity className="h-3.5 w-3.5" />{indicators.length ? ` (${indicators.length})` : ""}
           </button>
-          {menu && (
-            <div className="absolute left-0 z-30 mt-1 w-72 rounded-md border border-slate-200 bg-white p-2 text-xs shadow-lg">
-              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">Add</div>
-              <div className="grid grid-cols-2 gap-1">
-                {Object.entries(INDICATORS).map(([type, def]) => (
-                  <button key={type} type="button" onClick={() => addIndicator(type)} className="rounded border border-slate-200 px-1.5 py-1 text-left hover:bg-slate-50">{def.label}</button>
-                ))}
-              </div>
-              {indicators.length > 0 && (
-                <div className="mb-1 mt-2 flex items-baseline text-[10px] font-medium uppercase tracking-wider text-slate-500">
-                  On the chart
-                  <button type="button" onClick={hideAll} className="ml-auto text-[11px] font-normal normal-case tracking-normal text-slate-700 underline hover:text-slate-900">{allHidden ? "Show all" : "Hide all"}</button>
-                </div>
-              )}
-              {indicators.map((x) => (
-                <div key={x.id} className={`flex flex-wrap items-center gap-1 border-t border-slate-100 py-1 ${x.hidden ? "text-slate-400" : ""}`}>
-                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${x.hidden ? "opacity-40" : ""}`} style={{ backgroundColor: INDICATORS[x.type].pane === "price" ? x.color : "#94a3b8" }} />
-                  <span className="w-12 shrink-0 font-medium">{x.type.toUpperCase()}</span>
-                  {INDICATORS[x.type].params.map((p) => (
-                    <label key={p.key} className="flex items-center gap-0.5 text-[10px] text-slate-500" title={p.hint || p.label}>
-                      {p.label.slice(0, 6)}
-                      {p.options ? (
-                        <select defaultValue={x.params[p.key]} onChange={(e) => editIndicator(x.id, p.key, e.target.value)}
-                          className="rounded border border-slate-200 px-0.5 py-0.5 text-xs text-slate-800">
-                          {p.options.map((o) => <option key={o} value={o}>{o}</option>)}
-                        </select>
-                      ) : (
-                        <input type="number" min={p.min ?? 1} max={p.max} step={p.step ?? (p.key === "mult" ? 0.5 : 1)} defaultValue={x.params[p.key]} onBlur={(e) => editIndicator(x.id, p.key, e.target.value)}
-                          onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className="w-11 rounded border border-slate-200 px-1 py-0.5 text-xs text-slate-800" />
-                      )}
-                    </label>
-                  ))}
-                  <button type="button" title={x.hidden ? "Show" : "Hide"} aria-label={`${x.hidden ? "Show" : "Hide"} ${indicatorLabel(x)}`} className="ml-auto" onClick={() => toggleIndicator(x.id)}>
-                    {x.hidden ? <EyeOff className="h-3.5 w-3.5 text-slate-400 hover:text-slate-700" /> : <Eye className="h-3.5 w-3.5 text-slate-500 hover:text-slate-900" />}
-                  </button>
-                  <button type="button" title="Remove" onClick={() => removeIndicator(x.id)}><X className="h-3.5 w-3.5 text-slate-400 hover:text-rose-600" /></button>
-                </div>
-              ))}
-            </div>
-          )}
+          <IndicatorWindow open={!!indWin} startId={indWin?.startId || null} onClose={() => setIndWin(null)} indicators={indicators}
+            onChange={(list) => setIndicators(cleanIndicators(list))} onAdd={addIndicator} phone={phone}
+            onDefaults={(type, params) => setIndDefaults((d) => ({ ...d, [type]: params }))} />
         </div>
         <div className="relative">
           <button type="button" onClick={onReplayButton} title={replayOn ? "Leave the replay" : "Replay the charts from a past date, for practice"}

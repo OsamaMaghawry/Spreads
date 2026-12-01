@@ -121,7 +121,11 @@ const FLOW_TRADES = 300000;
 async function orderFlow(account: any, symbol: string, input: any, sf: StockFeed) {
   const step = Math.min(3600, Math.max(60, Math.floor(Number(input?.step) || 60)));
   const from = Math.max(Math.floor(Number(input?.from) || 0), Math.floor(Date.now() / 1000) - 4 * 86400);
-  const minSize = Math.max(0, Math.floor(Number(input?.minSize) || 0));
+  // The bubbles' and delta's settings (_shared/orderFlow.js).
+  const opts = {
+    minTrade: Math.max(0, Math.floor(Number(input?.minTrade) || 0)), excludeOdd: input?.excludeOdd !== false, excludeLate: input?.excludeLate !== false,
+    aggMs: Math.min(2000, Math.max(0, Math.floor(Number(input?.aggMs) || 0))), aggSamePrice: input?.aggSamePrice === true, top: 5000, floor: Math.max(0, Math.floor(Number(input?.minSize) || 0))
+  };
   const start = new Date(from * 1000).toISOString();
   const trades: any[] = [];
   let token: string | null = null;
@@ -129,11 +133,11 @@ async function orderFlow(account: any, symbol: string, input: any, sf: StockFeed
   do {
     const url = `${DATA}/stocks/${encodeURIComponent(symbol)}/trades?${historyFeed(sf)}&start=${start}&limit=10000&sort=asc` + (token ? `&page_token=${encodeURIComponent(token)}` : "");
     const page = await alpacaFetch(url, account);
-    for (const t of page?.trades || []) trades.push({ t: Date.parse(t.t) / 1000, p: t.p, s: t.s });
+    for (const t of page?.trades || []) trades.push({ t: Date.parse(t.t) / 1000, p: t.p, s: t.s, c: t.c });
     token = page?.next_page_token || null;
     pages += 1;
   } while (token && trades.length < FLOW_TRADES && pages < 30);
-  const flow = flowFromTrades(trades, step, minSize);
+  const flow = flowFromTrades(trades, step, opts);
   return { symbol, step, feed: feedName(sf), trades: trades.length, complete: !token, until: trades.length ? Math.floor(trades.at(-1).t) : null, ...flow };
 }
 

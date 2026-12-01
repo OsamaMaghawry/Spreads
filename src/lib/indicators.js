@@ -202,19 +202,66 @@ export function volumeProfile(bars, rows = 60, va = 70) {
  * VWAP from an anchor: the day's (or week's) first candle, the highest high
  * or the lowest low among the candles; a null until the anchor.
  */
-/** @param {any[]} bars @param {string} [anchor] @param {(t: number) => any} [sessionOf] */
-export function anchoredVwap(bars, anchor = "week", sessionOf = (t) => Math.floor(t / 86400)) {
-  const out = new Array(bars.length).fill(null);
-  if (!bars.length) return out;
+/** A candle's price by source: close, (H+L)/2, (H+L+C)/3 or OHLC/4. */
+export function sourcePrice(b, src = "hlc3") {
+  return src === "close" ? b.close : src === "hl2" ? (b.high + b.low) / 2 : src === "ohlc4" ? (b.open + b.high + b.low + b.close) / 4 : (b.high + b.low + b.close) / 3;
+}
+
+/**
+ * VWAP over the candles flagged in `use` (all when absent), restarting where
+ * `restart(i)` says, with its volume-weighted standard deviation for bands.
+ * Returns { mid, sd } arrays (null before a start or on a candle left out).
+ */
+/** @param {any[]} bars @param {{ src?: string, restart?: (i: number) => boolean, from?: number, use?: ((i: number) => boolean) | null }} [o] */
+export function vwapBands(bars, { src = "hlc3", restart = (i) => i < 0, from = 0, use = null } = {}) {
+  const mid = new Array(bars.length).fill(null);
+  const sd = new Array(bars.length).fill(null);
+  let pv = 0, vol = 0, pv2 = 0;
+  for (let i = Math.max(0, from); i < bars.length; i++) {
+    if (restart(i)) { pv = 0; vol = 0; pv2 = 0; }
+    if (use && !use(i)) continue;
+    const b = bars[i];
+    const v = Number(b.volume) || 0;
+    const tp = sourcePrice(b, src);
+    pv += tp * v; vol += v; pv2 += tp * tp * v;
+    const m = vol > 0 ? pv / vol : tp;
+    mid[i] = m;
+    sd[i] = vol > 0 ? Math.sqrt(Math.max(0, pv2 / vol - m * m)) : 0;
+  }
+  return { mid, sd };
+}
+
+/**
+ * Where an anchored VWAP starts: the latest day, week or month's first candle,
+ * the highest high or lowest low, or the candle at a time picked; -1 for none.
+ * @param {any[]} bars @param {string|number} [anchor] @param {(t: number) => any} [sessionOf]
+ */
+export function anchorIndex(bars, anchor = "week", sessionOf = (t) => Math.floor(t / 86400)) {
+  if (!bars.length) return -1;
   let start = 0;
   if (anchor === "high") start = bars.reduce((m, b, i) => (b.high > bars[m].high ? i : m), 0);
   else if (anchor === "low") start = bars.reduce((m, b, i) => (b.low < bars[m].low ? i : m), 0);
   else if (anchor === "session") { const last = sessionOf(bars.at(-1).time); start = bars.findIndex((b) => sessionOf(b.time) === last); }
-  else if (anchor === "week") {
+  else if (anchor === "month") {
+    const mo = (t) => { const d = new Date(t * 1000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+    const last = mo(bars.at(-1).time);
+    start = bars.findIndex((b) => mo(b.time) === last);
+  } else if (typeof anchor === "number") {
+    start = bars.findIndex((b) => b.time >= anchor);
+    if (start < 0) return -1;
+  } else if (anchor === "week") {
     const wk = (t) => { const d = new Date(t * 1000); const day = (d.getUTCDay() + 6) % 7; return Math.floor(t / 86400) - day; };
     const last = wk(bars.at(-1).time);
     start = bars.findIndex((b) => wk(b.time) === last);
   }
+  return start;
+}
+
+/** @param {any[]} bars @param {string|number} [anchor] @param {(t: number) => any} [sessionOf] */
+export function anchoredVwap(bars, anchor = "week", sessionOf = (t) => Math.floor(t / 86400)) {
+  const out = new Array(bars.length).fill(null);
+  const start = anchorIndex(bars, anchor, sessionOf);
+  if (start < 0) return out;
   let pv = 0, vol = 0;
   for (let i = Math.max(0, start); i < bars.length; i++) {
     const b = bars[i];
@@ -318,37 +365,114 @@ const CHANNEL = { mid: "#f59e0b", up1: "#3b82f6", up2: "#22c55e", dn1: "#f59e0b"
 
 // ---------- the catalogue the chart offers ----------
 
+// Each setting: key, label, value (its default), and how it is set: `type`
+// "num" (a number; `blank` lets it be empty, meaning off), "seg" (one of
+// `options`, each [value, label] or a value), "range" (a slider), "color",
+// "tog" (on or off), "multi" (any of `options`); `tab` groups it in the
+// settings window (components/terminal/IndicatorWindow.jsx), `unit` and
+// `hint` say what it means. The window, the chart and the cleaning below all
+// read this one list (1 Dec, the owner's approved settings design: "Very poor
+// setting per each indicator").
+const SRC = [["close", "Close"], ["hl2", "(H+L)/2"], ["hlc3", "(H+L+C)/3"], ["ohlc4", "OHLC/4"]];
+const lineStyle = (width = 2) => [
+  { key: "color", label: "Line", type: "color", value: null, tab: "Style" },
+  { key: "width", label: "Width", type: "range", value: width, min: 1, max: 4, unit: "px", tab: "Style" }
+];
 export const INDICATORS = {
-  sma: { label: "Moving average (SMA)", pane: "price", params: [{ key: "period", label: "Period", value: 50 }] },
-  ema: { label: "Exponential MA (EMA)", pane: "price", params: [{ key: "period", label: "Period", value: 21 }] },
-  vwap: { label: "VWAP", pane: "price", params: [] },
-  avwap: { label: "Anchored VWAP", pane: "price", params: [{ key: "anchor", label: "From", value: "week", options: ["session", "week", "high", "low"] }] },
-  // Drawn as one layer on the chart's right edge (profileLayer.js), not as lines.
-  vp: {
-    label: "Volume profile", pane: "price", params: [
-      { key: "range", label: "Range", value: "session", options: ["session", "all"] },
-      { key: "rows", label: "Rows", value: 60, min: 10, max: 200 },
-      { key: "va", label: "Value %", value: 70, min: 50, max: 95 }
-    ]
-  },
-  rvol: { label: "Relative volume", pane: "own", params: [{ key: "days", label: "Days", value: 10, min: 1, max: 30 }] },
+  sma: { label: "Moving average (SMA)", group: "Trend", pane: "price", params: [
+    { key: "period", label: "Length", value: 50, min: 1, max: 500, unit: "candles" },
+    { key: "src", label: "Price", type: "seg", options: SRC, value: "close" }, ...lineStyle()] },
+  ema: { label: "Exponential MA (EMA)", group: "Trend", pane: "price", params: [
+    { key: "period", label: "Length", value: 21, min: 1, max: 500, unit: "candles" },
+    { key: "src", label: "Price", type: "seg", options: SRC, value: "close" }, ...lineStyle()] },
+  vwap: { label: "VWAP", group: "Volume & order flow", pane: "price", params: [
+    { key: "src", label: "Price", type: "seg", options: [["hlc3", "(H+L+C)/3"], ["close", "Close"], ["ohlc4", "OHLC/4"]], value: "hlc3" },
+    { key: "ext", label: "Include pre-market and after hours", type: "tog", value: true },
+    { key: "b1", label: "Band 1", value: "", blank: true, min: 0.25, max: 5, step: 0.25, unit: "std dev", tab: "Bands", hint: "Blank: off." },
+    { key: "b2", label: "Band 2", value: "", blank: true, min: 0.25, max: 5, step: 0.25, unit: "std dev", tab: "Bands" },
+    { key: "b3", label: "Band 3", value: "", blank: true, min: 0.25, max: 5, step: 0.25, unit: "std dev", tab: "Bands" },
+    ...lineStyle()] },
+  avwap: { label: "Anchored VWAP", group: "Volume & order flow", pane: "price", params: [
+    { key: "anchor", label: "Starts", type: "seg", options: [["session", "Each day"], ["week", "Each week"], ["month", "Each month"], ["high", "Highest high"], ["low", "Lowest low"], ["pick", "A candle I pick"]], value: "week",
+      hint: "A candle I pick: right-click a candle, then Anchored VWAP from this candle." },
+    { key: "at", label: "Picked candle", type: "hidden", value: 0 },
+    { key: "src", label: "Price", type: "seg", options: [["hlc3", "(H+L+C)/3"], ["close", "Close"], ["ohlc4", "OHLC/4"]], value: "hlc3" },
+    { key: "b1", label: "Band 1", value: "", blank: true, min: 0.25, max: 5, step: 0.25, unit: "std dev", tab: "Bands", hint: "Blank: off." },
+    { key: "b2", label: "Band 2", value: "", blank: true, min: 0.25, max: 5, step: 0.25, unit: "std dev", tab: "Bands" },
+    ...lineStyle()] },
+  // Drawn as one layer over the candles (profileLayer.js), not as lines.
+  vp: { label: "Volume profile", group: "Volume & order flow", pane: "price", params: [
+    { key: "range", label: "Profile of", type: "seg", options: [["day", "Each day"], ["today", "Today"], ["visible", "What's on screen"], ["days", "Last N days"]], value: "today", tab: "Range" },
+    { key: "ndays", label: "Days", value: 5, min: 1, max: 30, unit: "days", tab: "Range", hint: "For Last N days: one profile over all of them." },
+    { key: "hours", label: "Hours", type: "seg", options: [["all", "All"], ["regular", "Regular only"]], value: "all", tab: "Range" },
+    { key: "rowby", label: "Rows by", type: "seg", options: [["count", "Number of rows"], ["ticks", "Price step"]], value: "count", tab: "Rows" },
+    { key: "rows", label: "Rows", value: 40, min: 5, max: 300, unit: "rows", tab: "Rows" },
+    { key: "tick", label: "Price step", value: 0.05, min: 0.01, max: 100, step: 0.01, unit: "$", tab: "Rows" },
+    { key: "split", label: "Each row shows", type: "seg", options: [["total", "Total"], ["bs", "Buys | sells"], ["delta", "Delta"]], value: "total", tab: "Rows",
+      hint: "Buys and sells come from the share's trades (as the bubbles), the latest day only: every exchange 15 minutes late, or IEX's." },
+    { key: "va", label: "Value area", type: "range", value: 70, min: 50, max: 95, unit: "%", tab: "Levels" },
+    { key: "poc", label: "Point of control", type: "tog", value: true, tab: "Levels" },
+    { key: "vahl", label: "Value area high and low", type: "tog", value: true, tab: "Levels" },
+    { key: "naked", label: "Extend untested points of control from earlier days", type: "tog", value: false, tab: "Levels" },
+    { key: "side", label: "Side", type: "seg", options: [["right", "Right"], ["left", "Left"]], value: "right", tab: "Style" },
+    { key: "width", label: "Width", type: "range", value: 25, min: 10, max: 60, unit: "% of the chart", tab: "Style" },
+    { key: "cin", label: "Value area", type: "color", value: "#534ab7", tab: "Style" },
+    { key: "cout", label: "Outside", type: "color", value: "#94a3b8", tab: "Style" },
+    { key: "cpoc", label: "Point of control", type: "color", value: "#7c3aed", tab: "Style" },
+    { key: "op", label: "Fill", type: "range", value: 35, min: 10, max: 90, unit: "%", tab: "Style" }] },
+  rvol: { label: "Relative volume", group: "Volume & order flow", pane: "own", params: [
+    { key: "days", label: "Compared with", value: 10, min: 1, max: 30, unit: "days" },
+    { key: "hi", label: "Highlight from", value: 2, min: 1, max: 20, step: 0.5, unit: "× normal" }] },
   // From the share's trades (functions/terminal "flow", _shared/orderFlow.js):
   // `flow` marks the ones that need them read.
-  delta: { label: "Delta (buys − sells)", pane: "own", params: [], flow: true },
-  cvd: { label: "Cumulative delta", pane: "own", params: [], flow: true },
-  bubbles: { label: "Big trades (bubbles)", pane: "price", params: [{ key: "min", label: "From size", value: 5000, min: 100, max: 10000000 }], flow: true },
-  bb: { label: "Bollinger Bands", pane: "price", params: [{ key: "period", label: "Period", value: 20 }, { key: "mult", label: "Std dev", value: 2 }] },
-  rsi: { label: "RSI", pane: "own", params: [{ key: "period", label: "Period", value: 14 }] },
-  macd: { label: "MACD", pane: "own", params: [{ key: "fast", label: "Fast", value: 12 }, { key: "slow", label: "Slow", value: 26 }, { key: "signal", label: "Signal", value: 9 }] },
-  stoch: { label: "Stochastic", pane: "own", params: [{ key: "period", label: "%K", value: 14 }, { key: "smooth", label: "Smooth", value: 3 }, { key: "d", label: "%D", value: 3 }] },
-  atr: { label: "ATR", pane: "own", params: [{ key: "period", label: "Period", value: 14 }] },
+  delta: { label: "Delta (buys − sells)", group: "Volume & order flow", pane: "own", flow: true, params: [
+    { key: "minf", label: "Count trades from", value: "", blank: true, min: 1, max: 10000000, unit: "shares", hint: "Blank: every trade. A size here gives the delta of the larger trades only." },
+    { key: "cup", label: "Buyers ahead", type: "color", value: "#059669", tab: "Style" },
+    { key: "cdown", label: "Sellers ahead", type: "color", value: "#e11d48", tab: "Style" }] },
+  cvd: { label: "Cumulative delta", group: "Volume & order flow", pane: "own", flow: true, params: [
+    { key: "reset", label: "Starts", type: "seg", options: [["day", "Each day"], ["visible", "On screen"]], value: "day" },
+    { key: "minf", label: "Count trades from", value: "", blank: true, min: 1, max: 10000000, unit: "shares", hint: "Blank: every trade." },
+    ...lineStyle()] },
+  bubbles: { label: "Big trades (bubbles)", group: "Volume & order flow", pane: "price", flow: true, params: [
+    { key: "measure", label: "Size in", type: "seg", options: [["shares", "Shares"], ["dollars", "Dollars"], ["pctbar", "% of candle volume"]], value: "shares", tab: "Filters" },
+    { key: "min", label: "From", value: 5000, min: 0, max: 1000000000, tab: "Filters", unit: "measure", hint: "Trades at or above this show." },
+    { key: "max", label: "Up to", value: "", blank: true, min: 0, max: 1000000000, tab: "Filters", unit: "measure", hint: "Blank: no upper limit. Set one to see a band, e.g. 5,000–20,000." },
+    { key: "auto", label: "Or the biggest", type: "seg", options: [["off", "Off"], ["top1", "Top 1%"], ["top5", "Top 5%"], ["x5", "5× average trade"]], value: "off", tab: "Filters",
+      hint: "Instead of a fixed size: the largest trades of the day, so it adapts to each stock." },
+    { key: "side", label: "Side", type: "seg", options: [["both", "Both"], ["buy", "Buys only"], ["sell", "Sells only"]], value: "both", tab: "Filters" },
+    { key: "session", label: "Hours", type: "seg", options: [["all", "All"], ["regular", "Regular"], ["ext", "Pre and after"]], value: "all", tab: "Filters" },
+    { key: "perbar", label: "At most per candle", value: "", blank: true, min: 1, max: 100, unit: "bubbles", tab: "Filters", hint: "Blank: all. Keeps a busy candle readable." },
+    { key: "odd", label: "Leave out odd lots (under 100 shares)", type: "tog", value: true, tab: "Filters" },
+    { key: "late", label: "Leave out late and out-of-sequence prints", type: "tog", value: true, tab: "Filters" },
+    { key: "agg", label: "Count as one trade", type: "seg", options: [["none", "Each print"], ["sweep", "Same side within"]], value: "sweep", tab: "Aggregation",
+      hint: "A sweep across exchanges prints many small trades at once; joined, it shows as the one big order it was." },
+    { key: "aggms", label: "Within", value: 50, min: 1, max: 2000, unit: "ms", tab: "Aggregation" },
+    { key: "aggpx", label: "Price", type: "seg", options: [["any", "Any price"], ["same", "Same price"]], value: "any", tab: "Aggregation" },
+    { key: "scale", label: "Bubble size grows with", type: "seg", options: [["sqrt", "Square root"], ["linear", "Size"], ["log", "Log"]], value: "sqrt", tab: "Style", hint: "Square root: the area matches the size." },
+    { key: "maxd", label: "Largest bubble", type: "range", value: 36, min: 12, max: 80, unit: "px", tab: "Style" },
+    { key: "mind", label: "Smallest bubble", type: "range", value: 6, min: 2, max: 20, unit: "px", tab: "Style" },
+    { key: "op", label: "Fill", type: "range", value: 30, min: 5, max: 90, unit: "%", tab: "Style" },
+    { key: "cbuy", label: "Buys", type: "color", value: "#059669", tab: "Style" },
+    { key: "csell", label: "Sells", type: "color", value: "#e11d48", tab: "Style" },
+    { key: "label", label: "Show the size inside", type: "seg", options: [["off", "Off"], ["big", "Biggest only"], ["all", "All"]], value: "big", tab: "Style" },
+    { key: "place", label: "Place at", type: "seg", options: [["time", "When it printed"], ["mid", "Candle centre"]], value: "time", tab: "Style" },
+    { key: "tf", label: "Timeframes", type: "multi", options: ["1Min", "2Min", "3Min", "5Min", "10Min", "15Min", "30Min", "1Hour"], value: ["1Min", "2Min", "3Min", "5Min", "10Min", "15Min"], tab: "Show on" }] },
+  bb: { label: "Bollinger Bands", group: "Trend", pane: "price", params: [
+    { key: "period", label: "Length", value: 20, min: 2, max: 500 }, { key: "mult", label: "Std dev", value: 2, min: 0.5, max: 5, step: 0.5 },
+    { key: "color", label: "Lines", type: "color", value: null, tab: "Style" }] },
+  rsi: { label: "RSI", group: "Oscillators", pane: "own", params: [
+    { key: "period", label: "Length", value: 14, min: 2, max: 200 }, { key: "ob", label: "Overbought", value: 70, min: 50, max: 100 }, { key: "os", label: "Oversold", value: 30, min: 0, max: 50 },
+    { key: "color", label: "Line", type: "color", value: "#7c3aed", tab: "Style" }] },
+  macd: { label: "MACD", group: "Oscillators", pane: "own", params: [{ key: "fast", label: "Fast", value: 12, min: 1, max: 200 }, { key: "slow", label: "Slow", value: 26, min: 2, max: 400 }, { key: "signal", label: "Signal", value: 9, min: 1, max: 200 }] },
+  stoch: { label: "Stochastic", group: "Oscillators", pane: "own", params: [{ key: "period", label: "%K", value: 14, min: 1, max: 200 }, { key: "smooth", label: "Smooth", value: 3, min: 1, max: 50 }, { key: "d", label: "%D", value: 3, min: 1, max: 50 }] },
+  atr: { label: "ATR", group: "Oscillators", pane: "own", params: [{ key: "period", label: "Length", value: 14, min: 1, max: 200 }] },
   // Drawn as one layer over the candles (components/terminal/channelLayer.js),
   // not as lines, so it can run past the last candle to the chart's edge.
   // Bands at 1 and 2 standard deviations each side unless set otherwise
   // (18 Nov, the owner: "make it the default boundaries 1 - 2 & 1 - 2"), as
   // the scanner's channel screens use (lib/screener.js).
   sdc: {
-    label: "Std dev channel", pane: "price", params: [
+    label: "Std dev channel", group: "Trend", pane: "price", params: [
       { key: "length", label: "Length", hint: "Bars in the fit", value: 500, min: 2, max: 5000 },
       { key: "src", label: "Source", value: "close", options: ["close", "open", "high", "low", "hl2", "hlc3", "ohlc4"] },
       { key: "up1", label: "+1", hint: "Upper band 1, in standard deviations (0: off)", value: 1, min: 0, max: 10, step: 0.5 },
@@ -359,6 +483,11 @@ export const INDICATORS = {
     ]
   }
 };
+
+/** A setting's kind, read from its definition. */
+export const paramType = (p) => p.type || (p.options ? "seg" : "num");
+/** A setting's choices as [value, label]. */
+export const paramOptions = (p) => (p.options || []).map((o) => (Array.isArray(o) ? o : [o, o]));
 
 // Line colours: each new average takes the next, so EMA 9 and EMA 21 differ.
 export const LINE_COLORS = ["#2563eb", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#65a30d"];
@@ -377,6 +506,20 @@ const clampNum = (v, lo, hi, fallback) => {
   return Number.isFinite(n) && n >= lo && n <= hi ? n : fallback;
 };
 
+/** One setting as stored: within its limits, else its default. */
+export function cleanParam(p, v) {
+  const t = paramType(p);
+  if (t === "seg") return paramOptions(p).some(([o]) => o === v) ? v : p.value;
+  if (t === "tog") return typeof v === "boolean" ? v : p.value;
+  if (t === "color") return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : p.value;
+  if (t === "multi") return Array.isArray(v) ? v.filter((o) => paramOptions(p).some(([k]) => k === o)) : p.value;
+  if (t === "hidden") return Number.isFinite(Number(v)) ? Number(v) : p.value;
+  if (p.blank && (v === "" || v === null || v === undefined)) return "";
+  if (p.key === "mult") return Math.min(5, Math.max(0.5, Number(v) || p.value));
+  if ((p.step && p.step < 1) || t === "range") return clampNum(v, p.min ?? 0, p.max ?? 10, p.value);
+  return clampInt(v, p.min ?? 1, p.max ?? 500, p.value);
+}
+
 /** The indicator list read back from storage: unknown types dropped, periods kept within sense. */
 export function cleanIndicators(list) {
   return (Array.isArray(list) ? list : [])
@@ -384,13 +527,7 @@ export function cleanIndicators(list) {
     .slice(0, 12)
     .map((x) => {
       const params = {};
-      for (const p of INDICATORS[x.type].params) {
-        const v = x.params?.[p.key];
-        params[p.key] = p.options ? (p.options.includes(v) ? v : p.value)
-          : p.key === "mult" ? Math.min(5, Math.max(0.5, Number(v) || p.value))
-          : p.step && p.step < 1 ? clampNum(v, p.min ?? 0, p.max ?? 10, p.value)
-          : clampInt(v, p.min ?? 1, p.max ?? 500, p.value);
-      }
+      for (const p of INDICATORS[x.type].params) params[p.key] = cleanParam(p, x.params?.[p.key]);
       // `hidden`: kept with its settings, off the chart (10 Nov, the owner:
       // "not to delete the moving average or the indicator, just to hide it").
       return { id: x.id, type: x.type, params, color: LINE_COLORS.includes(x.color) ? x.color : LINE_COLORS[0], ...(x.hidden === true ? { hidden: true } : {}) };
@@ -403,12 +540,12 @@ export function indicatorLabel(x) {
     case "sma": return `SMA ${p.period}`;
     case "ema": return `EMA ${p.period}`;
     case "vwap": return "VWAP";
-    case "avwap": return `AVWAP ${{ session: "day", week: "week", high: "high", low: "low" }[p.anchor] || p.anchor}`;
-    case "vp": return `Vol profile ${p.range === "all" ? "all" : "day"}`;
+    case "avwap": return `AVWAP ${{ session: "day", week: "week", month: "month", high: "high", low: "low", pick: "picked" }[p.anchor] || p.anchor}`;
+    case "vp": return `Vol profile ${{ day: "each day", today: "today", visible: "on screen", days: `${p.ndays} days` }[p.range] || p.range}`;
     case "rvol": return `RVOL ${p.days}`;
     case "delta": return "Delta";
     case "cvd": return "Cum. delta";
-    case "bubbles": return `Big trades ${Number(p.min).toLocaleString("en-US")}+`;
+    case "bubbles": return `Big trades ${p.auto && p.auto !== "off" ? { top1: "top 1%", top5: "top 5%", x5: "5× avg" }[p.auto] : `${Number(p.min).toLocaleString("en-US")}${p.max ? `–${Number(p.max).toLocaleString("en-US")}` : "+"}${p.measure === "dollars" ? " $" : p.measure === "pctbar" ? "%" : ""}`}`;
     case "bb": return `BB ${p.period}, ${p.mult}`;
     case "rsi": return `RSI ${p.period}`;
     case "macd": return `MACD ${p.fast}, ${p.slow}, ${p.signal}`;
@@ -420,6 +557,106 @@ export function indicatorLabel(x) {
 }
 
 /**
+ * The volume profiles to paint (profileLayer.js): today's, each day's, the
+ * last N days' or what is on screen; rows by count or price step; each row's
+ * buys and sells from the trades where they are read (the latest day);
+ * earlier days' points of control not traded through since, carried right.
+ */
+export function volumeProfiles(x, bars, sessionOf, extra = {}) {
+  const p = x.params || defaultParams("vp");
+  const isExt = extra.isExt || (() => false);
+  const keep = p.hours === "regular" ? bars.filter((b) => !isExt(b.time)) : bars;
+  const days = [];
+  for (const b of keep) {
+    const k = sessionOf(b.time);
+    if (!days.length || days.at(-1).key !== k) days.push({ key: k, bars: [] });
+    days.at(-1).bars.push(b);
+  }
+  if (!days.length) return { lines: [], profiles: [] };
+  const rowsFor = (list) => {
+    if (p.rowby !== "ticks") return Number(p.rows) || 40;
+    const lo = Math.min(...list.map((b) => b.low));
+    const hi = Math.max(...list.map((b) => b.high));
+    return Math.max(2, Math.min(400, Math.round((hi - lo) / (Number(p.tick) || 0.05))));
+  };
+  const style = { side: p.side, width: Number(p.width) || 25, cin: p.cin, cout: p.cout, cpoc: p.cpoc, op: (Number(p.op) || 35) / 100, poc: p.poc !== false, vahl: p.vahl !== false, split: p.split };
+  const levels = extra.flow?.levels || null;
+  const make = (list, span, last) => {
+    /** @type {any} */
+    const prof = volumeProfile(list, rowsFor(list), Number(p.va) || 70);
+    if (!prof) return null;
+    // Buys and sells per row from the trades, for the latest day.
+    if (last && levels && p.split !== "total") {
+      for (const bin of prof.bins) { bin.buy = 0; bin.sell = 0; }
+      const dayKey = sessionOf(list.at(-1).time);
+      for (const [t, price, buy, sell] of levels) {
+        if (sessionOf(t) !== dayKey) continue;
+        const k = Math.min(prof.bins.length - 1, Math.max(0, Math.floor((price - prof.low) / prof.step)));
+        prof.bins[k].buy += buy;
+        prof.bins[k].sell += sell;
+      }
+    }
+    return { ...prof, ...style, from: span ? list[0].time : null, to: span ? list.at(-1).time : null, split: last && levels ? p.split : "total" };
+  };
+  let profiles;
+  if (p.range === "day") profiles = days.map((d, i) => make(d.bars, true, i === days.length - 1));
+  else if (p.range === "days") profiles = [make(days.slice(-(Number(p.ndays) || 5)).flatMap((d) => d.bars), false, false)];
+  else if (p.range === "visible" && extra.visibleFrom) profiles = [make(keep.filter((b) => b.time >= extra.visibleFrom && b.time <= (extra.visibleTo ?? Infinity)), false, false)];
+  else profiles = [make(days.at(-1).bars, false, true)];
+  profiles = profiles.filter(Boolean);
+  // Untested points of control: an earlier day's, not traded through since.
+  const naked = [];
+  if (p.naked) {
+    days.slice(0, -1).forEach((d, i) => {
+      const prof = volumeProfile(d.bars, rowsFor(d.bars), Number(p.va) || 70);
+      if (!prof) return;
+      const later = days.slice(i + 1).flatMap((x2) => x2.bars);
+      if (!later.some((b) => b.low <= prof.poc && b.high >= prof.poc)) naked.push({ price: prof.poc, from: d.bars.at(-1).time });
+    });
+  }
+  const main = profiles.at(-1);
+  const at = (v) => bars.map((b) => ({ time: b.time, value: v }));
+  return {
+    lines: [], profiles, naked, nakedColor: p.cpoc,
+    legend: main ? [{ key: "poc", color: p.cpoc || "#7c3aed", data: at(main.poc) }, { key: "vah", color: "#94a3b8", data: at(main.vah) }, { key: "val", color: "#94a3b8", data: at(main.val) }] : []
+  };
+}
+
+/**
+ * The big trades to draw as bubbles, by the indicator's settings: the size
+ * in shares, dollars or % of the candle's volume, from (and up to) a size, or
+ * the day's biggest; one side; the hours; at most a number per candle; and
+ * only on the timeframes it is set for.
+ */
+export function bubblesFor(p, bars, extra = {}) {
+  const flow = extra.flow;
+  if (!flow?.big?.length) return [];
+  if (Array.isArray(p.tf) && extra.interval && !p.tf.includes(extra.interval)) return [];
+  const isExt = extra.isExt || (() => false);
+  const vol = new Map(bars.map((b) => [b.time, Number(b.volume) || 0]));
+  const stats = flow.stats || {};
+  const cut = p.auto === "top1" ? stats.p99 : p.auto === "top5" ? stats.p95 : p.auto === "x5" && stats.avg ? stats.avg * 5 : null;
+  const measure = (t) => (p.measure === "dollars" ? t.size * t.price : p.measure === "pctbar" ? (vol.get(t.time) ? (t.size / vol.get(t.time)) * 100 : 0) : t.size);
+  const min = Number(p.min) || 0;
+  const max = p.max === "" || p.max === null || p.max === undefined ? Infinity : Number(p.max);
+  let list = flow.big.filter((t) => {
+    if (cut !== null && cut !== undefined ? t.size < cut : measure(t) < min || measure(t) > max) return false;
+    if (p.side && p.side !== "both" && t.side !== p.side) return false;
+    if (p.session === "regular" && isExt(t.time)) return false;
+    if (p.session === "ext" && !isExt(t.time)) return false;
+    return true;
+  });
+  const per = Number(p.perbar) || 0;
+  if (per > 0) {
+    const byBar = new Map();
+    for (const t of list) byBar.set(t.time, [...(byBar.get(t.time) || []), t]);
+    list = [...byBar.values()].flatMap((a) => a.sort((u, v) => v.size - u.size).slice(0, per));
+  }
+  const style = { cbuy: p.cbuy || "#059669", csell: p.csell || "#e11d48", op: (Number(p.op) || 30) / 100, mind: Number(p.mind) || 6, maxd: Number(p.maxd) || 36, scale: p.scale || "sqrt", label: p.label || "big", place: p.place || "time", step: extra.step || 60 };
+  return list.map((t) => ({ ...t, style }));
+}
+
+/**
  * The lines (and histogram) an indicator draws, as chart data: one entry per
  * line, each a list of { time, value } with the warm-up bars left out.
  * Reference lines (RSI 70/30, Stochastic 80/20) come back as `levels`.
@@ -427,23 +664,36 @@ export function indicatorLabel(x) {
 export function indicatorSeries(x, bars, sessionOf, extra = {}) {
   const closes = bars.map((b) => b.close);
   const p = x.params || defaultParams(x.type);
+  const color = p.color || x.color;
+  const width = Number(p.width) || 2;
   const line = (key, values, color, extra = {}) => ({
     key, color, kind: "line", ...extra,
     data: values.map((value, i) => (value === null || !Number.isFinite(value) ? null : { time: bars[i].time, value })).filter(Boolean)
   });
   switch (x.type) {
-    case "sma": return { lines: [line("sma", sma(closes, p.period), x.color)] };
-    case "ema": return { lines: [line("ema", ema(closes, p.period), x.color)] };
-    case "vwap": return { lines: [line("vwap", vwap(bars, sessionOf), x.color, { width: 2 })] };
-    case "avwap": return { lines: [line("avwap", anchoredVwap(bars, p.anchor, sessionOf), x.color, { width: 2 })] };
-    case "vp": {
-      // The day's candles, or every candle loaded; the legend reads the point of control.
-      const last = bars.length ? sessionOf(bars.at(-1).time) : null;
-      const use = p.range === "all" ? bars : bars.filter((b) => sessionOf(b.time) === last);
-      const prof = volumeProfile(use, p.rows, p.va);
-      const at = (v) => bars.map((b) => ({ time: b.time, value: v }));
-      return { lines: [], legend: prof ? [{ key: "poc", color: "#7c3aed", data: at(prof.poc) }, { key: "vah", color: "#94a3b8", data: at(prof.vah) }, { key: "val", color: "#94a3b8", data: at(prof.val) }] : [], profile: prof ? { ...prof, color: x.color } : null };
+    case "sma": case "ema": {
+      const src = bars.map((b) => sourcePrice(b, p.src || "close"));
+      return { lines: [line(x.type, (x.type === "sma" ? sma : ema)(src, p.period), color, { width })] };
     }
+    case "vwap": case "avwap": {
+      // The day's VWAP (pre-market and after hours in it or not), or one from an anchor; bands at the deviations set.
+      const isExt = extra.isExt || (() => false);
+      const anchor = x.type === "avwap" ? (p.anchor === "pick" ? (Number(p.at) || null) : p.anchor) : null;
+      const from = x.type === "avwap" ? (anchor === null ? -1 : anchorIndex(bars, anchor, sessionOf)) : 0;
+      if (from < 0) return { lines: [] };
+      const v = vwapBands(bars, {
+        src: p.src || "hlc3", from,
+        restart: x.type === "vwap" ? (i) => i === 0 || sessionOf(bars[i].time) !== sessionOf(bars[i - 1].time) : () => false,
+        use: x.type === "vwap" && p.ext === false ? (i) => !isExt(bars[i].time) : null
+      });
+      const out = [line(x.type, v.mid, color, { width })];
+      for (const k of [p.b1, p.b2, p.b3].filter((b) => Number(b) > 0)) {
+        out.push(line(`up${k}`, v.mid.map((m, i) => (m === null ? null : m + k * v.sd[i])), color, { dashed: true, width: 1 }));
+        out.push(line(`dn${k}`, v.mid.map((m, i) => (m === null ? null : m - k * v.sd[i])), color, { dashed: true, width: 1 }));
+      }
+      return { lines: out };
+    }
+    case "vp": return volumeProfiles(x, bars, sessionOf, extra);
     case "delta": case "cvd": {
       // Each candle's buys less sells from its trades; the running sum restarts each session.
       const by = new Map((extra.flow?.bars || []).map((f) => [f.time, f]));
@@ -458,22 +708,34 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
         run += f.delta;
         return run;
       });
-      if (x.type === "cvd") return { lines: [line("cvd", vals, "#7c3aed", { width: 2 })], levels: [0] };
-      return { lines: [{ ...line("delta", vals, "#64748b"), kind: "histogram", data: vals.map((value, i) => (value === null ? null : { time: bars[i].time, value, color: value >= 0 ? "#059669aa" : "#e11d48aa" })).filter(Boolean) }], levels: [0] };
+      if (x.type === "cvd") {
+        // On screen: the running sum from the first candle shown.
+        const from = p.reset === "visible" && extra.visibleFrom ? extra.visibleFrom : null;
+        let base = null;
+        const shown = from === null ? vals : vals.map((v, i) => {
+          if (v === null || bars[i].time < from) return null;
+          if (base === null) base = v - (by.get(bars[i].time)?.delta || 0);
+          return v - base;
+        });
+        return { lines: [line("cvd", shown, p.color || "#7c3aed", { width })], levels: [0] };
+      }
+      const up = (p.cup || "#059669") + "bb";
+      const down = (p.cdown || "#e11d48") + "bb";
+      return { lines: [{ ...line("delta", vals, "#64748b"), kind: "histogram", data: vals.map((value, i) => (value === null ? null : { time: bars[i].time, value, color: value >= 0 ? up : down })).filter(Boolean) }], levels: [0] };
     }
-    case "bubbles": return { lines: [], bubbles: (extra.flow?.big || []).filter((t) => t.size >= (Number(p.min) || 0)) };
+    case "bubbles": return { lines: [], bubbles: bubblesFor(p, bars, extra) };
     case "rvol": {
       const r = relativeVolume(bars, p.days, sessionOf);
       return {
-        lines: [{ ...line("rvol", r, "#64748b"), kind: "histogram", data: r.map((value, i) => (value === null ? null : { time: bars[i].time, value, color: value >= 2 ? "#7c3aedcc" : value >= 1 ? "#64748b99" : "#94a3b855" })).filter(Boolean) }],
-        levels: [1, 2]
+        lines: [{ ...line("rvol", r, "#64748b"), kind: "histogram", data: r.map((value, i) => (value === null ? null : { time: bars[i].time, value, color: value >= (Number(p.hi) || 2) ? "#7c3aedcc" : value >= 1 ? "#64748b99" : "#94a3b855" })).filter(Boolean) }],
+        levels: [1, Number(p.hi) || 2]
       };
     }
     case "bb": {
       const b = bollinger(closes, p.period, p.mult);
-      return { lines: [line("upper", b.upper, x.color), line("mid", b.mid, x.color, { dashed: true }), line("lower", b.lower, x.color)] };
+      return { lines: [line("upper", b.upper, color), line("mid", b.mid, color, { dashed: true }), line("lower", b.lower, color)] };
     }
-    case "rsi": return { lines: [line("rsi", rsi(closes, p.period), "#7c3aed")], levels: [70, 30], range: [0, 100] };
+    case "rsi": return { lines: [line("rsi", rsi(closes, p.period), p.color || "#7c3aed")], levels: [Number(p.ob) || 70, Number(p.os) || 30], range: [0, 100] };
     case "macd": {
       const m = macd(closes, p.fast, p.slow, p.signal);
       return {
