@@ -92,7 +92,7 @@ incomplete.
 - **history** — RebuildPreview, StockLotsTable, StrategyTabs, TradeHistoryTable
 - **open** — CandidateList, OpenPositionDialog, OpenPricing, OrderSent, OrderWarnings, RestingOrder, ScanFilters, SetupPreview, StrategyPicker, TicketAnalysis, useLiveSetup, useOpenOrder, useScanLoop
 - **scanner** — ResultsTable, ScannerConfig, TradeDialog, useMarketScan
-- **terminal** — AccountsMenu, FuturesChallenge, GexBoard, GexHistory, GexPage, Hotkeys, NewsPanel, OrderBook, OrderTicket, Panels, Playbook, PriceChart, ReplayBar, ReplayPanels, Screener, SymbolSearch, TapePanel, Toasts, TradeLines, WatchlistMenu, bubbleLayer, channelLayer, drawingLayer, gexParts, orderActions, orderFeed, profileLayer, runHotkey, useAccountSetting, useReplay, useTerminalStream, useTradeLines
+- **terminal** — AccountsMenu, ContextMenu, FuturesChallenge, GexBoard, GexHistory, GexPage, Hotkeys, IndicatorWindow, NewsPanel, OrderBook, OrderTicket, Panels, Playbook, PriceChart, ReplayBar, ReplayPanels, Screener, SymbolSearch, TapePanel, Toasts, TradeLines, WatchlistMenu, bubbleLayer, channelLayer, drawingLayer, gexParts, orderActions, orderFeed, profileLayer, runHotkey, useAccountSetting, useReplay, useTerminalStream, useTradeLines
 
 ## Recently shipped
 
