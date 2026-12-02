@@ -516,6 +516,15 @@ pages at `deltamint.app` and `dashboard.deltamint.app`.
 
 - **(proposed)** Numeric ranges in user-visible strings (app, Terminal, email, landing) read "1 to 3", never with an en dash; the blog's U+2212 minus sign in money figures is not a dash and stays.
 
+### Rules added by the audit (proposed, 2026-W49)
+
+- **(proposed)** In the Terminal the exit pair is "stop" and "take-profit"; new copy never says "target" or "stop-loss" for it.
+- **(proposed)** Blog section headings are H2 in sentence case: `## Key takeaways`, `## Frequently asked questions`, `## The bottom line`; never a bold label in place of the heading.
+- **(proposed)** A chart legend uses the indicator's registry label or a standard trader abbreviation (EMA, VWAP, RVOL), never a coined shortening.
+- **(proposed)** In the Terminal, emerald and rose for buy and sell sides are the sanctioned market convention; rose on Delete, Remove and Close carries the loss/risk meaning. Neither counts as decorative red.
+- **(proposed)** A stale-data notice on any surface uses the warning colour `#854F0B`, never a red.
+- **(proposed)** The W47 title rule covers every generated landing page (blog, hubs, `/expected-move`), not only the blog: `DeltaMint: <thing>`.
+
 ---
 
 # Positioning and market
