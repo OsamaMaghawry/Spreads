@@ -682,11 +682,16 @@
   },
   "indexing": {
     "sitemap": "https://deltamint.app/sitemap.xml",
-    "checked": 95,
+    "checked": 96,
     "indexed": 74,
     "notIndexed": [
       {
         "url": "https://deltamint.app/blog/investing",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/long-call-butterfly",
         "coverage": "URL is unknown to Google",
         "lastCrawl": null
       },
@@ -702,12 +707,12 @@
       },
       {
         "url": "https://deltamint.app/blog/bull-call-spread-explained",
-        "coverage": "Discovered - currently not indexed",
+        "coverage": "URL is unknown to Google",
         "lastCrawl": null
       },
       {
         "url": "https://deltamint.app/blog/expected-move-options",
-        "coverage": "Discovered - currently not indexed",
+        "coverage": "URL is unknown to Google",
         "lastCrawl": null
       },
       {
@@ -727,7 +732,7 @@
       },
       {
         "url": "https://deltamint.app/blog/debit-spread-vs-credit-spread",
-        "coverage": "URL is unknown to Google",
+        "coverage": "Discovered - currently not indexed",
         "lastCrawl": null
       },
       {
@@ -737,7 +742,7 @@
       },
       {
         "url": "https://deltamint.app/blog/annualized-return-options-small-sample",
-        "coverage": "Discovered - currently not indexed",
+        "coverage": "URL is unknown to Google",
         "lastCrawl": null
       },
       {
@@ -747,7 +752,7 @@
       },
       {
         "url": "https://deltamint.app/blog/options-win-rate-misleading",
-        "coverage": "URL is unknown to Google",
+        "coverage": "Discovered - currently not indexed",
         "lastCrawl": null
       },
       {
@@ -757,7 +762,7 @@
       },
       {
         "url": "https://deltamint.app/blog/options-trade-record-realized-pl",
-        "coverage": "Discovered - currently not indexed",
+        "coverage": "URL is unknown to Google",
         "lastCrawl": null
       },
       {
@@ -782,7 +787,7 @@
       },
       {
         "url": "https://deltamint.app/blog/stock-replacement-strategy",
-        "coverage": "Discovered - currently not indexed",
+        "coverage": "URL is unknown to Google",
         "lastCrawl": null
       },
       {
@@ -811,7 +816,7 @@
       "sent": 1,
       "status": 200,
       "urls": [
-        "https://deltamint.app/blog/pin-risk-options-expiration"
+        "https://deltamint.app/blog/long-call-butterfly"
       ]
     }
   },
