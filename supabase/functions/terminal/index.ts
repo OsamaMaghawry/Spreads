@@ -1,5 +1,5 @@
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
-import { flowFromTrades } from "../_shared/orderFlow.js";
+import { flowFromTrades, flowAccumulator } from "../_shared/orderFlow.js";
 import { adminClient, requireUser, connectorUser } from "../_shared/supabaseClients.ts";
 import { bearerToken, isConnectorToken, connectorMayRead } from "../_shared/connectorToken.ts";
 import { loadAccount, alpacaFetch, tradingBase } from "../_shared/alpaca.ts";
@@ -3127,6 +3127,90 @@ async function futuresReplay(admin: any, symbolIn: string, tf: string, from: str
 }
 
 
+// ---------- futures order flow (the replay's big trades) ----------
+//
+// 2 Dec, the owner: "Can we have the big trade on the futures replay?" One UTC
+// day of the front contract's CME trades from Databento ("trades": each with
+// the side that hit, so buys and sells are exact), worked into the same flow
+// a share's chart gets (_shared/orderFlow.js) and kept in futures_flow, so a
+// day is bought once. The replay shows only what had printed by its moment
+// (src/lib/futuresFlow.js). Priced first: a day over FLOW_MAX_USD is refused
+// with its price, nothing bought. The trades stream in and are counted as
+// they come; a day is too many to hold.
+const FLOW_MAX_USD = 2;
+const FLOW_TIMEOUT_MS = 120000;
+// Trades under this many contracts are counted, not kept as big ones.
+const FLOW_KEEP_FROM = 3;
+
+async function futuresFlow(admin: any, symbolIn: string, dayIn: string) {
+  const spec: any = futuresSpec(symbolIn);
+  if (!spec) return { error: "That is not a futures contract the practice account trades." };
+  const day = String(dayIn || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "Choose a day." };
+  const root = dataRootOf(spec);
+  const start = Date.parse(`${day}T00:00:00Z`);
+  try {
+    const { data: kept } = await admin.from("futures_flow").select("bars, levels, big, stats, trades").eq("root", root).eq("day", day).maybeSingle();
+    if (kept) return { symbol: `/${spec.root}`, root, day, kept: true, ...kept };
+    const end = Math.min(start + 86400000, await futuresEnd());
+    if (!(start < end)) return { symbol: `/${spec.root}`, root, day, bars: [], levels: [], big: [], stats: {}, trades: 0 };
+    const whole = end === start + 86400000;
+    const q = { dataset: "GLBX.MDP3", symbols: continuousOf(spec), stype_in: "continuous", schema: "trades", start: new Date(start).toISOString(), end: new Date(end).toISOString() };
+    const usd = Number(await databento("metadata.get_cost", q));
+    if (!(usd <= FLOW_MAX_USD)) {
+      return { error: `${spec.root} trades for ${day} cost $${usd.toFixed(2)} at Databento, over the $${FLOW_MAX_USD} a day the replay buys by itself. Nothing was bought.`, usd };
+    }
+    const key = Deno.env.get("DATABENTO_API_KEY");
+    if (!key) return { error: "No DATABENTO_API_KEY secret on this project yet." };
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), FLOW_TIMEOUT_MS);
+    const acc = flowAccumulator(60, { sameInstant: true, keepFrom: FLOW_KEEP_FROM, top: 5000 });
+    let count = 0;
+    try {
+      const r = await fetch(`https://hist.databento.com/v0/timeseries.get_range?${new URLSearchParams({ ...q, encoding: "csv", pretty_px: "true", compression: "none" })}`,
+        { headers: { Authorization: `Basic ${btoa(`${key}:`)}` }, signal: ctl.signal });
+      if (r.status !== 200 || !r.body) return { error: `Databento ${r.status}: ${(await r.text()).slice(0, 200)}` };
+      const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+      let rest = "";
+      let col: Record<string, number> | null = null;
+      const line = (row: string) => {
+        if (!row) return;
+        const f = row.split(",");
+        if (!col) { col = Object.fromEntries(f.map((name, i) => [name.trim(), i])); return; }
+        // When Databento received it: the order the trades come in, so the minutes never go back.
+        const ts = f[col.ts_recv] || f[col.ts_event];
+        const sec = Number(ts.slice(0, -9)) + Number(`0.${ts.slice(-9)}`);
+        const sd = f[col.side];
+        acc.add({ t: sec, p: Number(f[col.price]), s: Number(f[col.size]), side: sd === "B" ? "buy" : sd === "A" ? "sell" : "none" });
+        count += 1;
+      };
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        rest += value;
+        const rows = rest.split("\n");
+        rest = rows.pop() || "";
+        for (const row of rows) line(row);
+      }
+      line(rest.trim());
+    } catch (e) {
+      if (ctl.signal.aborted) return { error: "Databento took too long to send the day's trades. Try again." };
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+    const flow = acc.result();
+    // Kept once the day is over; today's so far is sent, not kept.
+    if (whole) {
+      const { error } = await admin.from("futures_flow").upsert({ root, day, ...flow, trades: count, usd, fetched_at: new Date().toISOString() }, { onConflict: "root,day" });
+      if (error) console.error("futures_flow", error.message);
+    }
+    return { symbol: `/${spec.root}`, root, day, kept: false, usd, trades: count, ...flow };
+  } catch (e) {
+    return { error: String((e as Error)?.message || e) };
+  }
+}
+
 // ---------- news ----------
 //
 // "I want to add news tab per stock I am on or seeing whether Demo or Replay
@@ -3602,6 +3686,10 @@ Deno.serve(async (req) => {
     }
     if (action === "futuresPreload") {
       const r = await futuresPreload(admin, String(body.root || ""), Number(body.years), Number(body.maxUsd), body.first === true);
+      return jsonResponse(r, (r as any).error ? 400 : 200);
+    }
+    if (action === "futuresFlow") {
+      const r = await futuresFlow(admin, String(body.symbol || ""), String(body.day || ""));
       return jsonResponse(r, (r as any).error ? 400 : 200);
     }
     if (action === "replay" && String(body.symbol || "").trim().startsWith("/")) {

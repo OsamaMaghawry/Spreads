@@ -1,0 +1,43 @@
+// The futures replay's order flow at its moment (2 Dec, the owner: "Can we
+// have the big trade on the futures replay?"). functions/terminal
+// "futuresFlow" sends whole UTC days of one-minute flow from CME's trades;
+// the replay may show only what had printed by its moment, so everything is
+// cut there and the minutes rolled up to the chart's candles.
+
+/**
+ * days: the days read ({ day, bars, levels, big, stats }), any order.
+ * cursor: the replay's moment (unix seconds, exclusive). step: candle seconds.
+ * Returns the flow the indicators read: { bars, big, levels, stats, until }.
+ * The size figures (stats, for "the biggest 1%") are the day before's where
+ * read, so the cut-off never leans on trades still to come.
+ * @param {any[]} days @param {number} cursor @param {number} step
+ */
+export function flowAt(days, cursor, step) {
+  const list = [...(Array.isArray(days) ? days : [])].filter(Boolean).sort((a, b) => String(a.day).localeCompare(String(b.day)));
+  const roll = (t) => Math.floor(t / step) * step;
+  const bars = new Map();
+  const big = [];
+  const levels = [];
+  for (const d of list) {
+    for (const b of d.bars || []) {
+      if (b.time + 60 > cursor) continue;
+      const k = roll(b.time);
+      const x = bars.get(k) || { time: k, buy: 0, sell: 0, delta: 0 };
+      x.buy += b.buy;
+      x.sell += b.sell;
+      x.delta = x.buy - x.sell;
+      bars.set(k, x);
+    }
+    for (const t of d.big || []) if (t.at < cursor) big.push({ ...t, time: roll(t.at) });
+    for (const l of d.levels || []) if (l[0] + 60 <= cursor) levels.push(l);
+  }
+  const today = list.filter((d) => Date.parse(`${d.day}T00:00:00Z`) / 1000 <= cursor);
+  const stats = (today.length > 1 ? today.at(-2) : today.at(-1))?.stats || {};
+  return { bars: [...bars.values()].sort((a, b) => a.time - b.time), big, levels, stats, until: cursor };
+}
+
+/** The UTC days the flow is read for: the moment's, and the one before (a CME session starts at 18:00 New York, the day before in UTC). */
+export function flowDays(cursor) {
+  const day = (s) => new Date(s * 1000).toISOString().slice(0, 10);
+  return [day(cursor - 86400), day(cursor - 1)];
+}

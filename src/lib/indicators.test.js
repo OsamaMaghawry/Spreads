@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sma, ema, bollinger, rsi, macd, stochastic, atr, vwap, cleanIndicators, indicatorSeries, indicatorLabel, regressionChannel, sourceValue, volumeProfile, anchoredVwap, relativeVolume } from "./indicators.js";
+import { sma, ema, bollinger, rsi, macd, stochastic, atr, vwap, cleanIndicators, indicatorSeries, indicatorLabel, regressionChannel, sourceValue, volumeProfile, anchoredVwap, relativeVolume, INDICATORS } from "./indicators.js";
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
@@ -164,4 +164,15 @@ test("anchored VWAP from the highest high, and relative volume against earlier d
   const day = (t) => Math.floor(t / 86400);
   const r = relativeVolume([{ time: 3600, volume: 100 }, { time: 86400 + 3600, volume: 300 }, { time: 2 * 86400 + 3600, volume: 100 }], 10, day);
   assert.deepEqual(r, [null, 3, 0.5]);
+});
+
+test("VWAP envelopes: a fixed share above and below; an anchored VWAP still gets its lines before any candle", () => {
+  const def = (t, extra) => ({ id: "x", type: t, params: { ...Object.fromEntries(INDICATORS[t].params.map((p) => [p.key, p.value])), ...extra } });
+  const bars = Array.from({ length: 5 }, (_, i) => ({ time: 1000 + i * 60, open: 100, high: 101, low: 99, close: 100 + i, volume: 10 }));
+  const r = indicatorSeries(def("vwap", { e1: 1 }), bars, () => 0);
+  const mid = r.lines[0].data.at(-1).value;
+  assert.deepEqual(r.lines.map((l) => l.key), ["vwap", "eu1", "ed1"]);
+  assert.ok(Math.abs(r.lines[1].data.at(-1).value - mid * 1.01) < 1e-9);
+  assert.ok(Math.abs(r.lines[2].data.at(-1).value - mid * 0.99) < 1e-9);
+  assert.deepEqual(indicatorSeries(def("avwap", { e1: 0.5, b1: 1 }), [], () => 0).lines.map((l) => l.key), ["avwap", "up1", "dn1", "eu0.5", "ed0.5"]);
 });

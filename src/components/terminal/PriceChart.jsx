@@ -12,6 +12,7 @@ import { EVENT_KINDS, econEvents, earningsEvent, placeEvents, cleanShown, nextOf
 import { readPrefs, savePref, settle } from "@/lib/terminalPrefs";
 import useAccountSetting from "@/components/terminal/useAccountSetting";
 import { replayCandles, REPLAY_INTERVALS } from "@/lib/replay";
+import { flowAt, flowDays } from "@/lib/futuresFlow";
 import { DrawingLayer } from "./drawingLayer";
 import { ChannelLayer } from "./channelLayer";
 import { ProfileLayer } from "./profileLayer";
@@ -230,6 +231,10 @@ function PriceChart({
   const bubbleRef = useRef(null);
   // A share's order flow from its trades (functions/terminal "flow"), for Delta, Cumulative delta and the bubbles.
   const flowRef = useRef(null);
+  // The futures replay's order flow: whole UTC days from CME's trades
+  // (functions/terminal "futuresFlow"), by "root|day", cut at the replay's moment when drawn.
+  const futFlowRef = useRef(new Map());
+  const futOnRef = useRef(false);
   const lastRef = useRef(null);
   // The first candle built from live trades since the history was read: what
   // the history read again is joined to, never drawn over.
@@ -751,7 +756,10 @@ function PriceChart({
     // What the settings read besides the candles: the trades, the hours, the timeframe, what is on screen.
     const range = chartRef.current?.timeScale().getVisibleRange?.() || null;
     const extra = {
-      flow: flowRef.current, interval: intervalRef.current, step: stepRef.current,
+      flow: futOnRef.current && cursorRef.current
+        ? flowAt([...futFlowRef.current.entries()].filter(([k]) => k.startsWith(`${symbolRef.current}|`)).map(([, d]) => d), cursorRef.current, stepRef.current)
+        : flowRef.current,
+      interval: intervalRef.current, step: stepRef.current,
       isExt: (t) => !cryptoRef.current && sessionOf(t) !== "regular",
       visibleFrom: range ? Number(range.from) : null, visibleTo: range ? Number(range.to) : null
     };
@@ -1148,6 +1156,32 @@ function PriceChart({
     // Read again when what it is read for changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flowKinds.length, flowAsk, flowStep, symbol, accountId, crypto, replayOn, stockFeed, state.count > 0]);
+  // The futures replay's big trades, delta and split profile (2 Dec, the
+  // owner: "Can we have the big trade on the futures replay?"): the replay's
+  // day and the one before, each read once (and bought once, server side);
+  // drawn up to the replay's moment only (lib/futuresFlow.js).
+  const futDays = replayOn && crypto === "cme" && replayCursor ? flowDays(replayCursor).join(",") : "";
+  futOnRef.current = !!futDays && flowKinds.length > 0;
+  useEffect(() => {
+    if (!futDays || !flowKinds.length) return undefined;
+    let alive = true;
+    (async () => {
+      for (const day of futDays.split(",")) {
+        const key = `${symbol}|${day}`;
+        if (futFlowRef.current.has(key)) continue;
+        setFlowNote(`Reading ${symbol}'s CME trades for ${day}…`);
+        const r = await invokeFunction("terminal", { action: "futuresFlow", symbol, day }).catch((e) => ({ data: { error: String(e?.message || e) } }));
+        if (!alive) return;
+        const d = r?.data;
+        if (!d || d.error) { setFlowNote(d?.error || "The CME trades could not be read."); return; }
+        futFlowRef.current.set(key, d);
+      }
+      setFlowNote("CME trades, each with the side that hit · sizes in contracts · up to the replay's moment");
+      paintIndicators();
+    })();
+    return () => { alive = false; };
+  }, [futDays, flowKinds.length, symbol, paintIndicators]);
+
   // What is on screen moves: a profile of it, or a running delta from it, is worked out again.
   const onScreenKinds = indicators.some((x) => !x.hidden && ((x.type === "vp" && x.params?.range === "visible") || (x.type === "cvd" && x.params?.reset === "visible")));
   useEffect(() => {
