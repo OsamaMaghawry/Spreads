@@ -14,7 +14,7 @@ tags: covered call, dividends, early assignment, ex-dividend, short call
 
 This is the sixth post in the [options for investors](/blog/investing) series. It builds on [early exercise](/blog/early-exercise-options), which explains the holder's side of the same event, and everything here is seen from the seller's chair. The figures are hypothetical, there to show the mechanics, and nothing here says that anyone should sell a call.
 
-**Key takeaways**
+## Key takeaways
 
 - **The trigger is a comparison.** A holder has a reason to exercise early only when the coming dividend is larger than the extrinsic value left in the call.
 - **The window is narrow.** The decision is made on the last business day before the ex-dividend date, and the seller learns of it the next morning.

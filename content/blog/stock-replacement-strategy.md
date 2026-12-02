@@ -14,7 +14,7 @@ A **stock replacement strategy** holds a long-dated, deep in-the-money call opti
 
 This is the second post in the [options for investors](/blog/investing) series. It builds on the contract priced in [LEAPS options explained](/blog/leaps-options-explained), and keeps that post's hypothetical: XYZ at $50.00, no dividend, implied volatility 30%, a 4% short-term rate, and a two-year 40 call at 15.58. These are teaching figures from a pricing model, not quotes.
 
-**Key takeaways**
+## Key takeaways
 
 - **The call replaces the shares' direction, not the shares.** A deep call moves most of a dollar for each dollar the stock moves. It does not pay dividends, carry a vote, or last indefinitely.
 - **Part of the saving is time value.** Of the 15.58 paid, 10.00 is intrinsic value the stock already supplies, and 5.58 is time value that decays to nothing by expiration.

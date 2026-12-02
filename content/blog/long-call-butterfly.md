@@ -22,7 +22,7 @@ rather than sold. This post prices that call version on the same hypothetical
 XYZ chain and follows it from the fill to the account after expiration, as
 part of the [income series](/blog/income).
 
-**Key takeaways**
+## Key takeaways
 
 - A long call butterfly is a bull call spread below the middle strike plus a bear call spread above it, opened as one order.
 - The debit is the maximum loss; the maximum gain is the distance between strikes less the debit, at exactly the middle strike.
@@ -183,7 +183,7 @@ On the same strikes it is the iron butterfly bought instead of sold, and the
 difference between them comes down to the quotes it crosses and what the
 account holds after expiration.
 
-**Frequently asked questions**
+## Frequently asked questions
 
 - **Is a long call butterfly bullish or neutral?** That depends only on where the body sits. With the body at the stock's price, it pays most if the stock does not move; with the body above it, as in the 50/52/54 version, it pays most at a higher close.
 - **What is the max loss on a long call butterfly?** The debit times 100, before fees: $130 at the natural or $106 at the mid on this chain.

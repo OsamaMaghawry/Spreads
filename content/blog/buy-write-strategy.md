@@ -14,7 +14,7 @@ The **buy-write strategy** is the purchase of 100 shares and the sale of one cal
 
 This is the fifth post in the [options for investors](/blog/investing) series. It uses the same hypothetical as the earlier ones: XYZ at $50.00, no dividend, implied volatility 30% and a 4% rate. The call prices are model values, not quotes, and nothing here says that anyone should open a buy-write.
 
-**Key takeaways**
+## Key takeaways
 
 - **One order, one price.** Each package of 100 shares and one call fills at the net debit or not at all: the legs of a package are never split.
 - **The net debit is the break-even.** Shares at 50.00 less a 1.38 call is 48.62.
