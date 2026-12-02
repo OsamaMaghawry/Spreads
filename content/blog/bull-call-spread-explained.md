@@ -55,6 +55,8 @@ The two fills are ten cents apart, and those ten cents are not a fee charged on 
 
 A limit at the mid is not certain to fill, and the [options bid-ask spread](/blog/options-bid-ask-spread) post explains why a two-legged order crosses two quotes. [Working a limit order](/blog/options-limit-order-not-filling) covers what moving the price a cent at a time gives up. These figures show mechanics on an invented chain, not a result anyone should expect.
 
+Related: the [long call butterfly](/blog/long-call-butterfly) post joins a bull call spread to a bear call spread at one short strike and prices the 46/50/54 version on this same chain.
+
 ## Why is a bull call spread worth less than its width before expiration?
 
 The payoff diagram in most explanations shows the spread at expiration only. Between the fill and that day, each call still carries time value, and the short call's time value works against the position when the stock rises.
