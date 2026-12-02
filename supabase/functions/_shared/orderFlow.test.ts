@@ -12,7 +12,7 @@ test("the tick rule: up is a buy, down a sell, unchanged keeps the last side; bi
   ];
   const f = flowFromTrades(trades, 60, 400);
   assert.deepEqual(f.bars, [{ time: 0, buy: 250, sell: 0, delta: 250, hi: 250, lo: 0 }, { time: 60, buy: 0, sell: 530, delta: -530, hi: 0, lo: -530 }]);
-  assert.deepEqual(f.big, [{ time: 60, at: 70, price: 10, size: 500, side: "sell" }]);
+  assert.deepEqual(f.big, [{ time: 60, at: 70, price: 10, size: 500, side: "sell", n: 1 }]);
 });
 
 test("bubbles' trades: odd lots and late prints left out, a sweep joined, delta from a size up", () => {
@@ -26,7 +26,7 @@ test("bubbles' trades: odd lots and late prints left out, a sweep joined, delta 
     { t: 4, p: 10.0, s: 200 }
   ];
   const f = flowFromTrades(trades, 60, { aggMs: 50, excludeOdd: true, excludeLate: true, minTrade: 200, top: 10 });
-  assert.deepEqual(f.big.map((x) => [x.size, x.side]), [[1000, "buy"], [200, "sell"]]);
+  assert.deepEqual(f.big.map((x) => [x.size, x.side, x.n]), [[1000, "buy", 3], [200, "sell", 1]]);
   assert.equal(f.bars[0].buy, 1000);
   assert.equal(f.bars[0].sell, 200);
   assert.equal(f.levels.length, 5);
