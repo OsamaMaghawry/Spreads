@@ -176,3 +176,13 @@ test("VWAP envelopes: a fixed share above and below; an anchored VWAP still gets
   assert.ok(Math.abs(r.lines[2].data.at(-1).value - mid * 0.99) < 1e-9);
   assert.deepEqual(indicatorSeries(def("avwap", { e1: 0.5, b1: 1 }), [], () => 0).lines.map((l) => l.key), ["avwap", "up1", "dn1", "eu0.5", "ed0.5"]);
 });
+
+test("cumulative delta as candles, wicks from inside each candle, with its moving average", () => {
+  const def = (extra) => ({ id: "x", type: "cvd", params: { ...Object.fromEntries(INDICATORS.cvd.params.map((p) => [p.key, p.value])), ...extra } });
+  const bars = [0, 60, 120, 180].map((t) => ({ time: t, open: 1, high: 1, low: 1, close: 1, volume: 1 }));
+  const flow = { bars: [{ time: 0, delta: 10, hi: 15, lo: -2 }, { time: 60, delta: -30, hi: 5, lo: -40 }, { time: 120, delta: 4, hi: 4, lo: 0 }, { time: 180, delta: 6, hi: 6, lo: -1 }], until: 240 };
+  const r = indicatorSeries(def({ style: "candles", ma: 2, matype: "sma" }), bars, () => 0, { flow });
+  assert.deepEqual(r.lines[0].data.map((d) => [d.open, d.high, d.low, d.close]), [[0, 15, -2, 10], [10, 15, -30, -20], [-20, -16, -20, -16], [-16, -10, -17, -10]]);
+  assert.deepEqual(r.lines[1].data.map((d) => d.value), [-5, -18, -13]);
+  assert.deepEqual(indicatorSeries(def({ style: "candles", ma: 3 }), [], () => 0).lines.map((l) => l.kind), ["candles", "line"]);
+});

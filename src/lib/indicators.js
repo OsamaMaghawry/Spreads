@@ -438,6 +438,14 @@ export const INDICATORS = {
   cvd: { label: "Cumulative delta", group: "Volume & order flow", pane: "own", flow: true, params: [
     { key: "reset", label: "Starts", type: "seg", options: [["day", "Each day"], ["visible", "On screen"]], value: "day" },
     { key: "minf", label: "Count trades from", value: "", blank: true, min: 1, max: 10000000, unit: "shares", hint: "Blank: every trade." },
+    // 2 Dec, the owner: "make the cumulative delta candles and ... add Moving Average to it".
+    { key: "style", label: "Draw as", type: "seg", options: [["line", "Line"], ["candles", "Candles"]], value: "line", tab: "Style",
+      hint: "Candles: each candle opens where the delta stood, closes where it ended, and its wicks reach the highest and lowest it went within the candle." },
+    { key: "cup", label: "Candle up", type: "color", value: "#059669", tab: "Style" },
+    { key: "cdown", label: "Candle down", type: "color", value: "#e11d48", tab: "Style" },
+    { key: "ma", label: "Length", value: "", blank: true, min: 1, max: 500, unit: "candles", tab: "Moving average", hint: "A moving average of the cumulative delta. Blank: off." },
+    { key: "matype", label: "Kind", type: "seg", options: [["ema", "Exponential"], ["sma", "Simple"]], value: "ema", tab: "Moving average" },
+    { key: "macolor", label: "Colour", type: "color", value: "#d97706", tab: "Moving average" },
     ...lineStyle()] },
   bubbles: { label: "Big trades (bubbles)", group: "Volume & order flow", pane: "price", flow: true, params: [
     { key: "measure", label: "Size in", type: "seg", options: [["shares", "Shares"], ["dollars", "Dollars"], ["pctbar", "% of candle volume"]], value: "shares", tab: "Filters" },
@@ -731,7 +739,34 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
           if (base === null) base = v - (by.get(bars[i].time)?.delta || 0);
           return v - base;
         });
-        return { lines: [line("cvd", shown, p.color || "#7c3aed", { width })], levels: [0] };
+        const out = [];
+        if (p.style === "candles") {
+          // Each candle from where the delta stood before it to where it ended; its wicks the highest and lowest within.
+          const up = p.cup || "#059669";
+          const down = p.cdown || "#e11d48";
+          const data = shown.map((close, i) => {
+            if (close === null) return null;
+            const f = by.get(bars[i].time);
+            const open = close - (f?.delta || 0);
+            const high = Math.max(open, close, open + (f?.hi ?? 0));
+            const low = Math.min(open, close, open + (f?.lo ?? 0));
+            const c = close >= open ? up : down;
+            return { time: bars[i].time, open, high, low, close, value: close, color: c, borderColor: c, wickColor: c };
+          }).filter(Boolean);
+          out.push({ key: "cvd", color: up, kind: "candles", data });
+        } else out.push(line("cvd", shown, p.color || "#7c3aed", { width }));
+        // The moving average of the cumulative delta, over the candles it has.
+        const n = Math.floor(Number(p.ma) || 0);
+        if (n > 0) {
+          const idx = [];
+          const got = [];
+          shown.forEach((v, i) => { if (v !== null) { idx.push(i); got.push(v); } });
+          const avg = (p.matype === "sma" ? sma : ema)(got, n);
+          const ma = new Array(shown.length).fill(null);
+          idx.forEach((i, k) => { ma[i] = avg[k]; });
+          out.push(line("ma", ma, p.macolor || "#d97706", { width: 1.5 }));
+        }
+        return { lines: out, levels: [0] };
       }
       const up = (p.cup || "#059669") + "bb";
       const down = (p.cdown || "#e11d48") + "bb";

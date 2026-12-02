@@ -22,7 +22,12 @@ export function flowAt(days, cursor, step) {
     for (const b of d.bars || []) {
       if (b.time + 60 > cursor) continue;
       const k = roll(b.time);
-      const x = bars.get(k) || { time: k, buy: 0, sell: 0, delta: 0 };
+      const x = bars.get(k) || { time: k, buy: 0, sell: 0, delta: 0, hi: 0, lo: 0 };
+      // The minute's own highest and lowest delta (a day kept before they were, its open and close), on top of the candle's so far.
+      const hi = b.hi ?? Math.max(0, b.delta);
+      const lo = b.lo ?? Math.min(0, b.delta);
+      x.hi = Math.max(x.hi, x.delta + hi);
+      x.lo = Math.min(x.lo, x.delta + lo);
       x.buy += b.buy;
       x.sell += b.sell;
       x.delta = x.buy - x.sell;

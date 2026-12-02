@@ -1013,6 +1013,8 @@ function PriceChart({
       const sample = indicatorSeries(ind, [], () => 0);
       const series = sample.lines.map((l) => {
         if (l.kind === "histogram") return chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, at);
+        // Cumulative delta as candles: each one coloured by itself.
+        if (l.kind === "candles") return chart.addSeries(CandlestickSeries, { priceLineVisible: false, lastValueVisible: true, borderVisible: true }, at);
         return chart.addSeries(LineSeries, {
           color: l.color, lineWidth: l.width || 1.5, lineStyle: l.dashed ? LineStyle.Dashed : LineStyle.Solid,
           priceLineVisible: false, crosshairMarkerVisible: false, lastValueVisible: true,
