@@ -1,4 +1,4 @@
-import { timeToLogical, fibLevels, measure, durationText, hitTest, textBox } from "@/lib/chartDrawings";
+import { timeToLogical, fibLevels, measure, durationText, hitTest, textBox, moveDollars, usdText } from "@/lib/chartDrawings";
 import { px } from "@/lib/terminal";
 import { badgeLayout, badgeAt } from "@/lib/marketEvents";
 
@@ -254,7 +254,7 @@ export class DrawingLayer {
       line(a.x, a.y, b.x, b.y);
       ctx.globalAlpha = 1;
     } else if (b && d.type === "measure") {
-      const { times, step } = this.read();
+      const { times, step, contract } = this.read();
       const bars = timeToLogical(times || [], d.points[1].time, step || 60) - timeToLogical(times || [], d.points[0].time, step || 60);
       const m = measure(d.points[0], d.points[1], bars);
       const up = m.change >= 0;
@@ -265,7 +265,11 @@ export class DrawingLayer {
       ctx.lineWidth = 1;
       line(a.x, a.y, b.x, b.y);
       const text = `${up ? "+" : ""}${px(m.change)} (${m.pct === null ? "—" : `${up ? "+" : ""}${(m.pct * 100).toFixed(2)}%`}) · ${Math.abs(m.bars)} bars · ${durationText(m.seconds)}`;
-      label(ctx, text, (a.x + b.x) / 2, up ? Math.min(a.y, b.y) - 12 : Math.max(a.y, b.y) + 12, tone, "center");
+      const y0 = up ? Math.min(a.y, b.y) - 12 : Math.max(a.y, b.y) + 12;
+      label(ctx, text, (a.x + b.x) / 2, y0, tone, "center");
+      // On a futures chart, what the move is worth on one contract and on its mini or micro.
+      const money = moveDollars(d.points[0].price, d.points[1].price, contract);
+      if (money.length) label(ctx, money.map((m) => `${usdText(m.usd)} per ${m.root}`).join(" · "), (a.x + b.x) / 2, y0 + (up ? -18 : 18), tone, "center");
     }
 
     // Handles on the selected drawing's points, for dragging.

@@ -1,3 +1,4 @@
+import { futuresSpec, FUTURES, PARENT, ticksBetween } from "../../supabase/functions/_shared/futuresSpecs.js";
 // The terminal chart's drawings: trend lines, rays, horizontal and vertical
 // lines, rectangles, Fibonacci retracements and measures.
 //
@@ -75,6 +76,24 @@ export function measure(a, b, bars) {
   const change = b.price - a.price;
   return { change, pct: a.price ? change / a.price : null, bars: Math.round(bars), seconds: Math.abs(b.time - a.time) };
 }
+
+/**
+ * What a move is worth on one futures contract and on its pair, the mini or
+ * the micro (2 Dec, the owner: "calculate the R & R per contract in play,
+ * Mini or Micro so I know my risk before opening"). Worked in whole ticks.
+ * [{ root, usd }], the contract in play first; [] for anything else.
+ */
+export function moveDollars(from, to, contract) {
+  const spec = contract ? futuresSpec(contract) : null;
+  if (!spec) return [];
+  const pair = PARENT[spec.root]
+    ? FUTURES[PARENT[spec.root][0]]
+    : Object.entries(PARENT).filter(([, [p]]) => p === spec.root).map(([r, [, n]]) => ({ s: FUTURES[r], n })).sort((a, b) => Number(b.n) - Number(a.n))[0]?.s;
+  const usd = (s) => Math.abs(ticksBetween(from, to, s) * s.tickValue);
+  return [spec, pair].filter(Boolean).map((s) => ({ root: s.root, usd: Math.round(usd(s) * 100) / 100 }));
+}
+
+export const usdText = (v) => `$${v.toLocaleString("en-US", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 export function durationText(seconds) {
   const m = Math.round(seconds / 60);

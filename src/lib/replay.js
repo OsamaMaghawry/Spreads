@@ -474,6 +474,17 @@ export function addTarget(acct, { price, qty }, last) {
 
 export const removeTarget = (acct, id) => ({ ...acct, targets: acct.targets.filter((t) => t.id !== id) });
 
+/** One take-profit moved to another price, its size kept (2 Dec: dragged on the replay's chart). */
+export function moveTarget(acct, id, price, last) {
+  const t = acct.targets.find((x) => x.id === id);
+  if (!t) return { acct, reason: "That take-profit is gone." };
+  if (!(price > 0)) return { acct, reason: "Enter a price." };
+  const reason = wrongSide(acct, "target", price, last);
+  if (reason) return { acct, reason };
+  const at = onGrid(acct, price, acct.qty > 0 ? "up" : "down");
+  return { acct: { ...acct, targets: acct.targets.map((x) => (x.id === id ? { ...x, price: at } : x)) } };
+}
+
 /**
  * A take-profit's size as typed: blank or "all" for what is left, "50%" for
  * that part of the position (whole shares, at least one), or a number of
