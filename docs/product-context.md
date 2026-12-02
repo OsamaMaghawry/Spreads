@@ -204,6 +204,7 @@ revoked from the browser role entirely.
 - **futures_bars** — root, schema, day, bars, fetched_at
 - **live_bars** — symbol, t, o, h, l, c, v, n, updated_at
 - **live_symbols** — symbol, last_seen
+- **futures_flow** — root, day, bars, levels, big, stats, trades, usd, fetched_at
 
 ## Analytics vocabulary
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { flowFromTrades } from "./orderFlow.js";
+import { flowFromTrades, flowAccumulator } from "./orderFlow.js";
 
 test("the tick rule: up is a buy, down a sell, unchanged keeps the last side; big trades kept", () => {
   const trades = [
@@ -33,4 +33,27 @@ test("bubbles' trades: odd lots and late prints left out, a sweep joined, delta 
   assert.equal(f.stats.count, 2);
   const each = flowFromTrades(trades, 60, { top: 10 });
   assert.equal(each.big.length, 6);
+});
+
+test("a futures trade's own side; one order's prints at one instant joined; small ones counted, not kept", () => {
+  const trades = [
+    { t: 1.5, p: 6000, s: 3, side: "sell" },
+    { t: 1.5, p: 6000, s: 2, side: "sell" },
+    { t: 2, p: 5999.75, s: 40, side: "buy" },
+    { t: 2, p: 6000, s: 25, side: "buy" },
+    { t: 3, p: 6000, s: 1, side: "none" }
+  ];
+  const f = flowFromTrades(trades, 60, { sameInstant: true, keepFrom: 10, top: 10 });
+  assert.deepEqual(f.bars, [{ time: 0, buy: 65, sell: 5, delta: 60 }]);
+  assert.deepEqual(f.big.map((x) => [x.size, x.side]), [[65, "buy"]]);
+  assert.equal(f.stats.count, 2);
+  assert.equal(f.stats.avg, 35);
+  assert.equal(f.stats.p99, 65);
+});
+
+test("streamed a trade at a time, the same as all at once", () => {
+  const trades = Array.from({ length: 50 }, (_, i) => ({ t: i * 7, p: 100 + Math.sin(i) , s: 100 + (i % 7) * 150 }));
+  const acc = flowAccumulator(60, { top: 20 });
+  trades.forEach((t) => acc.add(t));
+  assert.deepEqual(acc.result(), flowFromTrades(trades, 60, { top: 20 }));
 });

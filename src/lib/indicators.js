@@ -391,6 +391,9 @@ export const INDICATORS = {
     { key: "b1", label: "Band 1", value: "", blank: true, min: 0.25, max: 5, step: 0.25, unit: "std dev", tab: "Bands", hint: "Blank: off." },
     { key: "b2", label: "Band 2", value: "", blank: true, min: 0.25, max: 5, step: 0.25, unit: "std dev", tab: "Bands" },
     { key: "b3", label: "Band 3", value: "", blank: true, min: 0.25, max: 5, step: 0.25, unit: "std dev", tab: "Bands" },
+    { key: "e1", label: "Envelope 1", value: "", blank: true, min: 0.05, max: 10, step: 0.05, unit: "%", tab: "Envelopes", hint: "A line this far above and below the VWAP, as a share of it. Blank: off." },
+    { key: "e2", label: "Envelope 2", value: "", blank: true, min: 0.05, max: 10, step: 0.05, unit: "%", tab: "Envelopes" },
+    { key: "e3", label: "Envelope 3", value: "", blank: true, min: 0.05, max: 10, step: 0.05, unit: "%", tab: "Envelopes" },
     ...lineStyle()] },
   avwap: { label: "Anchored VWAP", group: "Volume & order flow", pane: "price", params: [
     { key: "anchor", label: "Starts", type: "seg", options: [["session", "Each day"], ["week", "Each week"], ["month", "Each month"], ["high", "Highest high"], ["low", "Lowest low"], ["pick", "A candle I pick"]], value: "week",
@@ -399,6 +402,9 @@ export const INDICATORS = {
     { key: "src", label: "Price", type: "seg", options: [["hlc3", "(H+L+C)/3"], ["close", "Close"], ["ohlc4", "OHLC/4"]], value: "hlc3" },
     { key: "b1", label: "Band 1", value: "", blank: true, min: 0.25, max: 5, step: 0.25, unit: "std dev", tab: "Bands", hint: "Blank: off." },
     { key: "b2", label: "Band 2", value: "", blank: true, min: 0.25, max: 5, step: 0.25, unit: "std dev", tab: "Bands" },
+    { key: "e1", label: "Envelope 1", value: "", blank: true, min: 0.05, max: 10, step: 0.05, unit: "%", tab: "Envelopes", hint: "A line this far above and below the VWAP, as a share of it. Blank: off." },
+    { key: "e2", label: "Envelope 2", value: "", blank: true, min: 0.05, max: 10, step: 0.05, unit: "%", tab: "Envelopes" },
+    { key: "e3", label: "Envelope 3", value: "", blank: true, min: 0.05, max: 10, step: 0.05, unit: "%", tab: "Envelopes" },
     ...lineStyle()] },
   // Drawn as one layer over the candles (profileLayer.js), not as lines.
   vp: { label: "Volume profile", group: "Volume & order flow", pane: "price", params: [
@@ -680,9 +686,10 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
       const isExt = extra.isExt || (() => false);
       const anchor = x.type === "avwap" ? (p.anchor === "pick" ? (Number(p.at) || null) : p.anchor) : null;
       const from = x.type === "avwap" ? (anchor === null ? -1 : anchorIndex(bars, anchor, sessionOf)) : 0;
-      if (from < 0) return { lines: [] };
+      // No start (no candles yet, as when the chart sizes its lines): every line, empty,
+      // so the chart still makes them (2 Dec: an anchored VWAP drew nothing).
       const v = vwapBands(bars, {
-        src: p.src || "hlc3", from,
+        src: p.src || "hlc3", from: from < 0 ? bars.length : from,
         restart: x.type === "vwap" ? (i) => i === 0 || sessionOf(bars[i].time) !== sessionOf(bars[i - 1].time) : () => false,
         use: x.type === "vwap" && p.ext === false ? (i) => !isExt(bars[i].time) : null
       });
@@ -690,6 +697,13 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
       for (const k of [p.b1, p.b2, p.b3].filter((b) => Number(b) > 0)) {
         out.push(line(`up${k}`, v.mid.map((m, i) => (m === null ? null : m + k * v.sd[i])), color, { dashed: true, width: 1 }));
         out.push(line(`dn${k}`, v.mid.map((m, i) => (m === null ? null : m - k * v.sd[i])), color, { dashed: true, width: 1 }));
+      }
+      // Envelopes (2 Dec, the owner: "add the Vwap envelopes"): a fixed share
+      // above and below, unlike the bands, which widen and narrow with the spread of prices.
+      const envs = [p.e1, p.e2, p.e3].map(Number).filter((e) => e > 0).sort((a, b) => a - b);
+      for (const e of envs) {
+        out.push(line(`eu${e}`, v.mid.map((m) => (m === null ? null : m * (1 + e / 100))), color, { width: 1 }));
+        out.push(line(`ed${e}`, v.mid.map((m) => (m === null ? null : m * (1 - e / 100))), color, { width: 1 }));
       }
       return { lines: out };
     }
