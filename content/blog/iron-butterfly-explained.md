@@ -48,6 +48,8 @@ butterfly built from calls alone has the same expiration shape but is bought
 for a debit instead; the [debit vs credit post](/blog/debit-spread-vs-credit-spread)
 works through why the same payoff can be opened from either side.
 
+Related: the [long call butterfly](/blog/long-call-butterfly) post prices that call version on the same 46/50/54 strikes, 1.30 at the natural and 1.06 at the mid, and follows it into the account after expiration.
+
 ## Iron butterfly max loss on one chain: $4.00 of width less a 2.76 credit
 
 Take the 30-day expiration on the hypothetical chain from the
