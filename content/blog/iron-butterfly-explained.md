@@ -22,7 +22,7 @@ doubles the credit, shrinks the zone where all of it is kept to one price, and
 changes what the account holds after expiration. This post continues the
 [income series](/blog/income) on the condor post's hypothetical XYZ chain.
 
-**Key takeaways**
+## Key takeaways
 
 - An iron butterfly is a short straddle plus a long strangle around it, opened for one net credit.
 - The whole credit is kept only at a close exactly on the short strike.

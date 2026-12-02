@@ -14,7 +14,7 @@ A **[covered call](/blog/covered-call-explained)** sells a call against 100 shar
 
 This is the third post in the [options for investors](/blog/investing) series. It puts the shares from [stock replacement](/blog/stock-replacement-strategy) and the call from [LEAPS options explained](/blog/leaps-options-explained) under the same short call, on the same hypothetical: XYZ at $50.00, no dividend, implied volatility 30%, a 4% rate, and a two-year 40 call at 15.58. These are teaching figures from a pricing model, not quotes.
 
-**Key takeaways**
+## Key takeaways
 
 - **The short call is the same; the foundation is not.** Shares are owned outright. A long call is a right that expires, carries time value, and tracks the stock at less than a dollar per dollar.
 - **The call pair ties up far less.** In the example, $1,525 against $4,967. The difference is cash that is still in the account and still exposed to whatever it is invested in.

@@ -14,7 +14,7 @@ tags: sell puts to buy stock, cash-secured put, limit order, assignment, investi
 
 This is the fourth post in the [options for investors](/blog/investing) series. It uses the hypothetical from the earlier ones: XYZ at $50.00, no dividend, implied volatility 30% and a 4% rate. These are teaching figures from a pricing model, not quotes, and nothing here says that anyone should sell a put.
 
-**Key takeaways**
+## Key takeaways
 
 - **A short put is a limit order with different terms.** It pays a premium up front, it is judged at expiration rather than the moment the price is touched, and it cannot be cancelled for free.
 - **The premium lowers the cost only if the shares arrive.** If they do not, the premium is all there is, and a rising stock leaves the seller with that and no shares.
