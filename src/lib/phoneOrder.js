@@ -115,7 +115,7 @@ export function buildPhoneOrder(draft, { session = "regular", quote = null, play
   // desktop's ticketChoices `closing` says the same).
   const h = Number(held) || 0;
   if ((sl || tp) && ((side === "sell" && h > 0) || (side === "buy" && h < 0))) {
-    return { error: "Its take-profit and stop-loss would open a new position the other way. For the shares you hold, set the stop and target on the position." };
+    return { error: "Its take-profit and stop-loss would open a new position the other way. For the shares you hold, set the stop and take-profit on the position." };
   }
   if (entry) {
     const below = (p) => (side === "buy" ? p < entry : p > entry);

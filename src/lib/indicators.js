@@ -436,7 +436,7 @@ export const INDICATORS = {
   bubbles: { label: "Big trades (bubbles)", group: "Volume & order flow", pane: "price", flow: true, params: [
     { key: "measure", label: "Size in", type: "seg", options: [["shares", "Shares"], ["dollars", "Dollars"], ["pctbar", "% of candle volume"]], value: "shares", tab: "Filters" },
     { key: "min", label: "From", value: 5000, min: 0, max: 1000000000, tab: "Filters", unit: "measure", hint: "Trades at or above this show." },
-    { key: "max", label: "Up to", value: "", blank: true, min: 0, max: 1000000000, tab: "Filters", unit: "measure", hint: "Blank: no upper limit. Set one to see a band, e.g. 5,000–20,000." },
+    { key: "max", label: "Up to", value: "", blank: true, min: 0, max: 1000000000, tab: "Filters", unit: "measure", hint: "Blank: no upper limit. Set one to see a band, e.g. 5,000 to 20,000." },
     { key: "auto", label: "Or the biggest", type: "seg", options: [["off", "Off"], ["top1", "Top 1%"], ["top5", "Top 5%"], ["x5", "5× average trade"]], value: "off", tab: "Filters",
       hint: "Instead of a fixed size: the largest trades of the day, so it adapts to each stock." },
     { key: "side", label: "Side", type: "seg", options: [["both", "Both"], ["buy", "Buys only"], ["sell", "Sells only"]], value: "both", tab: "Filters" },
@@ -541,11 +541,11 @@ export function indicatorLabel(x) {
     case "ema": return `EMA ${p.period}`;
     case "vwap": return "VWAP";
     case "avwap": return `AVWAP ${{ session: "day", week: "week", month: "month", high: "high", low: "low", pick: "picked" }[p.anchor] || p.anchor}`;
-    case "vp": return `Vol profile ${{ day: "each day", today: "today", visible: "on screen", days: `${p.ndays} days` }[p.range] || p.range}`;
+    case "vp": return `Volume profile ${{ day: "each day", today: "today", visible: "on screen", days: `${p.ndays} days` }[p.range] || p.range}`;
     case "rvol": return `RVOL ${p.days}`;
     case "delta": return "Delta";
     case "cvd": return "Cum. delta";
-    case "bubbles": return `Big trades ${p.auto && p.auto !== "off" ? { top1: "top 1%", top5: "top 5%", x5: "5× avg" }[p.auto] : `${Number(p.min).toLocaleString("en-US")}${p.max ? `–${Number(p.max).toLocaleString("en-US")}` : "+"}${p.measure === "dollars" ? " $" : p.measure === "pctbar" ? "%" : ""}`}`;
+    case "bubbles": return `Big trades ${p.auto && p.auto !== "off" ? { top1: "top 1%", top5: "top 5%", x5: "5× avg" }[p.auto] : `${Number(p.min).toLocaleString("en-US")}${p.max ? ` to ${Number(p.max).toLocaleString("en-US")}` : "+"}${p.measure === "dollars" ? " $" : p.measure === "pctbar" ? "%" : ""}`}`;
     case "bb": return `BB ${p.period}, ${p.mult}`;
     case "rsi": return `RSI ${p.period}`;
     case "macd": return `MACD ${p.fast}, ${p.slow}, ${p.signal}`;

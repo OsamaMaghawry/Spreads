@@ -17,11 +17,11 @@ import { invokeFunction } from "@/lib/functions";
 const REFRESH_MS = 60_000;
 
 const TOOL_LABEL = {
-  find_trades: "Scanner (find trades)",
+  find_trades: "Strategy Scanner (find trades)",
   get_positions: "Positions",
-  get_trade_history: "Trade history",
+  get_trade_history: "Trade History",
   list_accounts: "Accounts",
-  get_option_chain: "Option chain"
+  get_option_chain: "Option Chain"
 };
 
 const when = (t) => (t ? new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");

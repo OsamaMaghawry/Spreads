@@ -36,7 +36,7 @@ export default function useTradeLines({ symbol, view, blocks, getCtx, notify, re
       out.push({ id: "avg", price: position.avgPrice, color: "#64748b", title: `${position.side === "short" ? "Short" : "Long"} ${sizeText(Math.abs(position.qty))}` });
       out.push(stop ? { id: "stop", price: stop, color: "#be123c", title: `Stop${d.stop !== undefined ? " · not sent" : ""}`, draggable: true, label: "SL", slot: 0, pending: d.stop !== undefined }
         : { id: "stop", price: position.avgPrice, color: "#be123c", draggable: true, handleOnly: true, label: "SL", slot: 0 });
-      out.push(target ? { id: "target", price: target, color: "#047857", title: `Target${d.target !== undefined ? " · not sent" : ""}`, draggable: true, label: "TP", slot: 1, pending: d.target !== undefined }
+      out.push(target ? { id: "target", price: target, color: "#047857", title: `Take-profit${d.target !== undefined ? " · not sent" : ""}`, draggable: true, label: "TP", slot: 1, pending: d.target !== undefined }
         : { id: "target", price: position.avgPrice, color: "#047857", draggable: true, handleOnly: true, label: "TP", slot: 1 });
     }
     for (const b of myBlocks) {
