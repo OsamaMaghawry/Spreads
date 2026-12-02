@@ -763,3 +763,25 @@ silence there is not clearance. All of it is still open:
 - [fixed 2026-11-16, reality check: cadence restored — metrics, daily post and SEO daily all produced every day 8–16 Nov on main and `claude/seo-daily-*`; the missed day itself was never backfilled and will not be] 2026-11-02 · duty-engineer · **Daily SEO run and daily post produced nothing on Fri 2026-10-30.** No `docs/seo/daily/2026-10-30.md` and no `origin/claude/seo-daily-2026-10-30`; no new file in `content/blog/` added on 30 Oct on origin/main or any origin/claude/* branch (29 Oct `pmcc-vs-covered-call`, 31 Oct `sell-puts-to-buy-stock`, 1 Nov `buy-write-strategy` exist). Metrics snapshots 30 Oct–1 Nov present; SEO 31 Oct and 1 Nov present; post 1 Nov present. Restart not possible from this session: no `list_triggers`/`fire_trigger` tool. Owner: check the 14:52 seo-editor and 11:00 content routines' run history for 30 Oct and re-fire if wanted.
 
 - [fixed 2026-11-16, reality check: cadence restored — metrics, daily post and SEO daily all produced every day 8–16 Nov on main and `claude/seo-daily-*`; the missed day itself was never backfilled and will not be] 2026-11-09 · duty-engineer · **The daily SEO run produced nothing on Sat 7 Nov.** No `docs/seo/daily/2026-11-07.md` on `origin/main` or any `origin/claude/*` branch (branches exist for 11-03 to 11-06 and 11-08). The metrics snapshots and daily posts for 6, 7 and 8 Nov are present. Tried: looked for a Routine trigger tool (none in this session) and `gh` (not logged in); could not restart. Email to the owner also failed (Supabase host refused at the proxy CONNECT, 403). **Owner action:** re-fire the SEO daily Routine with a note that it missed 7 Nov (it may not backfill; the 8 Nov run did publish).
+
+- [escalated 2026-12-02] 2026-12-02 · duty-engineer · **The metrics snapshot left no file for Tue 1 Dec.** No `docs/growth/metrics/2026-12-01.json` on main. GitHub started the 1 Dec 06:00 scheduled run 19 hours late, at 01:12 UTC on 2 Dec (run 46785318989, "success"). The script names the file by the clock when it runs (`scripts/metrics-snapshot.mjs:24`, `const day = new Date()...`), and the workflow names its commit the same way. So that run wrote `2026-12-02.json`, and 1 Dec has no file. Tried: dispatched `metrics-snapshot.yml` on main at 13:15 (run 46889533763, success, `c51aaf95`). It can only write today's date, so it refreshed `2026-12-02.json` and 1 Dec is still missing. The 01:12 snapshot is in git history at `252b27a0`. Its rolling windows end at 1 Dec, so the data exists; only the dated file is missing. The same thing will happen whenever GitHub starts the 06:00 run after midnight; 30 Nov already started at 18:21. Not fixed: which day a snapshot belongs to is a design choice. Proposed patch (staging, then main):
+  ```diff
+  --- a/scripts/metrics-snapshot.mjs
+  -const day = new Date().toISOString().slice(0, 10);
+  +// A scheduled run that GitHub starts before 06:00 UTC is the previous day's run, started late.
+  +const day = process.env.SNAPSHOT_DATE || new Date().toISOString().slice(0, 10);
+  --- a/.github/workflows/metrics-snapshot.yml
+  -  workflow_dispatch:
+  +  workflow_dispatch:
+  +    inputs:
+  +      date: { description: "Snapshot date (YYYY-MM-DD); empty = today", required: false }
+       ...
+  +      - name: Date
+  +        run: |
+  +          d="${{ inputs.date }}"
+  +          if [ -z "$d" ] && [ "${{ github.event_name }}" = schedule ] && [ "$(date -u +%H)" -lt 6 ]; then d=$(date -u -d yesterday +%F); fi
+  +          echo "SNAPSHOT_DATE=${d:-$(date -u +%F)}" >> "$GITHUB_ENV"
+  -          git commit -m "Metrics snapshot $(date -u +%F)"
+  +          git commit -m "Metrics snapshot $SNAPSHOT_DATE"
+  ```
+  Owner: approve the patch, or accept that a run GitHub starts after midnight loses its day.
