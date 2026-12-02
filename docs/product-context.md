@@ -92,7 +92,7 @@ incomplete.
 - **history** — RebuildPreview, StockLotsTable, StrategyTabs, TradeHistoryTable
 - **open** — CandidateList, OpenPositionDialog, OpenPricing, OrderSent, OrderWarnings, RestingOrder, ScanFilters, SetupPreview, StrategyPicker, TicketAnalysis, useLiveSetup, useOpenOrder, useScanLoop
 - **scanner** — ResultsTable, ScannerConfig, TradeDialog, useMarketScan
-- **terminal** — AccountsMenu, ContextMenu, FuturesChallenge, GexBoard, GexHistory, GexPage, Hotkeys, IndicatorWindow, NewsPanel, OrderBook, OrderTicket, Panels, Playbook, PriceChart, ReplayBar, ReplayPanels, Screener, SymbolSearch, TapePanel, Toasts, TradeLines, WatchlistMenu, bubbleLayer, channelLayer, drawingLayer, gexParts, orderActions, orderFeed, profileLayer, runHotkey, useAccountSetting, useReplay, useTerminalStream, useTradeLines
+- **terminal** — AccountsMenu, ContextMenu, FuturesChallenge, GexBoard, GexHistory, GexPage, Hotkeys, IndicatorWindow, NewsPanel, OrderBook, OrderTicket, Panels, Playbook, PriceChart, ReplayBar, ReplayPanels, Screener, SymbolSearch, TapePanel, Toasts, TradeLines, WatchlistMenu, bubbleLayer, channelLayer, drawingLayer, gexParts, heatmapLayer, orderActions, orderFeed, profileLayer, runHotkey, useAccountSetting, useReplay, useTerminalStream, useTradeLines
 
 ## Recently shipped
 
@@ -205,6 +205,7 @@ revoked from the browser role entirely.
 - **live_bars** — symbol, t, o, h, l, c, v, n, updated_at
 - **live_symbols** — symbol, last_seen
 - **futures_flow** — root, day, bars, levels, big, stats, trades, usd, fetched_at
+- **futures_depth** — root, day, status, usd, hours, note, requested_at, updated_at
 
 ## Analytics vocabulary
 

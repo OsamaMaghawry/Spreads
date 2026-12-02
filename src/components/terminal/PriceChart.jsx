@@ -17,6 +17,8 @@ import { DrawingLayer } from "./drawingLayer";
 import { ChannelLayer } from "./channelLayer";
 import { ProfileLayer } from "./profileLayer";
 import { BubbleLayer } from "./bubbleLayer";
+import { HeatmapLayer } from "./heatmapLayer";
+import { readDepthGz, depthHours } from "@/lib/depthFile";
 import { chartGamma, gexLines as gexLineList, GEX_LINE_KINDS, anyGexLine, hedgePct } from "@/lib/gexChart";
 import { money } from "@/lib/gex";
 import { CALL, PUT, FLIP, INK, at as gexAt, dist as gexDist } from "@/components/terminal/gexParts";
@@ -234,6 +236,7 @@ function PriceChart({
   // The futures replay's order flow: whole UTC days from CME's trades
   // (functions/terminal "futuresFlow"), by "root|day", cut at the replay's moment when drawn.
   const futFlowRef = useRef(new Map());
+  const heatRef = useRef(null);
   const futOnRef = useRef(false);
   const lastRef = useRef(null);
   // The first candle built from live trades since the history was read: what
@@ -405,6 +408,15 @@ function PriceChart({
     const candles = chart.addSeries(CandlestickSeries, {
       upColor: UP, downColor: DOWN, borderUpColor: UP, borderDownColor: DOWN, wickUpColor: UP, wickDownColor: DOWN
     });
+    // The futures replay's heatmap and line views, under everything else drawn (heatmapLayer.js).
+    const heat = new HeatmapLayer();
+    heat.set({ timeAt: (x) => {
+      const l = chart.timeScale().coordinateToLogical(x);
+      // A candle's centre is half its step into it.
+      return l === null ? null : logicalToTime(timesRef.current, l + 0.5, stepRef.current);
+    } });
+    candles.attachPrimitive(/** @type {any} */ (heat));
+    heatRef.current = heat;
     // Volume: no label on the price axis, where its number would read as a price.
     volumeRef.current = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "volume", lastValueVisible: false, priceLineVisible: false });
     chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
@@ -454,6 +466,7 @@ function PriceChart({
     const onMove = (param) => {
       // The legend follows the candle under the pointer.
       const at = param.time ?? null;
+      heat.point(param.point ? { x: param.point.x, y: param.point.y } : null);
       if (at !== legendAt.current) {
         legendAt.current = at;
         legendFns.current.forEach((f) => f(at));
@@ -797,6 +810,7 @@ function PriceChart({
     const bars = rawRef.current.filter(keep);
     barsRef.current = bars;
     timesRef.current = bars.map((b) => b.time);
+    heatRef.current?.set({ bars, cursor: cursorRef.current, step: stepRef.current });
     extRef.current = bars.map((b) => !cryptoRef.current && sessionOf(b.time) !== "regular");
     stepRef.current = STEP[intervalRef.current] || 300;
     chartRef.current?.applyOptions({ timeScale: { secondsVisible: stepRef.current < 60 } });
@@ -1204,6 +1218,94 @@ function PriceChart({
     return () => { alive = false; };
   }, [futDays, flowKinds.length, symbol, paintIndicators]);
 
+  // The futures replay's view (2 Dec, the owner, with a Bookmap picture: "a
+  // line chart with liquidity and bubbles"): the candles, the price as a line,
+  // or the order book as a heatmap under the line (heatmapLayer.js). A day's
+  // book is CME's every order from Databento, priced first and bought only when
+  // the trader orders it (at $5 a day or less, functions/terminal
+  // "futuresDepth"), then read by the data job into an hour per file.
+  const cmeReplay = replayOn && crypto === "cme";
+  const [chartView, setChartView] = useAccountSetting("replayview", { localKey: "dm.terminal.replayview", initial: () => "candles", clean: (v) => (["candles", "line", "heatmap"].includes(v) ? v : "candles") });
+  const view = cmeReplay ? chartView : "candles";
+  const [heatOpts, setHeatOpts] = useAccountSetting("heatmap", {
+    localKey: "dm.terminal.heatmap", initial: () => ({ bright: 400, hide: 0, dom: true, bidask: true }),
+    clean: (v) => ({ bright: Math.max(1, Number(v?.bright) || 400), hide: Math.max(0, Number(v?.hide) || 0), dom: v?.dom !== false, bidask: v?.bidask !== false })
+  });
+  const [heatOpen, setHeatOpen] = useState(false);
+  useEffect(() => {
+    const c = candlesRef.current;
+    if (!c) return;
+    const clear = "rgba(0, 0, 0, 0)";
+    // Hidden, not removed: the price axis still fits the candles.
+    c.applyOptions(view === "candles"
+      ? { upColor: UP, downColor: DOWN, borderUpColor: UP, borderDownColor: DOWN, wickUpColor: UP, wickDownColor: DOWN }
+      : { upColor: clear, downColor: clear, borderUpColor: clear, borderDownColor: clear, wickUpColor: clear, wickDownColor: clear });
+    volumeRef.current?.applyOptions({ visible: view !== "heatmap" });
+    // The grid would cross the heatmap.
+    chartRef.current?.applyOptions({ grid: { vertLines: { visible: view !== "heatmap" }, horzLines: { visible: view !== "heatmap" } } });
+    heatRef.current?.set({ view, opts: heatOpts });
+  }, [view, heatOpts]);
+  // The book's hours for the replay's moment: its own hour and the one before.
+  const depthRef = useRef(new Map());
+  const depthDayRef = useRef(new Map());
+  const [depth, setDepth] = useState(null);
+  const [depthOrder, setDepthOrder] = useState("");
+  const [depthTick, setDepthTick] = useState(0);
+  const depthKey = view === "heatmap" && replayCursor ? depthHours(replayCursor).map((h) => `${h.day}T${h.hour}`).join(",") : "";
+  useEffect(() => {
+    const heat = heatRef.current;
+    if (!depthKey) { heat?.set({ hours: [] }); setDepth(null); return undefined; }
+    let alive = true;
+    let timer = null;
+    const want = depthKey.split(",").map((k) => { const [day, hour] = k.split("T"); return { day, hour }; });
+    const key = (w) => `${symbol}|${w.day}|${w.hour}`;
+    const put = () => heat?.set({ hours: want.map((w) => depthRef.current.get(key(w))).filter((h) => h && h !== "none") });
+    put();
+    (async () => {
+      const own = want.at(-1).day;
+      let shown = null;
+      for (const day of [...new Set(want.map((w) => w.day))]) {
+        const hours = want.filter((w) => w.day === day && !depthRef.current.has(key(w))).map((w) => w.hour);
+        const dayKey = `${symbol}|${day}`;
+        const order = depthOrder === dayKey;
+        let d = depthDayRef.current.get(dayKey);
+        if (!hours.length && d?.status === "ready") { if (day === own) shown = d; continue; }
+        if (!d || order || ["wanted", "working", "ready"].includes(d.status)) {
+          const r = await invokeFunction("terminal", { action: "futuresDepth", symbol, day, hours, order }).catch((e) => ({ data: { error: String(e?.message || e) } }));
+          if (!alive) return;
+          d = r?.data || { error: "The order book could not be read." };
+          if (!d.error) depthDayRef.current.set(dayKey, d);
+          if (order) setDepthOrder("");
+        }
+        if (d.status === "ready") {
+          for (const h of hours) {
+            const url = d.urls?.[h];
+            if (!url) { depthRef.current.set(key({ day, hour: h }), "none"); continue; }
+            try {
+              const buf = await (await fetch(url)).arrayBuffer();
+              depthRef.current.set(key({ day, hour: h }), await readDepthGz(buf));
+            } catch {
+              d = { ...d, error: `The book for ${day} ${h}:00 UTC could not be read.` };
+            }
+            if (!alive) return;
+            put();
+          }
+        }
+        if (day === own || !shown) shown = { ...d, day };
+      }
+      if (!alive) return;
+      setDepth(shown);
+      if (["wanted", "working"].includes(shown?.status)) timer = setTimeout(() => setDepthTick((n) => n + 1), 30000);
+    })();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [depthKey, symbol, depthOrder, depthTick]);
+  const depthText = !depth ? "Reading the order book…"
+    : depth.error ? depth.error
+    : depth.status === "ready" ? "Order book: CME via Databento, every order, a snapshot a second · up to the replay's moment · point at a price for its size"
+    : depth.status === "priced" ? `${depth.root}'s order book for ${depth.day} costs $${Number(depth.usd).toFixed(2)} at Databento (bought once, kept for every replay after). Until then: the price as a line.`
+    : depth.status === "wanted" || depth.status === "working" ? `Ordered ($${Number(depth.usd).toFixed(2)}): the book for ${depth.day} shows here once the data job has read it. Until then: the price as a line.`
+    : depth.note || `The order book for ${depth.day} is not available.`;
+
   // What is on screen moves: a profile of it, or a running delta from it, is worked out again.
   const onScreenKinds = indicators.some((x) => !x.hidden && ((x.type === "vp" && x.params?.range === "visible") || (x.type === "cvd" && x.params?.reset === "visible")));
   useEffect(() => {
@@ -1512,6 +1614,18 @@ function PriceChart({
             <History className="h-3.5 w-3.5" />{replayOn ? "Exit replay" : ""}
           </button>
         </div>
+        {cmeReplay && (
+          <div className="flex items-center overflow-hidden rounded border border-slate-200">
+            {[["candles", "Candles"], ["line", "Line"], ["heatmap", "Heatmap"]].map(([id, text]) => (
+              <button key={id} type="button" onClick={() => setChartView(id)}
+                className={`px-1.5 py-0.5 text-[11px] ${view === id ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{text}</button>
+            ))}
+            {view === "heatmap" && (
+              <button type="button" onClick={() => setHeatOpen((v) => !v)} title="Heatmap settings"
+                className={`px-1 py-0.5 ${heatOpen ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}><Settings2 className="h-3.5 w-3.5" /></button>
+            )}
+          </div>
+        )}
         <div className="relative">
           <button type="button" onClick={() => setTradesMenu((v) => !v)} title="Your buys, sells and position lines on the chart: show or hide them"
             className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] ${tradesMenu ? "bg-slate-900 text-white" : !marks.arrows && !marks.lines ? "text-slate-400 line-through hover:bg-slate-100" : "text-slate-600 hover:bg-slate-100"}`}>
@@ -1654,6 +1768,27 @@ function PriceChart({
       </div>
       {state.error && <p className="px-3 py-2 text-xs text-rose-700">{state.error}</p>}
       {flowNote && flowKinds.length > 0 && <p className="px-3 py-1 text-[11px] text-slate-500">Order flow: {flowNote}</p>}
+      {view === "heatmap" && heatOpen && (
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 px-3 py-1.5 text-[11px] text-slate-700">
+          <label className="flex items-center gap-1" title="The size, in contracts, drawn in the deepest red; less is bluer">Brightest at
+            <input type="number" min="1" value={heatOpts.bright} onChange={(e) => setHeatOpts({ ...heatOpts, bright: Math.max(1, Number(e.target.value) || 1) })}
+              className="w-16 rounded border border-slate-300 px-1 py-0.5" /> contracts</label>
+          <label className="flex items-center gap-1" title="Resting sizes under this are not drawn">Hide under
+            <input type="number" min="0" value={heatOpts.hide} onChange={(e) => setHeatOpts({ ...heatOpts, hide: Math.max(0, Number(e.target.value) || 0) })}
+              className="w-16 rounded border border-slate-300 px-1 py-0.5" /></label>
+          <label className="flex items-center gap-1"><input type="checkbox" checked={heatOpts.dom} onChange={(e) => setHeatOpts({ ...heatOpts, dom: e.target.checked })} />Book on the right</label>
+          <label className="flex items-center gap-1"><input type="checkbox" checked={heatOpts.bidask} onChange={(e) => setHeatOpts({ ...heatOpts, bidask: e.target.checked })} />Best bid and ask lines</label>
+        </div>
+      )}
+      {view === "heatmap" && (
+        <p className="flex flex-wrap items-center gap-2 px-3 py-1 text-[11px] text-slate-500">
+          <span>{depthText}</span>
+          {depth?.status === "priced" && (
+            <button type="button" onClick={() => setDepthOrder(`${symbol}|${depth.day}`)} disabled={!!depthOrder}
+              className="rounded bg-slate-800 px-1.5 py-0.5 text-white hover:bg-slate-700 disabled:opacity-50">Order this day's book (${Number(depth.usd).toFixed(2)})</button>
+          )}
+        </p>
+      )}
       {state.loading && replayOn && crypto === "cme" && (
         <p className="px-3 py-2 text-xs text-amber-800">Reading CME candles for {symbol} from Databento: the first time for these dates can take up to a minute; after that they come from the saved copy.</p>
       )}
