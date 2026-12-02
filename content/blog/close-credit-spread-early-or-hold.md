@@ -68,6 +68,8 @@ The table shows why the two columns cannot be ranked. Holding is better by $22 i
 
 What the table can do is size the bet. Holding for the last $22 means accepting a result $78 worse than closing if the stock settles at 49 (a $30 loss instead of a $48 gain), and $178 worse if it settles at 47. That comparison is available on any spread: the debit to close is what holding can still add, and the max loss plus the result you would lock in by closing is the most holding can cost by comparison.
 
+Related: [pin risk at options expiration](/blog/pin-risk-options-expiration) follows a put spread that closes exactly on its short strike, where whether the short put is assigned is decided after the close, contract by contract.
+
 ## What does each exit cost besides the price?
 
 Both choices carry costs that never appear in the spread's quoted price.
