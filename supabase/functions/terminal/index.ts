@@ -3211,6 +3211,53 @@ async function futuresFlow(admin: any, symbolIn: string, dayIn: string) {
   }
 }
 
+// ---------- futures order book (the replay's heatmap) ----------
+//
+// 2 Dec, the owner: "Go ahead, build it with MBO and $5 cap". A day of the
+// front contract's CME book (Databento "mbo", every order) is priced here; at
+// $5 or less it is ordered (futures_depth "wanted"), over that refused with its
+// price and nothing bought. The owner's PythonAnywhere process
+// (scripts/depth/depthjob.py) reads ordered days, rebuilds the book and keeps
+// a snapshot a second, an hour per file (format: src/lib/depthFile.js), in
+// the private "futures-depth" bucket. A ready day's hours come back here as
+// links good for an hour. Today's book is not offered until the day is over.
+const DEPTH_MAX_USD = 5;
+
+async function futuresDepth(admin: any, symbolIn: string, dayIn: string, hoursIn: unknown, order: boolean) {
+  const spec: any = futuresSpec(symbolIn);
+  if (!spec) return { error: "That is not a futures contract the practice account trades." };
+  const day = String(dayIn || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "Choose a day." };
+  const root = dataRootOf(spec);
+  try {
+    const { data: row } = await admin.from("futures_depth").select("status, usd, hours, note, requested_at").eq("root", root).eq("day", day).maybeSingle();
+    if (row?.status === "ready") {
+      const want = (Array.isArray(hoursIn) ? hoursIn : []).map((h) => String(h).padStart(2, "0")).filter((h) => (row.hours || []).includes(h)).slice(0, 4);
+      const urls: Record<string, string> = {};
+      for (const h of want) {
+        const { data } = await admin.storage.from("futures-depth").createSignedUrl(`${root}/${day}/${h}.bin.gz`, 3600);
+        if (data?.signedUrl) urls[h] = data.signedUrl;
+      }
+      return { root, day, status: "ready", hours: row.hours || [], urls };
+    }
+    if (row) return { root, day, status: row.status, usd: row.usd, note: row.note, requestedAt: row.requested_at };
+    const start = Date.parse(`${day}T00:00:00Z`);
+    if (start + 86400000 > await futuresEnd()) return { root, day, status: "later", note: "A day's book is read once the day is over." };
+    const q = { dataset: "GLBX.MDP3", symbols: continuousOf(spec), stype_in: "continuous", schema: "mbo", start: new Date(start).toISOString(), end: new Date(start + 86400000).toISOString() };
+    const usd = Math.round(Number(await databento("metadata.get_cost", q)) * 100) / 100;
+    const over = !(usd <= DEPTH_MAX_USD);
+    const note = over ? `${root}'s book for ${day} costs $${usd.toFixed(2)} at Databento, over the $${DEPTH_MAX_USD} a day agreed. Nothing was bought.` : null;
+    // Priced only, until the trader presses to order it (a day costs money).
+    if (!over && !order) return { root, day, status: "priced", usd };
+    // The first to ask orders it; a second at the same moment finds it ordered.
+    const { error } = await admin.from("futures_depth").insert({ root, day, status: over ? "refused" : "wanted", usd, note });
+    if (error && !/duplicate|unique/i.test(error.message)) return { error: error.message };
+    return { root, day, status: over ? "refused" : "wanted", usd, note };
+  } catch (e) {
+    return { error: String((e as Error)?.message || e) };
+  }
+}
+
 // ---------- news ----------
 //
 // "I want to add news tab per stock I am on or seeing whether Demo or Replay
@@ -3706,6 +3753,10 @@ Deno.serve(async (req) => {
     }
     if (action === "futuresPreload") {
       const r = await futuresPreload(admin, String(body.root || ""), Number(body.years), Number(body.maxUsd), body.first === true);
+      return jsonResponse(r, (r as any).error ? 400 : 200);
+    }
+    if (action === "futuresDepth") {
+      const r = await futuresDepth(admin, String(body.symbol || ""), String(body.day || ""), body.hours, body.order === true);
       return jsonResponse(r, (r as any).error ? 400 : 200);
     }
     if (action === "futuresFlow") {
