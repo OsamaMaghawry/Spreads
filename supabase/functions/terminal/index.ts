@@ -3602,6 +3602,26 @@ Deno.serve(async (req) => {
     const admin = adminClient();
     const [on, body] = await Promise.all([labOn(admin), req.json().catch(() => ({}))]);
     if (!on) return jsonResponse({ error: "The trading terminal is not available here." }, 404);
+    // What depth data would cost, read only (2 Dec, the owner: "price ES" for a
+    // heatmap): Databento's price, rows and size for each schema and day asked,
+    // nothing bought. Asked from the database with a one-time ticket.
+    if (body?.action === "depthPrice") {
+      if (!(await redeemCronTicket(admin, body.ticket, "depth_price"))) return jsonResponse({ error: "not authorised" }, 401);
+      const roots = (Array.isArray(body.roots) ? body.roots : ["ES"]).map(String).slice(0, 4);
+      const schemas = (Array.isArray(body.schemas) ? body.schemas : ["mbp-10"]).map(String).slice(0, 6);
+      const days = (Array.isArray(body.days) ? body.days : []).map(String).filter((d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 5);
+      const out: any[] = [];
+      for (const root of roots) for (const schema of schemas) for (const day of days) {
+        const q = { dataset: "GLBX.MDP3", symbols: `${root}.v.0`, stype_in: "continuous", schema, start: `${day}T00:00:00Z`, end: new Date(Date.parse(`${day}T00:00:00Z`) + 86400000).toISOString() };
+        const row: any = { root, schema, day };
+        try {
+          const [usd, rows, bytes] = await Promise.all([databento("metadata.get_cost", q), databento("metadata.get_record_count", q), databento("metadata.get_billable_size", q)]);
+          Object.assign(row, { usd: Math.round(Number(usd) * 100) / 100, rows: Number(rows), mb: Math.round(Number(bytes) / 1e6) });
+        } catch (e) { row.error = String((e as Error)?.message || e).slice(0, 200); }
+        out.push(row);
+      }
+      return jsonResponse({ prices: out });
+    }
     if (body?.action === "guardStops") {
       if (!(await redeemCronTicket(admin, body.ticket, "terminal_stop_guard"))) return jsonResponse({ error: "not authorised" }, 401);
       return jsonResponse(await guardStops(admin));
