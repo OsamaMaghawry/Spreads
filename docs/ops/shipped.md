@@ -610,3 +610,6 @@ English. Newest first.
 - 2026-10-09 · (staging) Analysis page: "How your trades ended" lists every closed trade in one of five rows (expired worthless, assigned, bought back on expiry day, bought back earlier, options bought), each opening to its trades worst first, so the rows add up to the booked total; a buyback on expiry day now counts as held to expiry, not an early exit (`d877d7a`, `7d237b7`) — awaiting owner review.
 - 2026-10-09 · (staging) Close ticket: closing a position that pays you now reads as money received, not a minus, and a resumed single-leg sell no longer opens at the furthest price it may concede (`458abbf`) — awaiting owner review.
 - 2026-10-09 · (staging) Trade history re-syncs right after you close a trade instead of waiting up to 15 minutes, so the closed-trades total no longer dips in between (`e7d29bd`).
+- 2026-12-02 · (main) New blog post: the long call butterfly, with a diagram of the account after expiry, linked from the bull call spread and iron butterfly posts (`651e4865`).
+- 2026-12-02 · (main) Blog: "Key takeaways" and "Frequently asked questions" are H2 headings in every post, not bold labels in seven of them (`62d0ba27`).
+- 2026-12-02 · (main) Blog: two new internal links, from the calendar spread and the close-early-or-hold posts (`218efe72`).
