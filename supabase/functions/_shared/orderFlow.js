@@ -35,7 +35,7 @@ const isOdd = (t) => Number(t.s) < 100 || (Array.isArray(t.c) && t.c.includes("I
  *         futures day is too many trades to keep each),
  *         top: how many of the biggest trades to return }.
  * Returns { bars: [{ time, buy, sell, delta, hi, lo }] (hi, lo: the delta's
- *   highest and lowest within the candle, from 0 at its start), big: [{ time, at, price, size, side }],
+ *   highest and lowest within the candle, from 0 at its start), big: [{ time, at, price, size, side, n: the prints joined into it }],
  *   levels: [[candle time, price, buy, sell]], stats: { count, avg, p95, p99 } }.
  * Levels are kept per candle, so a later read from the last candle on
  * replaces that candle's rows rather than adding to them.
@@ -100,9 +100,10 @@ export function flowAccumulator(step, opts = {}) {
     if (near && prev.side === side && prev.time === time && (!o.aggSamePrice || prev.price === p)) {
       prev.price = (prev.price * prev.size + p * s) / (prev.size + s);
       prev.size += s;
+      prev.n += 1;
     } else {
       close();
-      open = { time, at: t, price: p, size: s, side };
+      open = { time, at: t, price: p, size: s, side, n: 1 };
     }
   };
   const result = () => {
@@ -119,7 +120,7 @@ export function flowAccumulator(step, opts = {}) {
     const floor = Number(o.floor) || 0;
     const big = prints.filter((x) => x.size >= floor).sort((a, b) => b.size - a.size).slice(0, top)
       .sort((a, b) => a.at - b.at)
-      .map((x) => ({ time: x.time, at: x.at, price: Math.round(x.price * 10000) / 10000, size: x.size, side: x.side > 0 ? "buy" : "sell" }));
+      .map((x) => ({ time: x.time, at: x.at, price: Math.round(x.price * 10000) / 10000, size: x.size, side: x.side > 0 ? "buy" : "sell", n: x.n }));
     return { bars, big, levels: [...levels.values()], stats };
   };
   return { add, result };

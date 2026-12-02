@@ -448,7 +448,8 @@ export const INDICATORS = {
     { key: "macolor", label: "Colour", type: "color", value: "#d97706", tab: "Moving average" },
     ...lineStyle()] },
   bubbles: { label: "Big trades (bubbles)", group: "Volume & order flow", pane: "price", flow: true, params: [
-    { key: "measure", label: "Size in", type: "seg", options: [["shares", "Shares"], ["dollars", "Dollars"], ["pctbar", "% of candle volume"]], value: "shares", tab: "Filters" },
+    { key: "measure", label: "Size in", type: "seg", options: [["shares", "Shares"], ["dollars", "Dollars"], ["pctbar", "% of candle volume"], ["count", "Number of trades"]], value: "shares", tab: "Filters",
+      hint: "Number of trades: how many prints made the order, joined as one under Aggregation (a sweep across exchanges, or one futures order filling many). With Each print, every bubble is one trade." },
     { key: "min", label: "From", value: 5000, min: 0, max: 1000000000, tab: "Filters", unit: "measure", hint: "Trades at or above this show." },
     { key: "max", label: "Up to", value: "", blank: true, min: 0, max: 1000000000, tab: "Filters", unit: "measure", hint: "Blank: no upper limit. Set one to see a band, e.g. 5,000–20,000." },
     { key: "auto", label: "Or the biggest", type: "seg", options: [["off", "Off"], ["top1", "Top 1%"], ["top5", "Top 5%"], ["x5", "5× average trade"]], value: "off", tab: "Filters",
@@ -465,6 +466,12 @@ export const INDICATORS = {
     { key: "scale", label: "Bubble size grows with", type: "seg", options: [["sqrt", "Square root"], ["linear", "Size"], ["log", "Log"]], value: "sqrt", tab: "Style", hint: "Square root: the area matches the size." },
     { key: "maxd", label: "Largest bubble", type: "range", value: 36, min: 12, max: 80, unit: "px", tab: "Style" },
     { key: "mind", label: "Smallest bubble", type: "range", value: 6, min: 2, max: 20, unit: "px", tab: "Style" },
+    // 2 Dec, the owner: "The big bubble need to be adaptive with sizes and colors".
+    { key: "fit", label: "Sizes measured against", type: "seg", options: [["screen", "What's on screen"], ["all", "Everything loaded"]], value: "screen", tab: "Style",
+      hint: "What's on screen: the biggest trade in view gets the largest bubble, so the sizes re-scale as you scroll and zoom." },
+    { key: "zoom", label: "Smaller when zoomed out", type: "tog", value: true, tab: "Style", hint: "The largest bubble kept to a few candles wide." },
+    { key: "shade", label: "Colour", type: "seg", options: [["size", "Deeper for bigger"], ["flat", "One shade"]], value: "size", tab: "Style",
+      hint: "Deeper for bigger: small trades pale and see-through, the biggest deep and solid." },
     { key: "op", label: "Fill", type: "range", value: 30, min: 5, max: 90, unit: "%", tab: "Style" },
     { key: "cbuy", label: "Buys", type: "color", value: "#059669", tab: "Style" },
     { key: "csell", label: "Sells", type: "color", value: "#e11d48", tab: "Style" },
@@ -650,7 +657,7 @@ export function bubblesFor(p, bars, extra = {}) {
   const vol = new Map(bars.map((b) => [b.time, Number(b.volume) || 0]));
   const stats = flow.stats || {};
   const cut = p.auto === "top1" ? stats.p99 : p.auto === "top5" ? stats.p95 : p.auto === "x5" && stats.avg ? stats.avg * 5 : null;
-  const measure = (t) => (p.measure === "dollars" ? t.size * t.price : p.measure === "pctbar" ? (vol.get(t.time) ? (t.size / vol.get(t.time)) * 100 : 0) : t.size);
+  const measure = (t) => (p.measure === "dollars" ? t.size * t.price : p.measure === "pctbar" ? (vol.get(t.time) ? (t.size / vol.get(t.time)) * 100 : 0) : p.measure === "count" ? (t.n || 1) : t.size);
   const min = Number(p.min) || 0;
   const max = p.max === "" || p.max === null || p.max === undefined ? Infinity : Number(p.max);
   let list = flow.big.filter((t) => {
@@ -666,8 +673,12 @@ export function bubblesFor(p, bars, extra = {}) {
     for (const t of list) byBar.set(t.time, [...(byBar.get(t.time) || []), t]);
     list = [...byBar.values()].flatMap((a) => a.sort((u, v) => v.size - u.size).slice(0, per));
   }
-  const style = { cbuy: p.cbuy || "#059669", csell: p.csell || "#e11d48", op: (Number(p.op) || 30) / 100, mind: Number(p.mind) || 6, maxd: Number(p.maxd) || 36, scale: p.scale || "sqrt", label: p.label || "big", place: p.place || "time", step: extra.step || 60 };
-  return list.map((t) => ({ ...t, style }));
+  const style = {
+    cbuy: p.cbuy || "#059669", csell: p.csell || "#e11d48", op: (Number(p.op) || 30) / 100, mind: Number(p.mind) || 6, maxd: Number(p.maxd) || 36, scale: p.scale || "sqrt", label: p.label || "big", place: p.place || "time", step: extra.step || 60,
+    fit: p.fit || "screen", zoom: p.zoom !== false, shade: p.shade || "size"
+  };
+  // `w`: what the bubble is sized by, the measure chosen (2 Dec: "and add by number of trades too").
+  return list.map((t) => ({ ...t, w: measure(t), style: { ...style, count: p.measure === "count" } }));
 }
 
 /**

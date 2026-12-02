@@ -186,3 +186,12 @@ test("cumulative delta as candles, wicks from inside each candle, with its movin
   assert.deepEqual(r.lines[1].data.map((d) => d.value), [-5, -18, -13]);
   assert.deepEqual(indicatorSeries(def({ style: "candles", ma: 3 }), [], () => 0).lines.map((l) => l.kind), ["candles", "line"]);
 });
+
+test("bubbles by number of trades: filtered and sized by the prints joined into each", () => {
+  const def = { id: "b", type: "bubbles", params: { ...Object.fromEntries(INDICATORS.bubbles.params.map((p) => [p.key, p.value])), measure: "count", min: 3, tf: null } };
+  const bars = [{ time: 0, open: 1, high: 1, low: 1, close: 1, volume: 10000 }];
+  const flow = { big: [{ time: 0, at: 1, price: 1, size: 9000, side: "buy", n: 1 }, { time: 0, at: 2, price: 1, size: 800, side: "sell", n: 12 }, { time: 0, at: 3, price: 1, size: 600, side: "buy", n: 4 }], stats: {} };
+  const out = indicatorSeries(def, bars, () => 0, { flow, interval: "1Min" }).bubbles;
+  assert.deepEqual(out.map((t) => [t.n, t.w]), [[12, 12], [4, 4]]);
+  assert.equal(out[0].style.count, true);
+});
