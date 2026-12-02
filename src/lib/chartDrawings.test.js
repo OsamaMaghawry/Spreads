@@ -103,3 +103,11 @@ test("text notes: hit anywhere on the words, moved as a whole, kept trimmed, dro
   assert.deepEqual(cleanDrawings([{ ...note, text: "  hi  " }, { ...note, id: "e", text: "   " }]).map((d) => d.text), ["hi"]);
   assert.equal(pointsFor("text"), 1);
 });
+
+test("a measured move in dollars: on the contract in play and its mini or micro, in whole ticks", async () => {
+  const { moveDollars } = await import("./chartDrawings.js");
+  assert.deepEqual(moveDollars(6000, 5990, "/MES"), [{ root: "MES", usd: 50 }, { root: "ES", usd: 500 }]);
+  assert.deepEqual(moveDollars(21000, 21012.5, "/NQ"), [{ root: "NQ", usd: 250 }, { root: "MNQ", usd: 25 }]);
+  assert.deepEqual(moveDollars(70, 71, "/CL"), [{ root: "CL", usd: 1000 }, { root: "MCL", usd: 100 }]);
+  assert.deepEqual(moveDollars(100, 101, "AAPL"), []);
+});

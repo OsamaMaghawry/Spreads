@@ -411,6 +411,8 @@ function PriceChart({
     const layer = new DrawingLayer(() => ({
       drawings: drawingsRef.current, draft: draftRef.current, selected: selectedRef.current, times: timesRef.current, step: stepRef.current,
       events: placedRef.current, hover: hoverIdRef.current,
+      // A futures chart's contract, for what a measured move is worth per contract.
+      contract: cryptoRef.current === "cme" ? symbolRef.current : null,
       // Pre-market and after hours shaded on an all-hours share chart.
       extended: !cryptoRef.current && sessionRef.current === "all" && !["1Day", "1Week", "1Month"].includes(intervalRef.current) ? extRef.current : null
     }));
@@ -1105,6 +1107,24 @@ function PriceChart({
       ...(acct.orders || []).map((o) => line(o.price, o.side === "buy" ? "#0d9488" : "#c026d3", `${o.side === "buy" ? "Buy" : "Sell"} ${o.kind === "limit" ? "limit" : "stop"} ${sizeText(o.qty)}`, LineStyle.SparseDotted))
     ].filter(Boolean);
   }, [acct, marks.lines]);
+  // Handles to drag the practice stop and take-profits (2 Dec, the owner, on
+  // the replay: "Adding the TP & SL dragging on the chart"), as on a live
+  // position. The lines are the ones above; these are handles only. A stop or
+  // take-profit not set yet has its handle on the average, to drag out. A
+  // drag sets it at once: practice, nothing is sent.
+  const replayHandles = acct?.qty && marks.lines ? [
+    { id: "stop", price: acct.stop || acct.avg, color: DOWN, draggable: true, handleOnly: true, label: "SL", slot: 0, title: "stop" },
+    ...(acct.targets.length
+      ? [...acct.targets].sort((a, b) => (acct.qty > 0 ? a.price - b.price : b.price - a.price))
+        .map((t, i) => ({ id: `tp:${t.id}`, price: t.price, color: UP, draggable: true, handleOnly: true, label: acct.targets.length > 1 ? `TP${i + 1}` : "TP", slot: 1, title: "take-profit" }))
+      : [{ id: "tp:new", price: acct.avg, color: UP, draggable: true, handleOnly: true, label: "TP", slot: 1, title: "take-profit" }])
+  ] : null;
+  const moveReplayLine = useCallback((l, price) => {
+    if (!replay) return;
+    if (l.id === "stop") replay.setExit(symbol, "stop", price);
+    else if (l.id === "tp:new") replay.addTarget(symbol, price, "");
+    else replay.moveTarget(symbol, Number(l.id.slice(3)), price);
+  }, [replay, symbol]);
   // Order flow from the share's trades, while Delta, Cumulative delta or the
   // bubbles are on: the chart's latest session at first, then every minute
   // from the last candle read (the trades are every exchange's, 15 minutes
@@ -1648,6 +1668,7 @@ function PriceChart({
         <div ref={boxRef} className={`absolute inset-0 ${tool !== "cursor" ? "cursor-crosshair" : ""}`} />
         {/* The phone's position, exits and orders, with handles to drag them (TradeLines.jsx). */}
         {tradeLines && !replayOn && onLineMove && <TradeLines series={candlesRef} box={boxRef} lines={tradeLines} onMove={onLineMove} />}
+        {replayOn && replayHandles && <TradeLines series={candlesRef} box={boxRef} lines={replayHandles} onMove={moveReplayLine} />}
         {!fitted && (
           <button type="button" onClick={() => { chartRef.current?.priceScale("right").applyOptions({ autoScale: true }); setFitted(true); }}
             title="Fit the price scale to the candles again" className="absolute bottom-8 right-1 z-10 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Auto</button>

@@ -388,3 +388,12 @@ test("a trip carries its opening order: id, size and price, across its partial f
   assert.equal(t.carried, false);
   assert.equal(t.size, 150);
 });
+
+test("a take-profit dragged: moved to the tick, its size kept; not to the wrong side", async () => {
+  const { moveTarget } = await import("./replay.js");
+  const acct = { qty: 2, avg: 6000, tick: 0.25, decimals: 2, root: "ES", seq: 1, stop: null, targets: [{ id: 1, price: 6010, qty: 1 }] };
+  const out = moveTarget(acct, 1, 6020.1, 6001);
+  assert.deepEqual(out.acct.targets, [{ id: 1, price: 6020.25, qty: 1 }]);
+  assert.ok(moveTarget(acct, 1, 5990, 6001).reason);
+  assert.ok(moveTarget(acct, 9, 6020, 6001).reason);
+});

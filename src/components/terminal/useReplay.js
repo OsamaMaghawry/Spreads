@@ -6,7 +6,7 @@ import { playFutures, futuresFigures, noteFill, rebuildChallenge } from "@/lib/f
 import { canOrder, heldContracts, newChallenge } from "@/lib/propRules";
 import { hotkeyOrder } from "@/lib/hotkeys";
 import {
-  nextCursor, prevCursor, stepSeconds, replayMoment, replayDate, countBefore, practiceFill, cancelFill, triggerExits, practiceExit, addTarget, removeTarget, targetSize,
+  nextCursor, prevCursor, stepSeconds, replayMoment, replayDate, countBefore, practiceFill, cancelFill, triggerExits, practiceExit, addTarget, removeTarget, moveTarget, targetSize,
   repriceFill, addOrder, cancelOrder, triggerOrders, inSession, replayCandles, REPLAY_INTERVALS,
   rollMinutes, replayClock, acctIn, bookValue, contractOf, PRACTICE_CASH
 } from "@/lib/replay";
@@ -751,6 +751,16 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
         return true;
       },
       removeTarget(symbol, id) { if (ref.current) setAcct(symbol, removeTarget(acctIn(ref.current.book, symbol), id)); },
+      // A take-profit dragged on the chart to another price, its size kept.
+      moveTarget(symbol, id, price) {
+        const r = ref.current;
+        if (!r) return;
+        const out = moveTarget(acctFor(r.book, symbol), id, price, lastPrice(symbol));
+        if (out.reason) { say({ key: "rptarget", tone: "bad", title: "Practice take-profit not moved", detail: out.reason }); return; }
+        setAcct(symbol, out.acct);
+        const t = out.acct.targets.find((x) => x.id === id);
+        say({ key: "rptarget", tone: "ok", title: `${symbol}: practice take-profit moved to ${pxFor(symbol, t.price)}`, detail: "Replay only." });
+      },
       // A practice fill taken back (lib/replay cancelFill): from the replay
       // running, or from the last one left, and from the replay as saved.
       cancelFill(symbol, index) {
