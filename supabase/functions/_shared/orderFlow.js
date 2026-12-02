@@ -34,7 +34,8 @@ const isOdd = (t) => Number(t.s) < 100 || (Array.isArray(t.c) && t.c.includes("I
  *         keepFrom: big trades below this size are counted, not kept (a
  *         futures day is too many trades to keep each),
  *         top: how many of the biggest trades to return }.
- * Returns { bars: [{ time, buy, sell, delta }], big: [{ time, at, price, size, side }],
+ * Returns { bars: [{ time, buy, sell, delta, hi, lo }] (hi, lo: the delta's
+ *   highest and lowest within the candle, from 0 at its start), big: [{ time, at, price, size, side }],
  *   levels: [[candle time, price, buy, sell]], stats: { count, avg, p95, p99 } }.
  * Levels are kept per candle, so a later read from the last candle on
  * replaces that candle's rows rather than adding to them.
@@ -78,11 +79,14 @@ export function flowAccumulator(step, opts = {}) {
     if (tick) lastSide = tick;
     const time = Math.floor(t / step) * step;
     let bar = bars.at(-1);
-    if (!bar || bar.time !== time) { bar = { time, buy: 0, sell: 0, delta: 0 }; bars.push(bar); }
+    if (!bar || bar.time !== time) { bar = { time, buy: 0, sell: 0, delta: 0, hi: 0, lo: 0 }; bars.push(bar); }
     if (s >= minTrade) {
       if (side > 0) bar.buy += s;
       else if (side < 0) bar.sell += s;
       bar.delta = bar.buy - bar.sell;
+      // The delta's highest and lowest inside the candle, for cumulative delta as candles.
+      if (bar.delta > bar.hi) bar.hi = bar.delta;
+      if (bar.delta < bar.lo) bar.lo = bar.delta;
     }
     const cents = Math.round(p * 100) / 100;
     const lk = `${time}|${cents}`;
