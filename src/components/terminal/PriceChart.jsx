@@ -66,6 +66,8 @@ import { CALL, PUT, FLIP, INK, at as gexAt, dist as gexDist } from "@/components
 // know where year i am").
 
 const UP = "#059669";
+// How many earlier sessions a share's order flow reads (functions/terminal "flowDay").
+const FLOW_HISTORY_DAYS = 3;
 const DOWN = "#e11d48";
 const DRAW_KEY = "dm.terminal.drawings";
 const SESSION_KEY = "dm.terminal.session";
@@ -1232,6 +1234,10 @@ function PriceChart({
   });
   const flowStep = { "1Min": 60, "2Min": 120, "3Min": 180, "5Min": 300, "10Min": 600, "15Min": 900, "30Min": 1800, "1Hour": 3600 }[interval] || null;
   const [flowNote, setFlowNote] = useState("");
+  // Earlier sessions' flow, kept server side (functions/terminal "flowDay"),
+  // by "symbol|day|filters" (3 Dec, the owner: "The delta cumulative with the
+  // stocks has no history ... it just gives me few bars").
+  const flowHistRef = useRef(new Map());
   useEffect(() => {
     flowRef.current = null;
     setFlowNote("");
@@ -1239,8 +1245,53 @@ function PriceChart({
     if (!flowStep) { setFlowNote("Order flow reads minute to hourly charts."); paintIndicators(); return undefined; }
     let alive = true;
     let timer = null;
+    let today = null;
+    let todayNote = "";
+    let histNote = "";
+    const histKey = (day) => `${symbol}|${day}|${stockFeed}|${flowAsk}`;
+    const histDays = () => {
+      const days = [...new Set(barsRef.current.map((b) => sessionDay(b.time, false)))];
+      return days.slice(0, -1).slice(-FLOW_HISTORY_DAYS);
+    };
+    // The earlier sessions read so far, then today's, as the indicators read them.
+    const compose = () => {
+      const past = histDays().map((day) => flowHistRef.current.get(histKey(day))).filter((d) => d && !d.error);
+      const hist = past.length ? flowAt(past, Infinity, flowStep) : { bars: [], big: [], levels: [] };
+      const from = today?.bars?.[0]?.time ?? Infinity;
+      flowRef.current = today || past.length ? {
+        bars: [...hist.bars.filter((b) => b.time < from), ...(today?.bars || [])],
+        big: [...hist.big.filter((t) => t.time < from), ...(today?.big || [])],
+        levels: [...hist.levels.filter((l) => l[0] < from), ...(today?.levels || [])],
+        stats: today?.stats || past.at(-1)?.stats || {}, until: today?.until ?? null
+      } : null;
+      setFlowNote([todayNote, histNote].filter(Boolean).join(" · "));
+      paintIndicators();
+    };
+    // Newest first, one at a time; each day is read once for everyone and kept.
+    const readHistory = async () => {
+      const days = histDays().reverse();
+      let done = 0;
+      for (const day of days) {
+        const k = histKey(day);
+        if (!flowHistRef.current.has(k)) {
+          histNote = `reading earlier sessions: ${done} of ${days.length}…`;
+          compose();
+          const r = await invokeFunction("terminal", { action: "flowDay", accountId, symbol, day, stockFeed, ...JSON.parse(flowAsk) })
+            .catch((e) => ({ data: { error: String(e?.message || e) } }));
+          if (!alive) return;
+          const d = r?.data || { error: "The session could not be read." };
+          if (d.error) { histNote = `${day}: ${d.error}`; compose(); return; }
+          flowHistRef.current.set(k, { ...d, day });
+        }
+        done += 1;
+      }
+      const thin = days.filter((day) => flowHistRef.current.get(histKey(day))?.complete === false);
+      histNote = days.length ? `${days.length} earlier session${days.length === 1 ? "" : "s"}${thin.length ? ` (${thin.join(", ")}: the busiest part only)` : ""}` : "";
+      compose();
+    };
+    let historyStarted = false;
     const read = async () => {
-      const have = flowRef.current;
+      const have = today;
       const bars = barsRef.current;
       const day = bars.length ? sessionDay(bars.at(-1).time, false) : null;
       const first = bars.find((b) => sessionDay(b.time, false) === day);
@@ -1254,9 +1305,13 @@ function PriceChart({
         const keepBig = (have?.big || []).filter((t) => t.time < from);
         const keepLevels = (have?.levels || []).filter((l) => l[0] < from);
         // The trade-size figures from the first read of the day (a later read sees only its own minutes).
-        flowRef.current = { bars: [...keep, ...(d.bars || [])], big: [...keepBig, ...(d.big || [])], levels: [...keepLevels, ...(d.levels || [])], stats: have?.stats || d.stats, until: d.until ?? have?.until ?? null };
-        setFlowNote(`${d.feed === "sip-delayed" ? "Every exchange, 15 min late" : "IEX trades only"} · buy or sell from each trade's tick${d.complete ? "" : " · a busy day: the first 300,000 trades so far"}`);
-        paintIndicators();
+        today = { bars: [...keep, ...(d.bars || [])], big: [...keepBig, ...(d.big || [])], levels: [...keepLevels, ...(d.levels || [])], stats: have?.stats || d.stats, until: d.until ?? have?.until ?? null };
+        todayNote = `${d.feed === "sip-delayed" ? "Every exchange, 15 min late" : "IEX trades only"} · buy or sell from each trade's tick${d.complete ? "" : " · a busy day: still reading today's trades"}`;
+        compose();
+        if (!historyStarted) { historyStarted = true; readHistory(); }
+        // A busy day read in parts: the next part straight away.
+        timer = setTimeout(read, d.complete ? 60000 : 1500);
+        return;
       } else if (d?.error) setFlowNote(d.error);
       timer = setTimeout(read, 60000);
     };
