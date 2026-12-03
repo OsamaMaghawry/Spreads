@@ -60,6 +60,8 @@ cross four bid-ask spreads, so on a small debit the quote's width is a large
 share of the price, a cost the [bid-ask spread post](/blog/options-bid-ask-spread)
 breaks down leg by leg.
 
+Related: the [broken wing butterfly](/blog/broken-wing-butterfly) post keeps the 48/50 lower wing and body from this table and moves the upper wing from 52 to 58, turning the 0.47 debit into a credit with a larger loss above the upper wing.
+
 ## Long call butterfly example: a 1.30 debit for a $4.00-wide peak
 
 Take the 30-day expiration on the hypothetical chain from the

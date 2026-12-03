@@ -1,0 +1,28 @@
+<svg viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Bars for four hypothetical XYZ call butterflies with the long 48 call and two short 50 calls fixed and the upper long call moved from 52 to 54, 56 and 58, priced at the natural. For each, one bar shows the result at expiration below 48 and one the result above the upper wing. Below 48: a 47 dollar loss, then gains of 12, 51 and 74 dollars. Above the upper wing: losses of 47, 188, 349 and 526 dollars. Each strike skipped adds a little credit on one side and two dollars of width on the other.">
+  <rect width="720" height="400" fill="#FFFFFF"/>
+  <!-- legend -->
+  <text x="110" y="35" font-size="15" fill="#14151C">left: close below 48</text>
+  <text x="330" y="35" font-size="15" fill="#14151C">right: close above the upper wing</text>
+  <line x1="80" y1="150" x2="680" y2="150" stroke="#C9CEDC" stroke-width="1.5"/>
+  <text x="72" y="155" font-size="15" text-anchor="end" fill="#767B8E">$0</text>
+  <rect x="126" y="150.0" width="40" height="16.9" fill="#B4485C"/>
+  <text x="146.0" y="184.9" font-size="14" font-weight="600" text-anchor="middle" fill="#B4485C">-$47</text>
+  <rect x="174" y="150.0" width="40" height="16.9" fill="#B4485C"/>
+  <text x="194.0" y="184.9" font-size="14" font-weight="600" text-anchor="middle" fill="#B4485C">-$47</text>
+  <text x="170" y="388" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">48/50/52</text>
+  <rect x="271" y="145.7" width="40" height="4.3" fill="#2E8B5F"/>
+  <text x="291.0" y="137.7" font-size="14" font-weight="600" text-anchor="middle" fill="#2E8B5F">+$12</text>
+  <rect x="319" y="150.0" width="40" height="67.7" fill="#B4485C"/>
+  <text x="339.0" y="235.7" font-size="14" font-weight="600" text-anchor="middle" fill="#B4485C">-$188</text>
+  <text x="315" y="388" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">48/50/54</text>
+  <rect x="416" y="131.6" width="40" height="18.4" fill="#2E8B5F"/>
+  <text x="436.0" y="123.6" font-size="14" font-weight="600" text-anchor="middle" fill="#2E8B5F">+$51</text>
+  <rect x="464" y="150.0" width="40" height="125.6" fill="#B4485C"/>
+  <text x="484.0" y="293.6" font-size="14" font-weight="600" text-anchor="middle" fill="#B4485C">-$349</text>
+  <text x="460" y="388" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">48/50/56</text>
+  <rect x="561" y="123.4" width="40" height="26.6" fill="#2E8B5F"/>
+  <text x="581.0" y="115.4" font-size="14" font-weight="600" text-anchor="middle" fill="#2E8B5F">+$74</text>
+  <rect x="609" y="150.0" width="40" height="189.4" fill="#B4485C"/>
+  <text x="629.0" y="357.4" font-size="14" font-weight="600" text-anchor="middle" fill="#B4485C">-$526</text>
+  <text x="605" y="388" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">48/50/58</text>
+</svg>

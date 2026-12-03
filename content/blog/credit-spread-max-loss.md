@@ -231,6 +231,8 @@ Related: [iron condor explained](/blog/iron-condor-explained) shows why the max 
 
 Related: [iron butterfly vs iron condor](/blog/iron-butterfly-explained) applies the same width-less-credit formula with both short strikes at one price, priced beside the condor on one chain.
 
+Related: [broken wing butterfly](/blog/broken-wing-butterfly) adds a call credit spread to a butterfly, so its loss on the broken side follows the same width-less-credit arithmetic.
+
 The figure also sits outside fees. Commissions both ways, plus assignment or
 exercise charges, leave the realised number worse than the formula. An assigned
 $10,000 stock position carries margin interest for as long as it is financed,
