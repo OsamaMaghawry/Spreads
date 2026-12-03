@@ -290,6 +290,13 @@ type Side = { bid?: number | null; ask?: number | null };
  * there is. Overnight (20:00 to 4:00) counts as extended hours; at the
  * weekend shares cannot trade at all: refused.
  */
+// Whether Alpaca takes part-share orders on this stock outside regular hours.
+// Alpaca marks it with the value "fractional_eh_enabled" in the asset's
+// `attributes` list; a stock not so marked is whole shares only. Unknown is no.
+export function fractionalEhOf(asset: any): boolean {
+  return !!asset?.fractionable && Array.isArray(asset.attributes) && asset.attributes.includes("fractional_eh_enabled");
+}
+
 export function exitPlan(position: Position, amount: { all: boolean; qty: number }, session: "regular" | "extended" | "closed", quote: Side & { ref?: number | null; live?: Side; overnight?: boolean }, crypto = false, partsOutside = false):
   { ok: true; how: "close"; all: boolean; qty: number } | { ok: true; how: "limit"; side: "buy" | "sell"; qty: number; limitPrice: number; note: string | null } | { ok: false; reason: string } {
   const held = Math.abs(num(position?.qty) || 0);
