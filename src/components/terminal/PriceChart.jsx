@@ -237,6 +237,10 @@ function PriceChart({
   // (functions/terminal "futuresFlow"), by "root|day", cut at the replay's moment when drawn.
   const futFlowRef = useRef(new Map());
   const heatRef = useRef(null);
+  const zoomSeen = useRef(null);
+  const zoomSaveRef = useRef((_w) => {});
+  const userZoomAt = useRef(0);
+  const rawFor = useRef(null);
   const futOnRef = useRef(false);
   const lastRef = useRef(null);
   // The first candle built from live trades since the history was read: what
@@ -487,7 +491,12 @@ function PriceChart({
     };
     chart.subscribeCrosshairMove(onMove);
     // Near the left edge: the stretch before the first candle.
-    const onRange = (r) => { if (r && r.from < 40) loadOlderRef.current(); };
+    const onRange = (r) => {
+      if (r && r.from < 40) loadOlderRef.current();
+      // The candles' width, kept when the trader changed it (below).
+      const w = chart.timeScale().options().barSpacing;
+      if (w !== zoomSeen.current) { zoomSeen.current = w; zoomSaveRef.current(w); }
+    };
     chart.timeScale().subscribeVisibleLogicalRangeChange(onRange);
 
     // Presses are read here rather than through the chart's click event: the
@@ -828,7 +837,11 @@ function PriceChart({
   const regularNow = () => !cryptoRef.current && sessionRef.current === "regular";
   const renderReplay = useCallback((cursor) => {
     const data = replay?.dataFor(symbolRef.current);
-    rawRef.current = data?.ready ? replayCandles(data, intervalRef.current, cursor, { crypto: cryptoRef.current, regular: regularNow() }) : [];
+    // While a step back reads its candles again, the ones already shown stay, up to the new moment.
+    const same = rawFor.current === `${symbolRef.current}|${intervalRef.current}`;
+    rawRef.current = data?.ready ? replayCandles(data, intervalRef.current, cursor, { crypto: cryptoRef.current, regular: regularNow() })
+      : same && !data?.error ? rawRef.current.filter((b) => b.time + (stepRef.current || 60) <= cursor) : [];
+    rawFor.current = data?.ready || (same && !data?.error) ? `${symbolRef.current}|${intervalRef.current}` : null;
     const count = show();
     setState({ loading: !data?.ready && !data?.error, error: data?.error ? `Replay: ${data.error}` : null, count });
     // The first candles of this symbol: the replay's moment at the right edge.
@@ -1090,14 +1103,22 @@ function PriceChart({
   // A jump, a step back, starting over or continuing: the new moment at the
   // right edge once its candles are in, its prices fitted (1 Nov: after a
   // jump the chart kept showing where it had been, as if it had not moved).
+  // A step of a candle or a few (3 Dec, the owner: "any candle rewind with
+  // arrows, restarts the chart and I have to zoom in or out from scratch"):
+  // the zoom and the price scale stay as they were; only a jump of more than
+  // a day fits the prices again.
+  const seenCursor = useRef(null);
   useEffect(() => {
     if (!replayOn) return;
     readyFor.current = null;
-    chartRef.current?.priceScale("right").applyOptions({ autoScale: true });
+    const was = seenCursor.current;
+    if (was === null || replayCursor === null || Math.abs(replayCursor - was) > Math.max(86400, 3 * (stepRef.current || 60))) chartRef.current?.priceScale("right").applyOptions({ autoScale: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replayOn, replayMove]);
   // Each move of the clock, and each arrival of candles: built again.
   useEffect(() => {
     if (replayOn) renderReplay(replayCursor);
+    seenCursor.current = replayOn ? replayCursor : null;
   }, [replayOn, replayCursor, replayVersion, renderReplay]);
   // The replay over: its date goes from behind the candles.
   useEffect(() => {
@@ -1217,6 +1238,52 @@ function PriceChart({
     })();
     return () => { alive = false; };
   }, [futDays, flowKinds.length, symbol, paintIndicators]);
+
+  // The zoom, kept with the account for each interval (3 Dec, the owner: "when
+  // I come back, the zooming in or out that i was on, it's gone"): saved a
+  // second after the trader changes it (the wheel, a pinch, a drag on the time
+  // axis or the +/- buttons), put back when the chart opens or the interval
+  // changes.
+  const [zoom, setZoom] = useAccountSetting("chartzoom", {
+    localKey: "dm.terminal.chartzoom", initial: () => ({}),
+    clean: (v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, w]) => Number(w) > 0 && Number(w) <= 100)) : {})
+  });
+  const zoomTimer = useRef(null);
+  zoomSaveRef.current = (w) => {
+    if (Date.now() - userZoomAt.current > 3000) return;
+    clearTimeout(zoomTimer.current);
+    const at = intervalRef.current;
+    zoomTimer.current = setTimeout(() => setZoom((z) => ({ ...z, [at]: Math.round(w * 100) / 100 })), 1000);
+  };
+  useEffect(() => () => clearTimeout(zoomTimer.current), []);
+  const keptZoom = Number(zoom[interval]) || 0;
+  useEffect(() => {
+    const ts = chartRef.current?.timeScale();
+    if (!ts || !(keptZoom > 0) || Math.abs(ts.options().barSpacing - keptZoom) < 0.01) return;
+    zoomSeen.current = keptZoom;
+    ts.applyOptions({ barSpacing: keptZoom });
+  }, [keptZoom, interval]);
+  // What the trader does to zoom, so only their zoom is kept.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return undefined;
+    const mark = () => { userZoomAt.current = Date.now(); };
+    box.addEventListener("wheel", mark, { passive: true, capture: true });
+    box.addEventListener("pointerdown", mark, { capture: true });
+    box.addEventListener("touchstart", mark, { passive: true, capture: true });
+    return () => {
+      box.removeEventListener("wheel", mark, { capture: true });
+      box.removeEventListener("pointerdown", mark, { capture: true });
+      box.removeEventListener("touchstart", mark, { capture: true });
+    };
+  }, []);
+  // The +/- buttons (3 Dec: "I need a +/- zooming in and out in the chart").
+  const zoomStep = (f) => {
+    const ts = chartRef.current?.timeScale();
+    if (!ts) return;
+    userZoomAt.current = Date.now();
+    ts.applyOptions({ barSpacing: Math.min(60, Math.max(0.5, ts.options().barSpacing * f)) });
+  };
 
   // The futures replay's view (2 Dec, the owner, with a Bookmap picture: "a
   // line chart with liquidity and bubbles"): the candles, the price as a line,
@@ -1806,6 +1873,10 @@ function PriceChart({
         {/* The phone's position, exits and orders, with handles to drag them (TradeLines.jsx). */}
         {tradeLines && !replayOn && onLineMove && <TradeLines series={candlesRef} box={boxRef} lines={tradeLines} onMove={onLineMove} />}
         {replayOn && replayHandles && <TradeLines series={candlesRef} box={boxRef} lines={replayHandles} onMove={moveReplayLine} />}
+        <div className="absolute bottom-8 left-10 z-10 flex overflow-hidden rounded border border-slate-300 bg-white text-slate-700 shadow-sm">
+          <button type="button" onClick={() => zoomStep(1 / 1.25)} title="Zoom out: more candles" aria-label="Zoom out" className="px-2 py-0.5 text-sm font-semibold leading-none hover:bg-slate-100">−</button>
+          <button type="button" onClick={() => zoomStep(1.25)} title="Zoom in: fewer, wider candles" aria-label="Zoom in" className="border-l border-slate-300 px-2 py-0.5 text-sm font-semibold leading-none hover:bg-slate-100">+</button>
+        </div>
         {!fitted && (
           <button type="button" onClick={() => { chartRef.current?.priceScale("right").applyOptions({ autoScale: true }); setFitted(true); }}
             title="Fit the price scale to the candles again" className="absolute bottom-8 right-1 z-10 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Auto</button>
