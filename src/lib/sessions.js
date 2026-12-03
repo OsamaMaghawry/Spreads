@@ -86,3 +86,57 @@ export function tradingDayStarts(bars) {
   }
   return out;
 }
+
+const weekday = (day) => new Date(`${day}T00:00:00Z`).getUTCDay();
+
+/**
+ * From a moment: the sessions open at it (with when each closes) and each
+ * session's next opening (with when it closes), skipping openings that fall
+ * on a Saturday or Sunday in its city. Read from the clock, not from prices.
+ * @returns {{ now: { key: string, label: string, color: string, to: number }[], next: { key: string, label: string, color: string, from: number, to: number }[] }}
+ */
+export function sessionTimes(sessions, from) {
+  const now = [];
+  const next = [];
+  const start0 = Math.floor(from / 60) * 60;
+  for (const s of sessions) {
+    const start = toMinutes(s.start);
+    const end = toMinutes(s.end);
+    if (start === null || end === null || start === end) continue;
+    const minAt = (t) => localParts(t, s.zone).min % 1440;
+    // The next minute the clock there reads `m`, within four days.
+    // An hour at a time: within an hour the clock there only runs on.
+    const nextAt = (m, after) => {
+      for (let h = Math.floor(after / 3600); h < Math.floor(after / 3600) + 96; h++) {
+        const d = m - (localParts(h * 3600, s.zone).min % 1440);
+        if (d >= 0 && d < 60 && h * 3600 + d * 60 >= after) return h * 3600 + d * 60;
+      }
+      return null;
+    };
+    if (within(minAt(start0), start, end)) {
+      const to = nextAt(end, start0 + 60);
+      if (to !== null) now.push({ key: s.key, label: s.label, color: s.color, to });
+    }
+    let t = start0 + 60;
+    for (let k = 0; k < 4; k++) {
+      const open = nextAt(start, t);
+      if (open === null) break;
+      if (![0, 6].includes(weekday(localParts(open, s.zone).day))) {
+        const to = nextAt(end, open + 60);
+        if (to !== null) next.push({ key: s.key, label: s.label, color: s.color, from: open, to });
+        break;
+      }
+      t = open + 60;
+    }
+  }
+  next.sort((a, b) => a.from - b.from);
+  return { now, next };
+}
+
+/** "2h 05m", "45m", "under a minute". */
+export function untilText(seconds) {
+  const m = Math.floor(Math.max(0, seconds) / 60);
+  if (m < 1) return "under a minute";
+  const h = Math.floor(m / 60);
+  return h ? `${h}h ${String(m % 60).padStart(2, "0")}m` : `${m}m`;
+}
