@@ -217,3 +217,13 @@ test("ATR as candles: from the ATR before to its own, the wick to the candle's t
   // Drawn as a line, as before.
   assert.equal(indicatorSeries({ ...x, params: { period: 2 } }, bars, () => 0).lines.length, 1);
 });
+
+test("cumulative delta that never restarts runs on across days; by default each day starts at 0", () => {
+  const def = (extra) => ({ id: "x", type: "cvd", params: { ...Object.fromEntries(INDICATORS.cvd.params.map((p) => [p.key, p.value])), ...extra } });
+  const bars = [0, 60, 120, 180].map((t) => ({ time: t, open: 1, high: 1, low: 1, close: 1, volume: 1 }));
+  const flow = { bars: [{ time: 0, delta: 10 }, { time: 60, delta: 5 }, { time: 120, delta: -3 }, { time: 180, delta: 7 }], until: 240 };
+  const day = (t) => (t < 120 ? "d1" : "d2");
+  const values = (extra) => indicatorSeries(def(extra), bars, day, { flow }).lines[0].data.map((d) => d.value);
+  assert.deepEqual(values({}), [10, 15, -3, 4]);
+  assert.deepEqual(values({ reset: "never" }), [10, 15, 12, 19]);
+});

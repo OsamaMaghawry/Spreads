@@ -455,7 +455,9 @@ export const INDICATORS = {
     { key: "cup", label: "Buyers ahead", type: "color", value: "#059669", tab: "Style" },
     { key: "cdown", label: "Sellers ahead", type: "color", value: "#e11d48", tab: "Style" }] },
   cvd: { label: "Cumulative delta", group: "Volume & order flow", pane: "own", flow: true, params: [
-    { key: "reset", label: "Starts", type: "seg", options: [["day", "Each day"], ["visible", "On screen"]], value: "day" },
+    // 3 Dec, the owner: "make the Cumulative not restart from the next day or new session".
+    { key: "reset", label: "Starts", type: "seg", options: [["day", "Each day"], ["visible", "On screen"], ["never", "Never (runs on)"]], value: "day",
+      hint: "Never: one running total from the first candle with trades, across every day and session." },
     { key: "minf", label: "Count trades from", value: "", blank: true, min: 1, max: 10000000, unit: "shares", hint: "Blank: every trade." },
     // 2 Dec, the owner: "make the cumulative delta candles and ... add Moving Average to it".
     { key: "style", label: "Draw as", type: "seg", options: [["line", "Line"], ["candles", "Candles"]], value: "line", tab: "Style",
@@ -778,7 +780,7 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
         const f = by.get(b.time);
         if (x.type === "delta") return f ? f.delta : null;
         const k = sessionOf(b.time);
-        if (k !== day) { day = k; run = 0; }
+        if (k !== day) { day = k; if (p.reset !== "never") run = 0; }
         if (!f) return by.size && b.time <= (extra.flow?.until ?? 0) ? run : null;
         run += f.delta;
         return run;
