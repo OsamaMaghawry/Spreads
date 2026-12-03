@@ -18,6 +18,7 @@ import { ChannelLayer } from "./channelLayer";
 import { ProfileLayer } from "./profileLayer";
 import { BubbleLayer } from "./bubbleLayer";
 import { HeatmapLayer } from "./heatmapLayer";
+import { SessionLayer } from "./sessionLayer";
 import { readDepthGz, depthHours } from "@/lib/depthFile";
 import { chartGamma, gexLines as gexLineList, GEX_LINE_KINDS, anyGexLine, hedgePct } from "@/lib/gexChart";
 import { money } from "@/lib/gex";
@@ -237,6 +238,7 @@ function PriceChart({
   // (functions/terminal "futuresFlow"), by "root|day", cut at the replay's moment when drawn.
   const futFlowRef = useRef(new Map());
   const heatRef = useRef(null);
+  const sessionLayerRef = useRef(null);
   // The indicator under a point (indicatorAt, below), and the one the pointer is over.
   const indAtRef = useRef((_x, _y) => null);
   const hoverIndRef = useRef(null);
@@ -424,6 +426,10 @@ function PriceChart({
     } });
     candles.attachPrimitive(/** @type {any} */ (heat));
     heatRef.current = heat;
+    // The Sessions indicator's shading and lines (sessionLayer.js).
+    const sessionsLayer = new SessionLayer();
+    candles.attachPrimitive(/** @type {any} */ (sessionsLayer));
+    sessionLayerRef.current = sessionsLayer;
     // Volume: no label on the price axis, where its number would read as a price.
     volumeRef.current = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "volume", lastValueVisible: false, priceLineVisible: false });
     chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
@@ -816,6 +822,7 @@ function PriceChart({
     let naked = [];
     let nakedColor = "#7c3aed";
     let bubbles = [];
+    const sessions = [];
     // What the settings read besides the candles: the trades, the hours, the timeframe, what is on screen.
     const range = chartRef.current?.timeScale().getVisibleRange?.() || null;
     const extra = {
@@ -829,6 +836,7 @@ function PriceChart({
     for (const { ind, series } of indSeriesRef.current) {
       const out = indicatorSeries(ind, bars, day, extra);
       if (out.bubbles) bubbles = bubbles.concat(out.bubbles);
+      if (out.sessions) sessions.push(out.sessions);
       out.lines.forEach((l, i) => series[i]?.setData(l.data));
       // A channel has no lines of its own: the legend reads its centre line.
       data[ind.id] = (out.lines.length ? out.lines : out.legend || []).map((l) => l.data);
@@ -839,6 +847,7 @@ function PriceChart({
     channelRef.current?.set(channels);
     profileRef.current?.set(profiles, naked, nakedColor);
     bubbleRef.current?.set(bubbles);
+    sessionLayerRef.current?.set(sessions);
   }, []);
   const scheduleIndicators = useCallback(() => {
     if (!indTimer.current) indTimer.current = setTimeout(paintIndicators, 500);

@@ -1,3 +1,5 @@
+import { SESSION_LIST, sessionBlocks, tradingDayStarts } from "./sessions.js";
+
 // The terminal chart's indicators: moving averages, VWAP, Bollinger Bands on
 // the price; RSI, MACD, Stochastic and ATR in panes of their own.
 //
@@ -426,6 +428,20 @@ export const INDICATORS = {
     { key: "cout", label: "Outside", type: "color", value: "#94a3b8", tab: "Style" },
     { key: "cpoc", label: "Point of control", type: "color", value: "#7c3aed", tab: "Style" },
     { key: "op", label: "Fill", type: "range", value: 35, min: 10, max: 90, unit: "%", tab: "Style" }] },
+  // 3 Dec, the owner: "separate between sessions in Replay futures, NY, London, etc." (lib/sessions.js).
+  sessions: { label: "Sessions (Tokyo, London, New York)", group: "Time", pane: "price", params: [
+    ...SESSION_LIST.flatMap((x) => [
+      { key: x.key, label: `Show ${x.label}`, type: "tog", value: true, tab: x.label },
+      { key: `${x.key}s`, label: "Opens", type: "time", value: x.start, tab: x.label, hint: `${x.label} time: summer time follows ${x.label}'s.` },
+      { key: `${x.key}e`, label: "Closes", type: "time", value: x.end, tab: x.label },
+      { key: `${x.key}c`, label: "Colour", type: "color", value: x.color, tab: x.label }
+    ]),
+    { key: "fill", label: "Shade each session", type: "tog", value: true, tab: "Show" },
+    { key: "op", label: "Shade", type: "range", value: 8, min: 3, max: 30, unit: "%", tab: "Show" },
+    { key: "names", label: "Name at the top of each session", type: "tog", value: true, tab: "Show" },
+    { key: "hl", label: "Each session's high and low", type: "tog", value: false, tab: "Show" },
+    { key: "opens", label: "A line where each session opens", type: "tog", value: false, tab: "Show" },
+    { key: "days", label: "A line where each futures trading day begins (18:00 New York)", type: "tog", value: true, tab: "Show" }] },
   rvol: { label: "Relative volume", group: "Volume & order flow", pane: "own", params: [
     { key: "days", label: "Compared with", value: 10, min: 1, max: 30, unit: "days" },
     { key: "hi", label: "Highlight from", value: 2, min: 1, max: 20, step: 0.5, unit: "× normal" }] },
@@ -545,6 +561,7 @@ export function cleanParam(p, v) {
   if (t === "color") return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : p.value;
   if (t === "multi") return Array.isArray(v) ? v.filter((o) => paramOptions(p).some(([k]) => k === o)) : p.value;
   if (t === "hidden") return Number.isFinite(Number(v)) ? Number(v) : p.value;
+  if (t === "time") return typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : p.value;
   if (p.blank && (v === "" || v === null || v === undefined)) return "";
   if (p.key === "mult") return Math.min(5, Math.max(0.5, Number(v) || p.value));
   if ((p.step && p.step < 1) || t === "range") return clampNum(v, p.min ?? 0, p.max ?? 10, p.value);
@@ -574,6 +591,7 @@ export function indicatorLabel(x) {
     case "avwap": return `AVWAP ${{ session: "day", week: "week", month: "month", high: "high", low: "low", pick: "picked" }[p.anchor] || p.anchor}`;
     case "vp": return `Vol profile ${{ day: "each day", today: "today", visible: "on screen", days: `${p.ndays} days` }[p.range] || p.range}`;
     case "rvol": return `RVOL ${p.days}`;
+    case "sessions": return "Sessions";
     case "delta": return "Delta";
     case "cvd": return "Cum. delta";
     case "bubbles": return `Big trades ${p.auto && p.auto !== "off" ? { top1: "top 1%", top5: "top 5%", x5: "5× avg" }[p.auto] : `${Number(p.min).toLocaleString("en-US")}${p.max ? `–${Number(p.max).toLocaleString("en-US")}` : "+"}${p.measure === "dollars" ? " $" : p.measure === "pctbar" ? "%" : ""}`}`;
@@ -797,6 +815,19 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
       return { lines: [{ ...line("delta", vals, "#64748b"), kind: "histogram", data: vals.map((value, i) => (value === null ? null : { time: bars[i].time, value, color: value >= 0 ? up : down })).filter(Boolean) }], levels: [0] };
     }
     case "bubbles": return { lines: [], bubbles: bubblesFor(p, bars, extra) };
+    case "sessions": {
+      // Intraday only: a daily candle holds every session.
+      const step = Number(extra.step) || 60;
+      if (step >= 86400) return { lines: [] };
+      const list = SESSION_LIST.filter((k) => p[k.key] !== false).map((k) => ({ ...k, start: p[`${k.key}s`] || k.start, end: p[`${k.key}e`] || k.end, color: p[`${k.key}c`] || k.color }));
+      return {
+        lines: [],
+        sessions: {
+          blocks: sessionBlocks(bars, list, step), days: p.days ? tradingDayStarts(bars) : [],
+          fill: p.fill !== false, op: (Number(p.op) || 8) / 100, names: p.names !== false, hl: !!p.hl, opens: !!p.opens
+        }
+      };
+    }
     case "rvol": {
       const r = relativeVolume(bars, p.days, sessionOf);
       return {
