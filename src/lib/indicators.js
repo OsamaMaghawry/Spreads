@@ -486,7 +486,17 @@ export const INDICATORS = {
     { key: "color", label: "Line", type: "color", value: "#7c3aed", tab: "Style" }] },
   macd: { label: "MACD", group: "Oscillators", pane: "own", params: [{ key: "fast", label: "Fast", value: 12, min: 1, max: 200 }, { key: "slow", label: "Slow", value: 26, min: 2, max: 400 }, { key: "signal", label: "Signal", value: 9, min: 1, max: 200 }] },
   stoch: { label: "Stochastic", group: "Oscillators", pane: "own", params: [{ key: "period", label: "%K", value: 14, min: 1, max: 200 }, { key: "smooth", label: "Smooth", value: 3, min: 1, max: 50 }, { key: "d", label: "%D", value: 3, min: 1, max: 50 }] },
-  atr: { label: "ATR", group: "Oscillators", pane: "own", params: [{ key: "period", label: "Length", value: 14, min: 1, max: 200 }] },
+  atr: { label: "ATR", group: "Oscillators", pane: "own", params: [
+    { key: "period", label: "Length", value: 14, min: 1, max: 200 },
+    // 3 Dec, the owner: "I need the ATR to be candles and to add MA same as the Cumulative Delta".
+    { key: "style", label: "Draw as", type: "seg", options: [["line", "Line"], ["candles", "Candles"]], value: "line", tab: "Style",
+      hint: "Candles: each opens at the ATR before it and closes at its own (up: the range widening, down: narrowing); its wick reaches the candle's own true range." },
+    { key: "cup", label: "Candle up", type: "color", value: "#059669", tab: "Style" },
+    { key: "cdown", label: "Candle down", type: "color", value: "#e11d48", tab: "Style" },
+    { key: "color", label: "Line", type: "color", value: "#0891b2", tab: "Style" },
+    { key: "ma", label: "Length", value: "", blank: true, min: 1, max: 500, unit: "candles", tab: "Moving average", hint: "A moving average of the ATR. Blank: off." },
+    { key: "matype", label: "Kind", type: "seg", options: [["ema", "Exponential"], ["sma", "Simple"]], value: "ema", tab: "Moving average" },
+    { key: "macolor", label: "Colour", type: "color", value: "#d97706", tab: "Moving average" }] },
   // Drawn as one layer over the candles (components/terminal/channelLayer.js),
   // not as lines, so it can run past the last candle to the chart's edge.
   // Bands at 1 and 2 standard deviations each side unless set otherwise
@@ -686,6 +696,17 @@ export function bubblesFor(p, bars, extra = {}) {
  * line, each a list of { time, value } with the warm-up bars left out.
  * Reference lines (RSI 70/30, Stochastic 80/20) come back as `levels`.
  */
+// A moving average of an indicator's own values, over the candles it has a value for.
+function maOver(vals, n, kind) {
+  const idx = [];
+  const got = [];
+  vals.forEach((v, i) => { if (v !== null && v !== undefined) { idx.push(i); got.push(v); } });
+  const avg = (kind === "sma" ? sma : ema)(got, n);
+  const ma = new Array(vals.length).fill(null);
+  idx.forEach((i, k) => { ma[i] = avg[k] ?? null; });
+  return ma;
+}
+
 export function indicatorSeries(x, bars, sessionOf, extra = {}) {
   const closes = bars.map((b) => b.close);
   const p = x.params || defaultParams(x.type);
@@ -768,15 +789,7 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
         } else out.push(line("cvd", shown, p.color || "#7c3aed", { width }));
         // The moving average of the cumulative delta, over the candles it has.
         const n = Math.floor(Number(p.ma) || 0);
-        if (n > 0) {
-          const idx = [];
-          const got = [];
-          shown.forEach((v, i) => { if (v !== null) { idx.push(i); got.push(v); } });
-          const avg = (p.matype === "sma" ? sma : ema)(got, n);
-          const ma = new Array(shown.length).fill(null);
-          idx.forEach((i, k) => { ma[i] = avg[k]; });
-          out.push(line("ma", ma, p.macolor || "#d97706", { width: 1.5 }));
-        }
+        if (n > 0) out.push(line("ma", maOver(shown, n, p.matype), p.macolor || "#d97706", { width: 1.5 }));
         return { lines: out, levels: [0] };
       }
       const up = (p.cup || "#059669") + "bb";
@@ -810,7 +823,28 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
       const s = stochastic(bars, p.period, p.smooth, p.d);
       return { lines: [line("k", s.k, "#2563eb"), line("d", s.d, "#d97706")], levels: [80, 20], range: [0, 100] };
     }
-    case "atr": return { lines: [line("atr", atr(bars, p.period), "#0891b2")] };
+    case "atr": {
+      const vals = atr(bars, p.period);
+      const out = [];
+      if (p.style === "candles") {
+        const up = p.cup || "#059669";
+        const down = p.cdown || "#e11d48";
+        const data = vals.map((close, i) => {
+          if (close === null || close === undefined) return null;
+          const prev = i > 0 ? vals[i - 1] : null;
+          const open = prev === null || prev === undefined ? close : prev;
+          const b = bars[i];
+          const pc = i > 0 ? bars[i - 1].close : b.close;
+          const tr = Math.max(b.high - b.low, Math.abs(b.high - pc), Math.abs(b.low - pc));
+          const c = close >= open ? up : down;
+          return { time: b.time, open, close, high: Math.max(open, close, tr), low: Math.min(open, close, tr), value: close, color: c, borderColor: c, wickColor: c };
+        }).filter(Boolean);
+        out.push({ key: "atr", color: up, kind: "candles", data });
+      } else out.push(line("atr", vals, p.color || "#0891b2"));
+      const n = Math.floor(Number(p.ma) || 0);
+      if (n > 0) out.push(line("ma", maOver(vals, n, p.matype), p.macolor || "#d97706", { width: 1.5 }));
+      return { lines: out };
+    }
     case "sdc": {
       // No lines: the channel is drawn by the chart's channel layer. Its
       // centre line, bar by bar, is what the legend reads.

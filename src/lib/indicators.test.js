@@ -195,3 +195,25 @@ test("bubbles by number of trades: filtered and sized by the prints joined into 
   assert.deepEqual(out.map((t) => [t.n, t.w]), [[12, 12], [4, 4]]);
   assert.equal(out[0].style.count, true);
 });
+
+test("ATR as candles: from the ATR before to its own, the wick to the candle's true range, and its moving average", () => {
+  const bars = [10, 11, 13, 12, 15].map((c, i) => ({ time: i * 60, open: c, high: c + 1 + (i === 4 ? 3 : 0), low: c - 1, close: c }));
+  const x = { id: "a", type: "atr", params: { period: 2, style: "candles", ma: 2, matype: "sma" } };
+  const r = indicatorSeries(x, bars, () => 0);
+  assert.deepEqual(r.lines.map((l) => l.kind || "line"), ["candles", "line"]);
+  const vals = atr(bars, 2);
+  const c = r.lines[0].data;
+  assert.equal(c[0].time, 60);
+  assert.equal(c[0].open, vals[1]);
+  assert.equal(c[1].open, vals[1]);
+  assert.equal(c[1].close, vals[2]);
+  // The last candle's range (7 against a close before of 12) is above its ATR: the wick reaches it.
+  assert.equal(c.at(-1).high, 7);
+  assert.equal(c.at(-1).color, c.at(-1).close >= c.at(-1).open ? "#059669" : "#e11d48");
+  const ma = r.lines[1].data.filter((p) => p.value !== null);
+  assert.ok(Math.abs(ma[0].value - (vals[1] + vals[2]) / 2) < 1e-9);
+  // With no candles yet, the chart still learns it has candles and a line.
+  assert.deepEqual(indicatorSeries(x, [], () => 0).lines.map((l) => l.kind || "line"), ["candles", "line"]);
+  // Drawn as a line, as before.
+  assert.equal(indicatorSeries({ ...x, params: { period: 2 } }, bars, () => 0).lines.length, 1);
+});
