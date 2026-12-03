@@ -147,6 +147,18 @@ What changed this run, in one line each:
   staging path, per `AGENTS.md`. Ranked last precisely because its direct
   effect on activation is zero.
 
+## Daily reconciliation
+
+- **2026-12-03** (end of day): nothing that reached `main` touches #1, #2 or
+  #3. Main got one blog post and three internal links. Staging got terminal
+  chart, order-flow and futures-replay work plus three W49 audit fixes. No
+  commit touched `ResultsTable.jsx`, `_shared/optionScan.ts`, `scanEntries`,
+  `findEntry` or `impliedVol`, and there is still no `scan_runs` table on
+  either branch. All three stay open and unchanged. **Flag for Tuesday:** the
+  last ranked run was 2026-09-01. Since then the terminal has taken almost
+  all of the engineering, and none of it is in this backlog. The ranking
+  needs re-doing against what is actually being built.
+
 ## Killed
 
 ### Universe demand instrumentation — killed 2026-09-01

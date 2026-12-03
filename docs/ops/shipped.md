@@ -3,6 +3,7 @@
 One line per change that reached `main`. What a user can now do, in plain
 English. Newest first.
 
+- 2026-12-03 · New blog post: the broken wing butterfly, with two diagrams, linked from the long call butterfly and credit spread max loss posts (`23b8431`, published `3d19a8e`). The call vs put, credit spread width and iron condor posts each gain one internal link to an under-linked post (`c25d5ae`, published `2a5e703`/`e1f0a3a`).
 - 2026-10-06 · New blog post: the diagonal spread explained, with two diagrams comparing it to a calendar spread (`4cef92c`).
 - 2026-09-28 · New blog post: the wheel strategy explained, with two diagrams, and a cross-link from the covered-call post (`9a76e9d`).
 - 2026-09-27 · The Saturday weekly digest no longer goes silent for
