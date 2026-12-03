@@ -129,6 +129,8 @@ one wing that can lose. Treat that as typical practice, not a rule. Brokers
 set their own requirements, and the [buying power
 post](/blog/options-buying-power-requirement) covers how to read them.
 
+Related: a [long call butterfly](/blog/long-call-butterfly) also joins two vertical spreads in one order, but it is opened for a debit, and that debit is its maximum loss.
+
 ## Can both sides of an iron condor lose before expiration?
 
 The expiration result is the easy half. A condor spends most of its life
