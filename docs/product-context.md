@@ -206,6 +206,7 @@ revoked from the browser role entirely.
 - **live_symbols** — symbol, last_seen
 - **futures_flow** — root, day, bars, levels, big, stats, trades, usd, fetched_at
 - **futures_depth** — root, day, status, usd, hours, note, requested_at, updated_at
+- **stock_flow** — symbol, day, feed, opts, bars, levels, big, stats, trades, complete, fetched_at
 
 ## Analytics vocabulary
 

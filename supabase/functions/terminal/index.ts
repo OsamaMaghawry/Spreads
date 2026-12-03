@@ -141,6 +141,50 @@ async function orderFlow(account: any, symbol: string, input: any, sf: StockFeed
   return { symbol, step, feed: feedName(sf), trades: trades.length, complete: !token, until: trades.length ? Math.floor(trades.at(-1).t) : null, ...flow };
 }
 
+// An earlier session's order flow for a share's chart (3 Dec, the owner: "The
+// delta cumulative with the stocks has no history"): the day's trades from
+// 4:00 to 20:00 New York, read once from Alpaca and kept (stock_flow), as one
+// minute buying and selling volume, volume at each price and the day's
+// biggest trades. Today's is read live by orderFlow. A day busier than
+// FLOW_DAY_TRADES trades, or slower than FLOW_DAY_MS to read, is kept as far
+// as it was read and marked so.
+const FLOW_DAY_TRADES = 2500000;
+const FLOW_DAY_MS = 110000;
+async function orderFlowDay(admin: any, account: any, symbol: string, input: any, sf: StockFeed) {
+  const day = String(input?.day || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "Choose a day." };
+  const start = nyMoment(day, "04:00");
+  const end = nyMoment(day, "20:00");
+  // Every exchange is 15 minutes late; a day still trading is read live, not kept.
+  if (end > Date.now() - 16 * 60000) return { error: "That session is not over yet; today's trades are read live." };
+  const feed = sf === "delayed" ? "sip" : "iex";
+  const opts = {
+    minTrade: Math.max(0, Math.floor(Number(input?.minTrade) || 0)), excludeOdd: input?.excludeOdd !== false, excludeLate: input?.excludeLate !== false,
+    aggMs: Math.min(2000, Math.max(0, Math.floor(Number(input?.aggMs) || 0))), aggSamePrice: input?.aggSamePrice === true, top: 2000, floor: 0
+  };
+  const key = `odd${opts.excludeOdd ? 1 : 0}|late${opts.excludeLate ? 1 : 0}|min${opts.minTrade}|agg${opts.aggMs}|same${opts.aggSamePrice ? 1 : 0}`;
+  const { data: kept } = await admin.from("stock_flow").select("bars, levels, big, stats, trades, complete")
+    .eq("symbol", symbol).eq("day", day).eq("feed", feed).eq("opts", key).maybeSingle();
+  if (kept) return { symbol, day, feed, kept: true, ...kept };
+  const acc = flowAccumulator(60, opts);
+  const begun = Date.now();
+  let count = 0;
+  let token: string | null = null;
+  do {
+    const url = `${DATA}/stocks/${encodeURIComponent(symbol)}/trades?feed=${feed}&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}&limit=10000&sort=asc` +
+      (token ? `&page_token=${encodeURIComponent(token)}` : "");
+    const page = await alpacaFetch(url, account);
+    for (const t of page?.trades || []) { acc.add({ t: Date.parse(t.t) / 1000, p: t.p, s: t.s, c: t.c }); count += 1; }
+    token = page?.next_page_token || null;
+  } while (token && count < FLOW_DAY_TRADES && Date.now() - begun < FLOW_DAY_MS);
+  const flow = acc.result();
+  const complete = !token;
+  const { error } = await admin.from("stock_flow").upsert({ symbol, day, feed, opts: key, ...flow, trades: count, complete, fetched_at: new Date().toISOString() },
+    { onConflict: "symbol,day,feed,opts" });
+  if (error) console.error("stock_flow upsert", error.message);
+  return { symbol, day, feed, kept: false, ...flow, trades: count, complete };
+}
+
 // Seconds candles: the latest trades (up to ten thousand), bucketed. On a busy
 // share that is the last hour or two; on a thin coin, days. A candle exists
 // only where a trade did, as on any trade-built chart.
@@ -3811,6 +3855,11 @@ Deno.serve(async (req) => {
         };
       });
       return jsonResponse({ group: rows || [] });
+    }
+    if (action === "flowDay") {
+      if (!SYMBOL.test(symbol)) return jsonResponse({ error: "Order flow history is for shares." }, 400);
+      const r = await orderFlowDay(admin, account, symbol, body, stockFeedOf(body.stockFeed));
+      return jsonResponse(r, (r as any).error ? 400 : 200);
     }
     if (action === "flow") {
       if (!SYMBOL.test(symbol)) return jsonResponse({ error: "Order flow is for shares here; futures take theirs from the replay." }, 400);
