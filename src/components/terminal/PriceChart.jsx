@@ -475,24 +475,35 @@ function PriceChart({
       // The legend follows the candle under the pointer.
       const at = param.time ?? null;
       heat.point(param.point ? { x: param.point.x, y: param.point.y } : null);
-      // An indicator under the pointer: its lines drawn thicker and the pointer a hand, as on TradingView.
-      const paneAt = param.paneIndex ?? 0;
-      let n = 0;
-      const over = !param.point || toolRef.current !== "cursor" ? null
-        : paneAt > 0 ? indSeriesRef.current.find(({ ind }) => INDICATORS[ind.type].pane === "own" && ++n === paneAt)?.ind || null
-          : indAtRef.current(param.point.x, param.point.y);
-      if ((over?.id || null) !== hoverIndRef.current) {
-        const set = (id, on) => {
-          const entry = indSeriesRef.current.find((k) => k.ind.id === id);
-          entry?.series.forEach((x, i) => {
-            const w = entry.widths?.[i];
-            if (w) { try { x.applyOptions({ lineWidth: on ? w + 1.5 : w }); } catch { /* gone */ } }
+      // An indicator under the pointer: its lines drawn thicker and the pointer
+      // a hand, as on TradingView. Read on a real move of the mouse only: the
+      // chart also reports a "move" whenever a series changes (new candles, a
+      // line made thicker), and answering those changed the lines again inside
+      // the chart's own report, without end, until the page froze (3 Dec).
+      if (param.sourceEvent || !param.point) {
+        const paneAt = param.paneIndex ?? 0;
+        let n = 0;
+        const over = !param.point || toolRef.current !== "cursor" ? null
+          : paneAt > 0 ? indSeriesRef.current.find(({ ind }) => INDICATORS[ind.type].pane === "own" && ++n === paneAt)?.ind || null
+            : indAtRef.current(param.point.x, param.point.y);
+        const was = hoverIndRef.current;
+        const now = over?.id || null;
+        if (now !== was) {
+          hoverIndRef.current = now;
+          if (boxRef.current && toolRef.current === "cursor") boxRef.current.style.cursor = now ? "pointer" : "";
+          // After this report, never inside it.
+          requestAnimationFrame(() => {
+            const width = (id, on) => {
+              const entry = indSeriesRef.current.find((k) => k.ind.id === id);
+              entry?.series.forEach((x, i) => {
+                const w = entry.widths?.[i];
+                if (w) { try { x.applyOptions({ lineWidth: on ? w + 1.5 : w }); } catch { /* gone */ } }
+              });
+            };
+            if (was) width(was, false);
+            if (now && hoverIndRef.current === now) width(now, true);
           });
-        };
-        if (hoverIndRef.current) set(hoverIndRef.current, false);
-        hoverIndRef.current = over?.id || null;
-        if (over) set(over.id, true);
-        if (boxRef.current && toolRef.current === "cursor") boxRef.current.style.cursor = over ? "pointer" : "";
+        }
       }
       if (at !== legendAt.current) {
         legendAt.current = at;
