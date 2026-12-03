@@ -420,8 +420,7 @@ function PriceChart({
     const heat = new HeatmapLayer();
     heat.set({ timeAt: (x) => {
       const l = chart.timeScale().coordinateToLogical(x);
-      // A candle's centre is half its step into it.
-      return l === null ? null : logicalToTime(timesRef.current, l + 0.5, stepRef.current);
+      return l === null ? null : logicalToTime(timesRef.current, l, stepRef.current);
     } });
     candles.attachPrimitive(/** @type {any} */ (heat));
     heatRef.current = heat;
@@ -1581,7 +1580,10 @@ function PriceChart({
     const raw = series.coordinateToPrice(y);
     if (raw === null) return;
     const price = Number(Number(raw).toFixed(Math.abs(raw) >= 1 ? 2 : 4));
-    const base = { x: clientX, y: clientY, price, time };
+    // The candle under the pointer, by its start (an anchored VWAP starts there).
+    const n = timesRef.current.length;
+    const candle = logical === null || !n ? null : timesRef.current[Math.max(0, Math.min(n - 1, Math.round(logical)))];
+    const base = { x: clientX, y: clientY, price, time, candle };
     const xy = layerRef.current ? (pt) => layerRef.current.xy(pt) : null;
     const drawing = xy ? hitTest(drawingsRef.current, xy, x, y) : null;
     if (drawing) { setMenuAt({ ...base, drawing: drawingsRef.current.find((d) => d.id === (drawing.id ?? drawing)) || drawing }); return; }
@@ -1609,7 +1611,7 @@ function PriceChart({
   }] : []);
   const menuItems = () => {
     if (!menuAt) return [];
-    const { price, time, alert, drawing, ind, pane } = menuAt;
+    const { price, time, candle, alert, drawing, ind, pane } = menuAt;
     if (ind) return indicatorMenu(ind);
     if (drawing) {
       return [
@@ -1642,8 +1644,8 @@ function PriceChart({
       time !== null && {
         label: "Anchored VWAP from this candle", run: () => {
           const av = settingsOf("avwap");
-          if (av) setIndicators((list) => cleanIndicators(list.map((x) => (x.id === av.id ? { ...x, hidden: false, params: { ...x.params, anchor: "pick", at: time } } : x))));
-          else addIndicator("avwap", { ...defaultParams("avwap"), ...(indDefaults.avwap || {}), anchor: "pick", at: time });
+          if (av) setIndicators((list) => cleanIndicators(list.map((x) => (x.id === av.id ? { ...x, hidden: false, params: { ...x.params, anchor: "pick", at: candle ?? time } } : x))));
+          else addIndicator("avwap", { ...defaultParams("avwap"), ...(indDefaults.avwap || {}), anchor: "pick", at: candle ?? time });
         }
       },
       "-",

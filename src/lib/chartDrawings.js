@@ -32,16 +32,24 @@ export const COLORS = ["#2563eb", "#059669", "#e11d48", "#d97706", "#7c3aed", "#
 export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 
 /**
- * A moment as a bar position (a "logical" index, fractional between bars).
- * Between two bars it is interpolated by time; before the first or after the
- * last it is extended at one bar per `step` seconds, so a ray or a point can
- * sit in the empty space to the right of the last candle.
+ * A moment as a bar position (a "logical" index, fractional).
+ *
+ * A candle covers its stretch of time, from its start (`times[i]`) to the
+ * next start or `step` later, whichever comes first; on the chart it spans
+ * i - 0.5 to i + 0.5. A moment sits where it falls inside its candle, so the
+ * same moment lands in the same place against the candles at every interval
+ * (3 Dec, the owner: "Trendlines cannot maintain their position with
+ * multiple time frames"; a moment was put at the centre of the candle that
+ * began before it, up to a whole candle off on a longer interval).
+ * A moment between sessions (a night, a weekend) sits on the edge between the
+ * candles either side, which touch on the chart. Before the first candle or
+ * after the last, one candle per `step` seconds.
  */
 export function timeToLogical(times, t, step) {
   const n = times.length;
   if (!n) return null;
-  if (t <= times[0]) return (t - times[0]) / step;
-  if (t >= times[n - 1]) return n - 1 + (t - times[n - 1]) / step;
+  if (t < times[0]) return (t - times[0]) / step - 0.5;
+  if (t >= times[n - 1]) return n - 1.5 + (t - times[n - 1]) / step;
   let lo = 0;
   let hi = n - 1;
   while (hi - lo > 1) {
@@ -49,17 +57,19 @@ export function timeToLogical(times, t, step) {
     if (times[mid] <= t) lo = mid;
     else hi = mid;
   }
-  return lo + (t - times[lo]) / (times[hi] - times[lo]);
+  const w = Math.min(step, times[lo + 1] - times[lo]);
+  return t - times[lo] < w ? lo - 0.5 + (t - times[lo]) / w : lo + 0.5;
 }
 
 /** The inverse: a bar position back to a moment, in whole seconds. */
 export function logicalToTime(times, l, step) {
   const n = times.length;
   if (!n || !Number.isFinite(l)) return null;
-  if (l <= 0) return Math.round(times[0] + l * step);
-  if (l >= n - 1) return Math.round(times[n - 1] + (l - (n - 1)) * step);
-  const i = Math.floor(l);
-  return Math.round(times[i] + (l - i) * (times[i + 1] - times[i]));
+  const i = Math.floor(l + 0.5);
+  if (i < 0) return Math.round(times[0] + (l + 0.5) * step);
+  if (i >= n - 1) return Math.round(times[n - 1] + (l - (n - 1) + 0.5) * step);
+  const w = Math.min(step, times[i + 1] - times[i]);
+  return Math.round(times[i] + (l - i + 0.5) * w);
 }
 
 /**
