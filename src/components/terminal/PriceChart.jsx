@@ -13,6 +13,7 @@ import { readPrefs, savePref, settle } from "@/lib/terminalPrefs";
 import useAccountSetting from "@/components/terminal/useAccountSetting";
 import { replayCandles, REPLAY_INTERVALS } from "@/lib/replay";
 import { flowAt, flowDays, flowOnCandles } from "@/lib/futuresFlow";
+import { liveStore, keepLiveTrade, withLiveTail } from "@/lib/liveFlow";
 import { DrawingLayer } from "./drawingLayer";
 import { ChannelLayer } from "./channelLayer";
 import { ProfileLayer } from "./profileLayer";
@@ -1239,6 +1240,19 @@ function PriceChart({
   // by "symbol|day|filters" (3 Dec, the owner: "The delta cumulative with the
   // stocks has no history ... it just gives me few bars").
   const flowHistRef = useRef(new Map());
+  // The minutes after the late feed's 15, from EODHD's live trades the chart
+  // already hears (lib/liveFlow.js; 3 Dec, the owner: "build the free version").
+  const liveFlowRef = useRef(null);
+  const liveTail = !crypto && stockFeed === "delayed" && liveSource === "eodhd";
+  useEffect(() => {
+    if (!listen || !liveTail) { liveFlowRef.current = null; return undefined; }
+    if (liveFlowRef.current?.symbol !== symbol) liveFlowRef.current = liveStore(symbol);
+    return listen((m) => {
+      const store = liveFlowRef.current;
+      if (m.type !== "trade" || m.source !== "eodhd" || !store || m.symbol !== store.symbol) return;
+      keepLiveTrade(store, m);
+    });
+  }, [listen, liveTail, symbol]);
   useEffect(() => {
     flowRef.current = null;
     setFlowNote("");
@@ -1255,19 +1269,29 @@ function PriceChart({
       return days.slice(0, -1).slice(-FLOW_HISTORY_DAYS);
     };
     // The earlier sessions read so far, then today's, as the indicators read them.
+    const ask = JSON.parse(flowAsk);
+    const liveOpts = { minTrade: ask.minTrade, excludeOdd: ask.excludeOdd, excludeLate: ask.excludeLate, aggMs: ask.aggMs, aggSamePrice: ask.aggSamePrice, top: 5000, floor: ask.minSize };
+    const nyTime = (t) => new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false });
     const compose = () => {
       const past = histDays().map((day) => flowHistRef.current.get(histKey(day))).filter((d) => d && !d.error);
       const hist = past.length ? flowAt(past, Infinity, 60) : { bars: [], big: [], levels: [] };
-      const from = today?.bars?.[0]?.time ?? Infinity;
-      flowRef.current = today || past.length ? {
-        bars: [...hist.bars.filter((b) => b.time < from), ...(today?.bars || [])],
-        big: [...hist.big.filter((t) => t.time < from), ...(today?.big || [])],
-        levels: [...hist.levels.filter((l) => l[0] < from), ...(today?.levels || [])],
-        stats: today?.stats || past.at(-1)?.stats || {}, until: today?.until ?? null
+      const tail = today && liveTail ? withLiveTail(today, liveFlowRef.current, liveOpts) : null;
+      const now = tail ? tail.flow : today;
+      const from = now?.bars?.[0]?.time ?? Infinity;
+      flowRef.current = now || past.length ? {
+        bars: [...hist.bars.filter((b) => b.time < from), ...(now?.bars || [])],
+        big: [...hist.big.filter((t) => t.time < from), ...(now?.big || [])],
+        levels: [...hist.levels.filter((l) => l[0] < from), ...(now?.levels || [])],
+        stats: now?.stats || past.at(-1)?.stats || {}, until: now?.until ?? null
       } : null;
-      setFlowNote([todayNote, histNote].filter(Boolean).join(" · "));
+      const liveNote = tail?.from != null
+        ? `then EODHD's live trades from ${nyTime(tail.from)}${tail.gap ? ` (${nyTime(tail.gap[0])}–${nyTime(tail.gap[1])} empty until the late feed reaches it)` : ""}`
+        : liveTail ? "EODHD's live trades join once the chart has heard them" : "";
+      setFlowNote([todayNote, liveNote, histNote].filter(Boolean).join(" · "));
       paintIndicators();
     };
+    // The live minutes move on between the late feed's reads.
+    const tick = liveTail ? setInterval(() => { if (alive && today) compose(); }, 2000) : null;
     // Newest first, one at a time; each day is read once for everyone and kept.
     const readHistory = async () => {
       const days = histDays().reverse();
@@ -1309,7 +1333,7 @@ function PriceChart({
         // The trade-size figures from the first read of the day (a later read sees only its own minutes).
         today = { bars: [...keep, ...(d.bars || [])], big: [...keepBig, ...(d.big || [])], levels: [...keepLevels, ...(d.levels || [])], stats: have?.stats || d.stats, until: d.until ?? have?.until ?? null };
         const upTo = today.until ? new Date(today.until * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false }) : null;
-        todayNote = `${d.feed === "sip-delayed" ? `Every exchange's trades, which Alpaca's data sends 15 minutes late${upTo ? `: up to ${upTo} New York, the candles after have none yet` : ""}` : `IEX's trades only (a few percent of all)${upTo ? `, up to ${upTo}` : ""}`} · buy or sell from each trade's tick${d.complete ? "" : " · a busy day: still reading today's trades"}`;
+        todayNote = `${d.feed === "sip-delayed" ? `Every exchange's trades, which Alpaca's data sends 15 minutes late${upTo ? `: up to ${upTo} New York${liveTail ? "" : ", the candles after have none yet"}` : ""}` : `IEX's trades only (a few percent of all)${upTo ? `, up to ${upTo}` : ""}`} · buy or sell from each trade's tick${d.complete ? "" : " · a busy day: still reading today's trades"}`;
         compose();
         if (!historyStarted) { historyStarted = true; readHistory(); }
         // A busy day read in parts: the next part straight away.
@@ -1319,10 +1343,10 @@ function PriceChart({
       timer = setTimeout(read, 60000);
     };
     read();
-    return () => { alive = false; clearTimeout(timer); };
+    return () => { alive = false; clearTimeout(timer); if (tick) clearInterval(tick); };
     // Read again when what it is read for changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flowKinds.length, flowAsk, flowStep, symbol, accountId, crypto, replayOn, stockFeed, state.count > 0]);
+  }, [flowKinds.length, flowAsk, flowStep, symbol, accountId, crypto, replayOn, stockFeed, liveTail, state.count > 0]);
   // The futures replay's big trades, delta and split profile (2 Dec, the
   // owner: "Can we have the big trade on the futures replay?"): the replay's
   // day and the one before, each read once (and bought once, server side);
