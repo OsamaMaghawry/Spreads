@@ -4,15 +4,29 @@ import { timeToLogical, logicalToTime, fibLevels, measure, durationText, distToS
 
 const times = [1000, 1300, 1600, 2200]; // a gap before the last bar
 
-test("moments and bar positions: on a bar, between bars, beyond either end, and back", () => {
-  assert.equal(timeToLogical(times, 1300, 300), 1);
-  assert.equal(timeToLogical(times, 1450, 300), 1.5);
-  // Across the gap the position follows time between the two bars.
+test("moments and bar positions: inside a candle, across a gap, beyond either end, and back", () => {
+  // A candle spans i - 0.5 to i + 0.5: its start on the left edge, its middle at its centre.
+  assert.equal(timeToLogical(times, 1300, 300), 0.5);
+  assert.equal(timeToLogical(times, 1450, 300), 1);
+  // Between sessions: on the edge where the two candles meet.
   assert.equal(timeToLogical(times, 1900, 300), 2.5);
-  assert.equal(timeToLogical(times, 2800, 300), 5);
-  assert.equal(timeToLogical(times, 400, 300), -2);
-  for (const t of [1000, 1450, 1900, 2800, 400]) assert.equal(logicalToTime(times, timeToLogical(times, t, 300), 300), t);
+  assert.equal(timeToLogical(times, 2100, 300), 2.5);
+  assert.equal(timeToLogical(times, 2800, 300), 4.5);
+  assert.equal(timeToLogical(times, 400, 300), -2.5);
+  for (const t of [1000, 1450, 1600, 1750, 2800, 400]) assert.equal(logicalToTime(times, timeToLogical(times, t, 300), 300), t);
   assert.equal(timeToLogical([], 1, 1), null);
+});
+
+test("the same moment, the same place against the candles at every interval", () => {
+  // 10:37 on a one-minute chart and on a five-minute one: 7 of 10 minutes in, or 2 of 5 into the 10:35 candle.
+  const m1 = [0, 60, 120, 180, 240, 300, 360, 420, 480, 540].map((x) => x + 36000);
+  const m5 = [36000, 36300];
+  const t = 36000 + 7 * 60 + 30; // the middle of the 10:37 one-minute candle
+  assert.equal(timeToLogical(m1, t, 60), 7);
+  assert.equal(timeToLogical(m5, t, 300), 1 - 0.5 + 150 / 300);
+  // A daily candle: 15:00 is most of the way across its day, not the next day's centre.
+  const days = [0, 86400, 3 * 86400];
+  assert.ok(Math.abs(timeToLogical(days, 15 * 3600, 86400) - (-0.5 + 15 / 24)) < 1e-9);
 });
 
 test("Fibonacci: 0 where the move ended, 1 where it started, 61.8% between", () => {
