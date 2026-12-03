@@ -46,3 +46,50 @@ export function flowDays(cursor) {
   const day = (s) => new Date(s * 1000).toISOString().slice(0, 10);
   return [day(cursor - 86400), day(cursor - 1)];
 }
+
+/**
+ * Minute flow put on the chart's own candles (3 Dec, the owner: "The
+ * cumulative Delta seems having something wrong ... missing data"): each
+ * minute goes to the candle that holds it, whatever the candles' alignment.
+ * Grouping by the clock (Math.floor(t / step) * step) missed every candle that
+ * starts on the half hour, such as a share's regular-hours hourly candles
+ * (9:30, 10:30 ...), which then had no delta at all.
+ * @param {{ bars?: any[], big?: any[], levels?: any[], stats?: any, until?: number|null }|null} flow one-minute flow
+ * @param {number[]} times the candles' start times, oldest first
+ * @param {number} step a candle's length, seconds
+ */
+export function flowOnCandles(flow, times, step) {
+  if (!flow || !times.length) return flow;
+  // The candle holding moment t, or null when it falls between candles.
+  const candle = (t) => {
+    if (t < times[0]) return null;
+    let lo = 0;
+    let hi = times.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (times[mid] <= t) lo = mid;
+      else hi = mid - 1;
+    }
+    const end = Math.min(times[lo] + step, times[lo + 1] ?? Infinity);
+    return t < end ? times[lo] : null;
+  };
+  const bars = new Map();
+  for (const b of flow.bars || []) {
+    const k = candle(b.time);
+    if (k === null) continue;
+    const x = bars.get(k) || { time: k, buy: 0, sell: 0, delta: 0, hi: 0, lo: 0 };
+    const hi = b.hi ?? Math.max(0, b.delta);
+    const lo = b.lo ?? Math.min(0, b.delta);
+    x.hi = Math.max(x.hi, x.delta + hi);
+    x.lo = Math.min(x.lo, x.delta + lo);
+    x.buy += b.buy;
+    x.sell += b.sell;
+    x.delta = x.buy - x.sell;
+    bars.set(k, x);
+  }
+  const big = [];
+  for (const t of flow.big || []) { const k = candle(t.at ?? t.time); if (k !== null) big.push({ ...t, time: k }); }
+  const levels = [];
+  for (const l of flow.levels || []) { const k = candle(l[0]); if (k !== null) levels.push([k, l[1], l[2], l[3]]); }
+  return { ...flow, bars: [...bars.values()].sort((a, b) => a.time - b.time), big, levels };
+}

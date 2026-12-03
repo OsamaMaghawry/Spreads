@@ -40,3 +40,23 @@ test("a candle's delta high and low from its minutes' own", () => {
   const d = { day: "2026-11-20", bars: [{ time: D, buy: 5, sell: 15, delta: -10, hi: 3, lo: -12 }, { time: D + 60, buy: 20, sell: 0, delta: 20, hi: 25, lo: -1 }], levels: [], big: [] };
   assert.deepEqual(flowAt([d], D + 300, 300).bars, [{ time: D, buy: 25, sell: 15, delta: 10, hi: 15, lo: -12 }]);
 });
+
+test("minute flow on the chart's own candles: half-hour hourly candles get their minutes", async () => {
+  const { flowOnCandles } = await import("./futuresFlow.js");
+  // Regular-hours hourly candles: 9:30, 10:30 ... and a 30-minute last one at 15:30 (as seconds from 9:00).
+  const H = 3600, M = 60;
+  const times = [30 * M, 30 * M + H, 30 * M + 6 * H];
+  const flow = { bars: [
+    { time: 10 * M, buy: 5, sell: 0, delta: 5 }, // 9:10, pre-market: on no candle
+    { time: 31 * M, buy: 10, sell: 4, delta: 6, hi: 8, lo: -1 }, // 9:31
+    { time: 89 * M, buy: 0, sell: 3, delta: -3, hi: 0, lo: -3 }, // 10:29
+    { time: 90 * M, buy: 2, sell: 0, delta: 2 }, // 10:30
+    { time: 30 * M + 6 * H + 29 * M, buy: 1, sell: 0, delta: 1 } // 15:59
+  ], big: [{ at: 31 * M + 5, time: 31 * M, size: 9 }], levels: [[31 * M, 50, 1, 2]], until: 999999 };
+  const r = flowOnCandles(flow, times, H);
+  assert.deepEqual(r.bars.map((b) => [b.time, b.buy, b.sell, b.delta, b.hi, b.lo]), [
+    [30 * M, 10, 7, 3, 8, -1], [90 * M, 2, 0, 2, 2, 0], [30 * M + 6 * H, 1, 0, 1, 1, 0]
+  ]);
+  assert.equal(r.big[0].time, 30 * M);
+  assert.deepEqual(r.levels, [[30 * M, 50, 1, 2]]);
+});
