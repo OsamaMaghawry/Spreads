@@ -237,6 +237,10 @@ function PriceChart({
   // (functions/terminal "futuresFlow"), by "root|day", cut at the replay's moment when drawn.
   const futFlowRef = useRef(new Map());
   const heatRef = useRef(null);
+  // The indicator under a point (indicatorAt, below), and the one the pointer is over.
+  const indAtRef = useRef((_x, _y) => null);
+  const hoverIndRef = useRef(null);
+  const openSettingsRef = useRef((_id) => {});
   const zoomSeen = useRef(null);
   const zoomSaveRef = useRef((_w) => {});
   const userZoomAt = useRef(0);
@@ -471,6 +475,25 @@ function PriceChart({
       // The legend follows the candle under the pointer.
       const at = param.time ?? null;
       heat.point(param.point ? { x: param.point.x, y: param.point.y } : null);
+      // An indicator under the pointer: its lines drawn thicker and the pointer a hand, as on TradingView.
+      const paneAt = param.paneIndex ?? 0;
+      let n = 0;
+      const over = !param.point || toolRef.current !== "cursor" ? null
+        : paneAt > 0 ? indSeriesRef.current.find(({ ind }) => INDICATORS[ind.type].pane === "own" && ++n === paneAt)?.ind || null
+          : indAtRef.current(param.point.x, param.point.y);
+      if ((over?.id || null) !== hoverIndRef.current) {
+        const set = (id, on) => {
+          const entry = indSeriesRef.current.find((k) => k.ind.id === id);
+          entry?.series.forEach((x, i) => {
+            const w = entry.widths?.[i];
+            if (w) { try { x.applyOptions({ lineWidth: on ? w + 1.5 : w }); } catch { /* gone */ } }
+          });
+        };
+        if (hoverIndRef.current) set(hoverIndRef.current, false);
+        hoverIndRef.current = over?.id || null;
+        if (over) set(over.id, true);
+        if (boxRef.current && toolRef.current === "cursor") boxRef.current.style.cursor = over ? "pointer" : "";
+      }
       if (at !== legendAt.current) {
         legendAt.current = at;
         legendFns.current.forEach((f) => f(at));
@@ -611,6 +634,12 @@ function PriceChart({
       const { x, y } = local(e);
       const hit = hitTest(drawingsRef.current, xy, x, y);
       const d = hit && drawingsRef.current.find((k) => k.id === hit.id);
+      if (!d && toolRef.current === "cursor") {
+        // An indicator's line: its settings, as on TradingView.
+        const ind = indAtRef.current(x, y);
+        if (ind) { e.stopPropagation(); openSettingsRef.current(ind.id); }
+        return;
+      }
       if (!d || d.type !== "text") return;
       e.stopPropagation();
       const at = xy(d.points[0]);
@@ -1033,6 +1062,7 @@ function PriceChart({
     for (const { series } of indSeriesRef.current) series.forEach((x) => { try { chart.removeSeries(x); } catch { /* gone */ } });
     for (let i = chart.panes().length - 1; i >= 1; i--) { try { chart.removePane(i); } catch { /* gone */ } }
     let pane = 0;
+    hoverIndRef.current = null;
     // A hidden indicator: no lines and no pane, its settings kept.
     indSeriesRef.current = indicators.filter((ind) => !ind.hidden).map((ind) => {
       const own = INDICATORS[ind.type].pane === "own";
@@ -1051,7 +1081,7 @@ function PriceChart({
       for (const level of sample.levels || []) {
         series[0]?.createPriceLine({ price: level, color: "#94a3b8", lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false });
       }
-      return { ind, series, colors: (sample.lines.length ? sample.lines : sample.legend || []).map((l) => l.color || "#94a3b8") };
+      return { ind, series, widths: sample.lines.map((l) => (l.kind === "histogram" || l.kind === "candles" ? 0 : l.width || 1.5)), colors: (sample.lines.length ? sample.lines : sample.legend || []).map((l) => l.color || "#94a3b8") };
     });
     // On a phone the price gets more of the height.
     chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? (phone ? 5 : 3) : 1));
@@ -1464,6 +1494,61 @@ function PriceChart({
   // What a right-click lands on, in order: a drawing, a big trade, an
   // indicator's line (or its pane), the volume profile, an alert line; else
   // the chart itself. Each gets its own short menu, as on any platform.
+  // The indicator under a point of the chart, as TradingView finds it (3 Dec,
+  // the owner: "when I click right on any indicator, I can change in it"): a
+  // line within a few pixels, along the stretch between two candles (the
+  // pointer is rarely on a candle's exact centre, and a line's value was
+  // looked up only there, so a right-click on a line found nothing); a big
+  // trade's bubble; the volume profile; anywhere in an indicator's own pane.
+  const indicatorAt = (x, y) => {
+    const chart = chartRef.current;
+    const series = candlesRef.current;
+    const box = boxRef.current;
+    if (!chart || !series || !box) return null;
+    const panes = chart.panes();
+    const h0 = panes[0]?.getHeight() ?? box.clientHeight;
+    if (y > h0) {
+      let top = h0;
+      let at = 0;
+      for (let i = 1; i < panes.length; i++) { const h = panes[i].getHeight(); if (y >= top && y <= top + h + 2) { at = i; break; } top += h + 1; }
+      let n = 0;
+      return indSeriesRef.current.find(({ ind }) => INDICATORS[ind.type].pane === "own" && ++n === at)?.ind || null;
+    }
+    const bubble = bubbleRef.current?.hit(x, y) || null;
+    if (bubble && settingsOf("bubbles")) return settingsOf("bubbles");
+    const times = timesRef.current;
+    const logical = chart.timeScale().coordinateToLogical(x);
+    if (logical !== null && times.length) {
+      const i = Math.max(0, Math.min(times.length - 1, Math.floor(logical)));
+      const j = Math.min(times.length - 1, i + 1);
+      const f = Math.max(0, Math.min(1, logical - i));
+      const yOf = (points, t) => {
+        const v = valueAt(points, t);
+        return typeof v === "number" && Number.isFinite(v) ? series.priceToCoordinate(v) : null;
+      };
+      let best = null;
+      for (const { ind } of indSeriesRef.current) {
+        if (INDICATORS[ind.type].pane !== "price") continue;
+        for (const points of indDataRef.current[ind.id] || []) {
+          if (!Array.isArray(points)) continue;
+          const a = yOf(points, times[i]);
+          const b = yOf(points, times[j]);
+          const yy = a !== null && b !== null ? a + (b - a) * f : a ?? b;
+          if (yy === null) continue;
+          // A steep stretch: near anywhere between its two ends counts.
+          const lo = a !== null && b !== null ? Math.min(a, b) : yy;
+          const hi = a !== null && b !== null ? Math.max(a, b) : yy;
+          const d = Math.min(Math.abs(yy - y), y >= lo && y <= hi && Math.abs(hi - lo) > 8 ? 0 : Infinity);
+          if (d <= 7 && (!best || d < best.d)) best = { ind, d };
+        }
+      }
+      if (best) return best.ind;
+    }
+    if (profileRef.current?.hit(x, y) && settingsOf("vp")) return settingsOf("vp");
+    return null;
+  };
+  indAtRef.current = indicatorAt;
+  openSettingsRef.current = (id) => setIndWin({ startId: id });
   const openMenu = (clientX, clientY, forced = null) => {
     const chart = chartRef.current;
     const series = candlesRef.current;
@@ -1476,15 +1561,10 @@ function PriceChart({
     const logical = chart.timeScale().coordinateToLogical(x);
     const time = logical === null ? null : logicalToTime(timesRef.current, logical, stepRef.current);
     // A lower pane: its indicator.
-    const panes = chart.panes();
-    const h0 = panes[0]?.getHeight() ?? box.clientHeight;
+    const h0 = chart.panes()[0]?.getHeight() ?? box.clientHeight;
     if (y > h0) {
-      let top = h0;
-      let at = 0;
-      for (let i = 1; i < panes.length; i++) { const h = panes[i].getHeight(); if (y >= top && y <= top + h + 2) { at = i; break; } top += h + 1; }
-      let n = 0;
-      const own = indSeriesRef.current.find(({ ind }) => INDICATORS[ind.type].pane === "own" && ++n === at);
-      setMenuAt(own ? { x: clientX, y: clientY, ind: own.ind } : { x: clientX, y: clientY, pane: true });
+      const own = indicatorAt(x, y);
+      setMenuAt(own ? { x: clientX, y: clientY, ind: own } : { x: clientX, y: clientY, pane: true });
       return;
     }
     const raw = series.coordinateToPrice(y);
@@ -1494,21 +1574,9 @@ function PriceChart({
     const xy = layerRef.current ? (pt) => layerRef.current.xy(pt) : null;
     const drawing = xy ? hitTest(drawingsRef.current, xy, x, y) : null;
     if (drawing) { setMenuAt({ ...base, drawing: drawingsRef.current.find((d) => d.id === (drawing.id ?? drawing)) || drawing }); return; }
-    // A bubble belongs to the Big trades indicator: its menu (1 Dec, the owner: "It's an indicator").
-    const bubble = bubbleRef.current?.hit(x, y) || null;
-    if (bubble && settingsOf("bubbles")) { setMenuAt({ ...base, ind: settingsOf("bubbles") }); return; }
-    if (time !== null) {
-      for (const { ind } of indSeriesRef.current) {
-        if (INDICATORS[ind.type].pane !== "price") continue;
-        const near = (indDataRef.current[ind.id] || []).some((points) => {
-          const v = valueAt(points, time);
-          const yy = v === null || v === undefined ? null : series.priceToCoordinate(v);
-          return yy !== null && Math.abs(yy - y) <= 6;
-        });
-        if (near) { setMenuAt({ ...base, ind }); return; }
-      }
-    }
-    if (profileRef.current?.hit(x, y)) { setMenuAt({ ...base, ind: settingsOf("vp") }); return; }
+    // An indicator's line, a big trade (the Big trades indicator's) or the volume profile: its own menu.
+    const ind = indicatorAt(x, y);
+    if (ind) { setMenuAt({ ...base, ind }); return; }
     const alert = (alerts || []).find((a) => { const ay = series.priceToCoordinate(a.price); return ay !== null && Math.abs(ay - y) < 7; });
     if (alert) { setMenuAt({ ...base, alert }); return; }
     setMenuAt(base);
@@ -1516,12 +1584,18 @@ function PriceChart({
   const pressHold = longPress((cx, cy) => openMenu(cx, cy));
   const indicatorMenu = (ind) => [
     { head: indicatorLabel(ind) },
-    { label: "Settings…", run: () => setIndWin({ startId: ind.id }) },
+    { label: "Settings…", hint: "double-click", run: () => setIndWin({ startId: ind.id }) },
     { label: ind.hidden ? "Show" : "Hide", run: () => toggleIndicator(ind.id) },
-    { label: "Duplicate", run: () => addIndicator(ind.type, ind.params) },
+    { label: "Copy", run: () => addIndicator(ind.type, ind.params) },
+    { label: "Save these settings as the default", run: () => setIndDefaults((d) => ({ ...d, [ind.type]: ind.params })) },
     "-",
     { label: "Remove", tone: "sell", run: () => removeIndicator(ind.id) }
   ];
+  // Every indicator on the chart, each with its own menu (TradingView's object tree, from the right-click).
+  const indicatorList = () => (indicators.length ? [{
+    label: `Indicators on this chart (${indicators.length})`,
+    sub: indicators.map((x) => ({ label: `${indicatorLabel(x)}${x.hidden ? " (hidden)" : ""}`, sub: indicatorMenu(x).slice(1) }))
+  }] : []);
   const menuItems = () => {
     if (!menuAt) return [];
     const { price, time, alert, drawing, ind, pane } = menuAt;
@@ -1535,7 +1609,7 @@ function PriceChart({
     if (alert) {
       return [{ head: `Alert at ${px(alert.price)}` }, { label: "Remove alert", tone: "sell", run: () => onChartAction?.({ kind: "unalert", price: alert.price }) }];
     }
-    if (pane) return [{ label: "Indicators…", run: () => setIndWin({ startId: null }) }];
+    if (pane) return [{ label: "Add indicator…", run: () => setIndWin({ startId: null }) }, ...indicatorList()];
     const at = px(price);
     const live = !replayOn && onChartAction;
     const hasPosition = onLineMove && (tradeLines || []).some((l) => l.id === "stop");
@@ -1562,7 +1636,8 @@ function PriceChart({
         }
       },
       "-",
-      { label: "Indicators…", run: () => setIndWin({ startId: null }) },
+      { label: "Add indicator…", run: () => setIndWin({ startId: null }) },
+      ...indicatorList(),
       { label: "Reset chart", run: () => { chartRef.current?.priceScale("right").applyOptions({ autoScale: true }); chartRef.current?.timeScale().scrollToRealTime(); setFitted(true); } },
       { label: `Copy price ${at}`, run: () => { navigator.clipboard?.writeText(at).catch(() => {}); } }
     ];
