@@ -12,7 +12,7 @@ import { EVENT_KINDS, econEvents, earningsEvent, placeEvents, cleanShown, nextOf
 import { readPrefs, savePref, settle } from "@/lib/terminalPrefs";
 import useAccountSetting from "@/components/terminal/useAccountSetting";
 import { replayCandles, REPLAY_INTERVALS } from "@/lib/replay";
-import { flowAt, flowDays } from "@/lib/futuresFlow";
+import { flowAt, flowDays, flowOnCandles } from "@/lib/futuresFlow";
 import { DrawingLayer } from "./drawingLayer";
 import { ChannelLayer } from "./channelLayer";
 import { ProfileLayer } from "./profileLayer";
@@ -829,9 +829,10 @@ function PriceChart({
     // What the settings read besides the candles: the trades, the hours, the timeframe, what is on screen.
     const range = chartRef.current?.timeScale().getVisibleRange?.() || null;
     const extra = {
-      flow: futOnRef.current && cursorRef.current
-        ? flowAt([...futFlowRef.current.entries()].filter(([k]) => k.startsWith(`${symbolRef.current}|`)).map(([, d]) => d), cursorRef.current, stepRef.current)
-        : flowRef.current,
+      // Read a minute at a time, put on the chart's own candles (lib/futuresFlow.js flowOnCandles).
+      flow: flowOnCandles(futOnRef.current && cursorRef.current
+        ? flowAt([...futFlowRef.current.entries()].filter(([k]) => k.startsWith(`${symbolRef.current}|`)).map(([, d]) => d), cursorRef.current, 60)
+        : flowRef.current, timesRef.current, stepRef.current),
       interval: intervalRef.current, step: stepRef.current,
       isExt: (t) => !cryptoRef.current && sessionOf(t) !== "regular",
       visibleFrom: range ? Number(range.from) : null, visibleTo: range ? Number(range.to) : null,
@@ -1256,7 +1257,7 @@ function PriceChart({
     // The earlier sessions read so far, then today's, as the indicators read them.
     const compose = () => {
       const past = histDays().map((day) => flowHistRef.current.get(histKey(day))).filter((d) => d && !d.error);
-      const hist = past.length ? flowAt(past, Infinity, flowStep) : { bars: [], big: [], levels: [] };
+      const hist = past.length ? flowAt(past, Infinity, 60) : { bars: [], big: [], levels: [] };
       const from = today?.bars?.[0]?.time ?? Infinity;
       flowRef.current = today || past.length ? {
         bars: [...hist.bars.filter((b) => b.time < from), ...(today?.bars || [])],
@@ -1297,7 +1298,8 @@ function PriceChart({
       const first = bars.find((b) => sessionDay(b.time, false) === day);
       const from = have?.bars?.length ? have.bars.at(-1).time : first?.time;
       if (!from) { timer = setTimeout(read, 3000); return; }
-      const r = await invokeFunction("terminal", { action: "flow", accountId, symbol, step: flowStep, from, stockFeed, ...JSON.parse(flowAsk) }).catch(() => null);
+      // A minute at a time: the chart puts the minutes on its own candles.
+      const r = await invokeFunction("terminal", { action: "flow", accountId, symbol, step: 60, from, stockFeed, ...JSON.parse(flowAsk) }).catch(() => null);
       if (!alive) return;
       const d = r?.data;
       if (d && !d.error) {
@@ -1306,11 +1308,12 @@ function PriceChart({
         const keepLevels = (have?.levels || []).filter((l) => l[0] < from);
         // The trade-size figures from the first read of the day (a later read sees only its own minutes).
         today = { bars: [...keep, ...(d.bars || [])], big: [...keepBig, ...(d.big || [])], levels: [...keepLevels, ...(d.levels || [])], stats: have?.stats || d.stats, until: d.until ?? have?.until ?? null };
-        todayNote = `${d.feed === "sip-delayed" ? "Every exchange, 15 min late" : "IEX trades only"} · buy or sell from each trade's tick${d.complete ? "" : " · a busy day: still reading today's trades"}`;
+        const upTo = today.until ? new Date(today.until * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false }) : null;
+        todayNote = `${d.feed === "sip-delayed" ? `Every exchange's trades, which Alpaca's data sends 15 minutes late${upTo ? `: up to ${upTo} New York, the candles after have none yet` : ""}` : `IEX's trades only (a few percent of all)${upTo ? `, up to ${upTo}` : ""}`} · buy or sell from each trade's tick${d.complete ? "" : " · a busy day: still reading today's trades"}`;
         compose();
         if (!historyStarted) { historyStarted = true; readHistory(); }
         // A busy day read in parts: the next part straight away.
-        timer = setTimeout(read, d.complete ? 60000 : 1500);
+        timer = setTimeout(read, d.complete ? 20000 : 1500);
         return;
       } else if (d?.error) setFlowNote(d.error);
       timer = setTimeout(read, 60000);
