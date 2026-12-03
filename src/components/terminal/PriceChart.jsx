@@ -19,6 +19,7 @@ import { ProfileLayer } from "./profileLayer";
 import { BubbleLayer } from "./bubbleLayer";
 import { HeatmapLayer } from "./heatmapLayer";
 import { SessionLayer } from "./sessionLayer";
+import { logicalAtX } from "./chartCoords";
 import { readDepthGz, depthHours } from "@/lib/depthFile";
 import { chartGamma, gexLines as gexLineList, GEX_LINE_KINDS, anyGexLine, hedgePct } from "@/lib/gexChart";
 import { money } from "@/lib/gex";
@@ -421,7 +422,7 @@ function PriceChart({
     // The futures replay's heatmap and line views, under everything else drawn (heatmapLayer.js).
     const heat = new HeatmapLayer();
     heat.set({ timeAt: (x) => {
-      const l = chart.timeScale().coordinateToLogical(x);
+      const l = logicalAtX(chart.timeScale(), x);
       return l === null ? null : logicalToTime(timesRef.current, l, stepRef.current);
     } });
     candles.attachPrimitive(/** @type {any} */ (heat));
@@ -458,7 +459,7 @@ function PriceChart({
 
     // A pane position as a stored point: the moment under x, the price under y.
     const pointAt = (x, y) => {
-      const logical = chart.timeScale().coordinateToLogical(x);
+      const logical = logicalAtX(chart.timeScale(), x);
       const price = candles.coordinateToPrice(y);
       const time = logical === null ? null : logicalToTime(timesRef.current, logical, stepRef.current);
       return time === null || price === null ? null : { time, price };
@@ -831,7 +832,9 @@ function PriceChart({
         : flowRef.current,
       interval: intervalRef.current, step: stepRef.current,
       isExt: (t) => !cryptoRef.current && sessionOf(t) !== "regular",
-      visibleFrom: range ? Number(range.from) : null, visibleTo: range ? Number(range.to) : null
+      visibleFrom: range ? Number(range.from) : null, visibleTo: range ? Number(range.to) : null,
+      // The replay's moment, or now: what the session clock counts from.
+      now: cursorRef.current ?? Math.floor(Date.now() / 1000), live: cursorRef.current === null
     };
     for (const { ind, series } of indSeriesRef.current) {
       const out = indicatorSeries(ind, bars, day, extra);
@@ -1536,7 +1539,7 @@ function PriceChart({
     const bubble = bubbleRef.current?.hit(x, y) || null;
     if (bubble && settingsOf("bubbles")) return settingsOf("bubbles");
     const times = timesRef.current;
-    const logical = chart.timeScale().coordinateToLogical(x);
+    const logical = logicalAtX(chart.timeScale(), x);
     if (logical !== null && times.length) {
       const i = Math.max(0, Math.min(times.length - 1, Math.floor(logical)));
       const j = Math.min(times.length - 1, i + 1);
@@ -1577,7 +1580,7 @@ function PriceChart({
     const r = box.getBoundingClientRect();
     const x = clientX - r.left;
     const y = clientY - r.top;
-    const logical = chart.timeScale().coordinateToLogical(x);
+    const logical = logicalAtX(chart.timeScale(), x);
     const time = logical === null ? null : logicalToTime(timesRef.current, logical, stepRef.current);
     // A lower pane: its indicator.
     const h0 = chart.panes()[0]?.getHeight() ?? box.clientHeight;

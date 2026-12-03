@@ -1,3 +1,4 @@
+import { xAtLogical } from "./chartCoords";
 import { timeToLogical, fibLevels, measure, durationText, hitTest, textBox, moveDollars, usdText } from "@/lib/chartDrawings";
 import { px } from "@/lib/terminal";
 import { badgeLayout, badgeAt } from "@/lib/marketEvents";
@@ -98,7 +99,7 @@ export class DrawingLayer {
     const { times, step } = this.read();
     const logical = timeToLogical(times || [], point.time, step || 60);
     if (logical === null) return null;
-    const x = this.chart.timeScale().logicalToCoordinate(logical);
+    const x = xAtLogical(this.chart.timeScale(), logical);
     const y = this.series.priceToCoordinate(point.price);
     return x === null || y === null ? null : { x, y };
   }

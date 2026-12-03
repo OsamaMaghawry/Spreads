@@ -1,4 +1,4 @@
-import { SESSION_LIST, sessionBlocks, tradingDayStarts } from "./sessions.js";
+import { SESSION_LIST, sessionBlocks, tradingDayStarts, sessionTimes } from "./sessions.js";
 
 // The terminal chart's indicators: moving averages, VWAP, Bollinger Bands on
 // the price; RSI, MACD, Stochastic and ATR in panes of their own.
@@ -441,7 +441,10 @@ export const INDICATORS = {
     { key: "names", label: "Name at the top of each session", type: "tog", value: true, tab: "Show" },
     { key: "hl", label: "Each session's high and low", type: "tog", value: false, tab: "Show" },
     { key: "opens", label: "A line where each session opens", type: "tog", value: false, tab: "Show" },
-    { key: "days", label: "A line where each futures trading day begins (18:00 New York)", type: "tog", value: true, tab: "Show" }] },
+    { key: "days", label: "A line where each futures trading day begins (18:00 New York)", type: "tog", value: true, tab: "Show" },
+    // 3 Dec, the owner: "I need to know the next session which is not on the chart".
+    { key: "ahead", label: "The coming sessions, past the last candle", type: "tog", value: true, tab: "Show" },
+    { key: "clock", label: "Now and next, with the time to each (top right)", type: "tog", value: true, tab: "Show" }] },
   rvol: { label: "Relative volume", group: "Volume & order flow", pane: "own", params: [
     { key: "days", label: "Compared with", value: 10, min: 1, max: 30, unit: "days" },
     { key: "hi", label: "Highlight from", value: 2, min: 1, max: 20, step: 0.5, unit: "× normal" }] },
@@ -824,7 +827,12 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
         lines: [],
         sessions: {
           blocks: sessionBlocks(bars, list, step), days: p.days ? tradingDayStarts(bars) : [],
-          fill: p.fill !== false, op: (Number(p.op) || 8) / 100, names: p.names !== false, hl: !!p.hl, opens: !!p.opens
+          fill: p.fill !== false, op: (Number(p.op) || 8) / 100, names: p.names !== false, hl: !!p.hl, opens: !!p.opens,
+          // From the replay's moment, or now; read from the clock, not from prices.
+          ...(bars.length && (p.ahead !== false || p.clock !== false) ? {
+            ...sessionTimes(list, extra.now ?? bars.at(-1).time + step), at: extra.now ?? bars.at(-1).time + step, live: !!extra.live,
+            ahead: p.ahead !== false, clock: p.clock !== false, last: bars.at(-1).time, count: bars.length, step
+          } : {})
         }
       };
     }
