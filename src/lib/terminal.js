@@ -568,6 +568,24 @@ export function orderNews(order) {
 }
 
 /**
+ * Why a stop entry (stop or stop-limit) cannot go as priced, or null. A buy
+ * stop at or under the ask, or a sell stop at or over the bid, is already
+ * through the market: it triggers at once and fills at market, not at its
+ * stop (head-of-trading W49-F1). With no ask (buy) or bid (sell) there is
+ * nothing to judge against, and nothing is said.
+ */
+export function stopThroughMarket(side, stop, quote) {
+  const s = Number(stop);
+  if (!(s > 0)) return null;
+  if (side === "buy") {
+    const ask = Number(quote?.ask);
+    return ask > 0 && s <= ask ? `A buy stop must be above the ask (${px(ask)}), or it triggers at once and buys at market.` : null;
+  }
+  const bid = Number(quote?.bid);
+  return bid > 0 && s >= bid ? `A sell stop must be below the bid (${px(bid)}), or it triggers at once and sells at market.` : null;
+}
+
+/**
  * Which of the ticket's options a share order can take, and when one cannot,
  * why, in a line (26 Oct: "the take profit or any check boxes don't work and
  * no messages"). `closing`: the order sells shares held, or buys back a

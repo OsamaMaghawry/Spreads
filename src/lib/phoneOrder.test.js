@@ -158,3 +158,15 @@ test("W48-F3: the phone's exits toast says when a stop lasts for today only", ()
 test("W48-F8: the phone says every order is a day order", () => {
   assert.match(buildPhoneOrder({ ...base, type: "limit", limit: 12 }, { session: "regular", quote: q }).words, /for the day/);
 });
+
+test("W49-F1: a stop entry already through the market is refused (it would trigger at once as a market order)", () => {
+  const q = { bid: 99.9, ask: 100.1, last: 100 };
+  const buy = buildPhoneOrder({ ...base, type: "stop", stop: 95 }, { session: "regular", quote: q });
+  assert.match(buy.error || "", /above the ask/, "buy stop 95 under a 100.10 ask buys now at about 100.10");
+  const sell = buildPhoneOrder({ ...base, side: "sell", type: "stop", stop: 105 }, { session: "regular", quote: q, held: 100 });
+  assert.match(sell.error || "", /below the bid/, "sell stop 105 over a 99.90 bid sells now at about 99.90");
+  assert.equal(buildPhoneOrder({ ...base, type: "stop", stop: 101 }, { session: "regular", quote: q }).order.type, "stop");
+  assert.equal(buildPhoneOrder({ ...base, side: "sell", type: "stop", stop: 98 }, { session: "regular", quote: q, held: 100 }).order.type, "stop");
+  // No bid or ask: nothing to judge against, so no refusal is invented.
+  assert.equal(buildPhoneOrder({ ...base, type: "stop", stop: 95 }, { session: "regular", quote: { last: 100 } }).order.type, "stop");
+});
