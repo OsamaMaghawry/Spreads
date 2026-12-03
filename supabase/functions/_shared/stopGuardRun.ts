@@ -6,7 +6,7 @@
 import { alpacaFetch, tradingBase, loadAccount } from "./alpaca.ts";
 import { recordAttempt } from "./orderAttempts.ts";
 import { usSession } from "./positionTools.ts";
-import { guardedStops, guardHours, hit, exitOrder, restoreOrder, handBack, chasePrice, CHASE_LABEL, type Guard, type Kind } from "./stopGuard.ts";
+import { guardedStops, guardHours, hit, exitOrder, restoreOrder, restoredWords, handBack, chasePrice, CHASE_LABEL, type Guard, type Kind } from "./stopGuard.ts";
 import { inBackground } from "./background.ts";
 
 const OPEN = new Set(["new", "accepted", "pending_new", "accepted_for_bidding", "held", "partially_filled"]);
@@ -323,8 +323,9 @@ export async function handBackFired(admin: any) {
           await set("returned", `The limit at ${at} ${why}; ${what} back on ${whole} shares (order ${back.id})${rest ? `, the ${part} part share has the stop alone` : `; the ${part} part share has no stop`}.`);
           continue;
         }
-        const back = await alpacaFetch(`${base}/orders`, account, { method: "POST", body: JSON.stringify(restoreOrder(g, qty, `TERM_R_${Date.now()}`)) });
-        await set("returned", `The limit at ${at} ${why}; ${what} back as before (order ${back.id}).`);
+        const body = restoreOrder(g, qty, `TERM_R_${Date.now()}`);
+        const back = await alpacaFetch(`${base}/orders`, account, { method: "POST", body: JSON.stringify(body) });
+        await set("returned", `The limit at ${at} ${why}; ${restoredWords(g, body)} (order ${back.id}).`);
       } catch (e) {
         await set("failed", `The limit at ${at} ${why}, and the exits could not be put back (${String((e as Error)?.message || e)}). The position has no stop.`);
       }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { guardedStops, reaches, hit, guardHours, exitOrder, restoreOrder, handBack, chasePrice } from "./stopGuard.ts";
+import { guardedStops, reaches, hit, guardHours, exitOrder, restoreOrder, handBack, chasePrice, restoredWords } from "./stopGuard.ts";
 
 // The account's open orders as Alpaca lists them (nested=true), 26 Oct: 490
 // RENT held, the terminal's take profit at 3.60 paired with a stop at 2.95.
@@ -158,4 +158,17 @@ test("a fired stop's limit chases the bid, only ever toward the market", () => {
 
 test("W44 audit: the chase with no last price to judge a quote against does not move the order", () => {
   assert.equal(chasePrice("sell", { bid: 0.05, last: null }), null);
+});
+
+test("W49-F3: the hand-back names a take profit that was not put back (under one share)", () => {
+  const g = { symbol: "XYZ", side: "sell" as const, stop: 95, limit: null, target: 110 };
+  const part = restoreOrder(g, 0.4, "c");
+  assert.equal(part.type, "stop_limit", "under one share only the stop goes back");
+  const words = restoredWords(g, part);
+  assert.match(words, /the stop is back/);
+  assert.match(words, /take profit at 110 is not/);
+  assert.doesNotMatch(words, /stop and take profit are/);
+  assert.match(restoredWords(g, restoreOrder(g, 10, "c")), /^the stop and take profit are back as before/);
+  assert.match(restoredWords({ ...g, target: null }, restoreOrder({ ...g, target: null }, 0.4, "c")), /^the stop is back as before/);
+  assert.match(restoredWords({ ...g, stop: null }, restoreOrder({ ...g, stop: null }, 0.4, "c")), /^the take profit is back as before/);
 });
