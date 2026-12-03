@@ -99,6 +99,8 @@ The table also hides the worst case for one row. A stock has no ceiling, so the
 call seller's obligation has no ceiling either; at $80 that row settles at
 −$2,400. The buyers' figures, by contrast, stop at the $100 paid.
 
+Related: a [long straddle](/blog/long-straddle-break-even) buys a call and a put at the same strike and expiration for one debit, and at expiration its break-evens sit that debit above and below the strike.
+
 ## What does the option seller take on?
 
 Selling an option is not buying one in reverse. Cash arrives at the fill

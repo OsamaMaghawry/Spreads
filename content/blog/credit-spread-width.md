@@ -97,6 +97,8 @@ anyone should hold. Puts further from the stock are worth less, so the
 protection a wider spread sells back is worth less too, and the credit stops
 keeping up with the width.
 
+Related: on the hypothetical chain in the [broken wing butterfly](/blog/broken-wing-butterfly) post, the same pattern shows up on calls: each strike the upper wing moves out adds $2 of width, and so more possible loss, while bringing in less credit than the strike before.
+
 ## The bid-ask spread takes a different share of each width
 
 The cents a trader gives up by filling at the quote instead of the midpoint
