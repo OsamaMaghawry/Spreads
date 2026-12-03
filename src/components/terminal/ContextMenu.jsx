@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import usePortalRoot from "./usePortalRoot";
 
 // A right-click menu, as trading platforms have them (1 Dec, the owner): one
 // short menu for what was clicked: the chart's own on empty space, an
@@ -37,6 +38,7 @@ function Items({ items, onClose, depth = 0 }) {
 }
 
 export default function ContextMenu({ at, items, onClose }) {
+  const portal = usePortalRoot();
   const box = useRef(null);
   useEffect(() => {
     if (!at) return undefined;
@@ -77,7 +79,7 @@ export default function ContextMenu({ at, items, onClose }) {
       onContextMenu={(e) => e.preventDefault()}>
       <Items items={items} onClose={onClose} />
     </div>,
-    document.body
+    portal
   );
 }
 

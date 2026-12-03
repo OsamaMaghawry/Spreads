@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import usePortalRoot from "./usePortalRoot";
 import { Eye, EyeOff, Settings2, X, Copy } from "lucide-react";
 import { INDICATORS, paramType, paramOptions, cleanParam, indicatorLabel, defaultParams } from "@/lib/indicators";
 
@@ -93,6 +94,7 @@ function Field({ p, x, onSet }) {
  * onDefaults: the person's own starting settings per type.
  */
 export default function IndicatorWindow({ open, onClose, indicators, onChange, onAdd, startId = null, onDefaults, phone = false }) {
+  const portal = usePortalRoot();
   const [pickedId, setPickedId] = useState(startId);
   const [tab, setTab] = useState("");
   const [note, setNote] = useState("");
@@ -211,5 +213,5 @@ export default function IndicatorWindow({ open, onClose, indicators, onChange, o
       </div>
     </div>
   );
-  return createPortal(body, document.body);
+  return createPortal(body, portal);
 }
