@@ -58,6 +58,11 @@ function Field({ p, x, onSet }) {
         <span className="w-16 shrink-0 text-right text-xs tabular-nums text-slate-500">{v}{unit ? ` ${unit}` : ""}</span>
       </div>
     );
+  } else if (t === "time") {
+    input = (
+      <input type="time" value={v || p.value} onChange={(e) => e.target.value && onSet(p.key, e.target.value)}
+        className="h-10 w-36 rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-[15px] tabular-nums focus:border-indigo-500 focus:outline-none" />
+    );
   } else if (t === "color") {
     input = (
       <div className="flex items-center gap-2">
