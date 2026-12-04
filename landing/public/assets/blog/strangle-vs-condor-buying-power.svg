@@ -1,0 +1,20 @@
+<svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Two pairs of bars on one dollar scale, per one-lot, for the hypothetical 48/52 short strangle and 46/48/52/54 iron condor on XYZ at 50. Held at the fill: the condor reduces buying power by 97 dollars, its width less its credit; the strangle, under one illustrative exchange-minimum formula, holds 800 dollars: a 1,075 dollar requirement less its 275 dollar credit, a figure brokers set themselves and recalculate as the stock moves. Lost if XYZ closes at 40 or at 60: the condor loses 97 dollars, its floor, and the strangle loses 525 dollars, and more the further it travels.">
+  <rect width="720" height="340" fill="#FFFFFF"/>
+  <!-- what the account holds at the fill -->
+  <text x="170" y="40" font-size="15" fill="#767B8E">net held (illustrative)</text>
+  <text x="156" y="79" font-size="16" font-weight="600" text-anchor="end" fill="#14151C">condor</text>
+  <rect x="170" y="56" width="41.5" height="34" fill="#767B8E" fill-opacity="0.85"/>
+  <text x="221.5" y="79" font-size="16" font-weight="600" fill="#14151C">$97</text>
+  <text x="156" y="125" font-size="16" font-weight="600" text-anchor="end" fill="#14151C">strangle</text>
+  <rect x="170" y="102" width="342.3" height="34" fill="#767B8E" fill-opacity="0.85"/>
+  <text x="522.3" y="125" font-size="16" font-weight="600" fill="#14151C">$800</text>
+  <!-- what a ten dollar move costs at expiration -->
+  <text x="170" y="190" font-size="15" fill="#767B8E">loss at 40 or 60</text>
+  <text x="156" y="229" font-size="16" font-weight="600" text-anchor="end" fill="#14151C">condor</text>
+  <rect x="170" y="206" width="41.5" height="34" fill="#B4485C" fill-opacity="0.85"/>
+  <text x="221.5" y="229" font-size="16" font-weight="600" fill="#14151C">$97</text>
+  <text x="156" y="275" font-size="16" font-weight="600" text-anchor="end" fill="#14151C">strangle</text>
+  <rect x="170" y="252" width="224.7" height="34" fill="#B4485C" fill-opacity="0.85"/>
+  <text x="404.7" y="275" font-size="16" font-weight="600" fill="#14151C">$525</text>
+  <line x1="170" y1="50" x2="170" y2="310" stroke="#C9CEDC" stroke-width="1.5"/>
+</svg>
