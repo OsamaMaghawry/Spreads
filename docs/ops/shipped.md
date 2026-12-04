@@ -3,6 +3,8 @@
 One line per change that reached `main`. What a user can now do, in plain
 English. Newest first.
 
+- 2026-12-04 · New blog post: short strangle vs iron condor — the same short strikes with and without bought wings, credit, buying power and max loss on one hypothetical chain, with two diagrams (`7e4a0d9`, published `a2a4127`).
+- 2026-12-04 · Three blog posts (assignment risk on a credit spread, naked call risk, limit orders not filling) gain a "Related" link to a not-yet-indexed post — pin risk, short strangle vs iron condor, long call butterfly (`d8e5b3d`, published `f502c4c`).
 - 2026-10-06 · New blog post: the diagonal spread explained, with two diagrams comparing it to a calendar spread (`4cef92c`).
 - 2026-09-28 · New blog post: the wheel strategy explained, with two diagrams, and a cross-link from the covered-call post (`9a76e9d`).
 - 2026-09-27 · The Saturday weekly digest no longer goes silent for
