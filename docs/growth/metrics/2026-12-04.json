@@ -687,7 +687,7 @@
     "notIndexed": [
       {
         "url": "https://deltamint.app/blog/investing",
-        "coverage": "URL is unknown to Google",
+        "coverage": "Discovered - currently not indexed",
         "lastCrawl": null
       },
       {
@@ -707,12 +707,12 @@
       },
       {
         "url": "https://deltamint.app/blog/pin-risk-options-expiration",
-        "coverage": "URL is unknown to Google",
+        "coverage": "Discovered - currently not indexed",
         "lastCrawl": null
       },
       {
         "url": "https://deltamint.app/blog/long-straddle-break-even",
-        "coverage": "URL is unknown to Google",
+        "coverage": "Discovered - currently not indexed",
         "lastCrawl": null
       },
       {
@@ -727,7 +727,7 @@
       },
       {
         "url": "https://deltamint.app/blog/put-call-parity",
-        "coverage": "Discovered - currently not indexed",
+        "coverage": "URL is unknown to Google",
         "lastCrawl": null
       },
       {
@@ -737,7 +737,7 @@
       },
       {
         "url": "https://deltamint.app/blog/iron-butterfly-explained",
-        "coverage": "URL is unknown to Google",
+        "coverage": "Discovered - currently not indexed",
         "lastCrawl": null
       },
       {
@@ -762,7 +762,7 @@
       },
       {
         "url": "https://deltamint.app/blog/options-win-rate-misleading",
-        "coverage": "Discovered - currently not indexed",
+        "coverage": "URL is unknown to Google",
         "lastCrawl": null
       },
       {
@@ -772,22 +772,22 @@
       },
       {
         "url": "https://deltamint.app/blog/sell-puts-to-buy-stock",
-        "coverage": "Discovered - currently not indexed",
+        "coverage": "URL is unknown to Google",
         "lastCrawl": null
       },
       {
         "url": "https://deltamint.app/blog/pmcc-vs-covered-call",
-        "coverage": "URL is unknown to Google",
+        "coverage": "Discovered - currently not indexed",
         "lastCrawl": null
       },
       {
         "url": "https://deltamint.app/blog/stock-replacement-strategy",
-        "coverage": "URL is unknown to Google",
+        "coverage": "Discovered - currently not indexed",
         "lastCrawl": null
       },
       {
         "url": "https://deltamint.app/blog/leaps-options-explained",
-        "coverage": "URL is unknown to Google",
+        "coverage": "Discovered - currently not indexed",
         "lastCrawl": null
       }
     ],
@@ -808,12 +808,8 @@
       }
     },
     "indexNow": {
-      "sent": 2,
-      "status": 200,
-      "urls": [
-        "https://deltamint.app/blog/short-strangle-vs-iron-condor",
-        "https://deltamint.app/blog/broken-wing-butterfly"
-      ]
+      "sent": 0,
+      "urls": []
     }
   },
   "analytics": {

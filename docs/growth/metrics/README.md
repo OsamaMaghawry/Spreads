@@ -8,28 +8,28 @@ is not connected yet, not zero.
 
 - Search Console, last 28 days: 390 impressions, 1 clicks, CTR 0.3%
 - Indexing: 77 of 98 sitemap URLs indexed
-  - not indexed: https://deltamint.app/blog/investing (URL is unknown to Google)
+  - not indexed: https://deltamint.app/blog/investing (Discovered - currently not indexed)
   - not indexed: https://deltamint.app/blog/short-strangle-vs-iron-condor (URL is unknown to Google)
   - not indexed: https://deltamint.app/blog/broken-wing-butterfly (URL is unknown to Google)
   - not indexed: https://deltamint.app/blog/long-call-butterfly (Discovered - currently not indexed)
-  - not indexed: https://deltamint.app/blog/pin-risk-options-expiration (URL is unknown to Google)
-  - not indexed: https://deltamint.app/blog/long-straddle-break-even (URL is unknown to Google)
+  - not indexed: https://deltamint.app/blog/pin-risk-options-expiration (Discovered - currently not indexed)
+  - not indexed: https://deltamint.app/blog/long-straddle-break-even (Discovered - currently not indexed)
   - not indexed: https://deltamint.app/blog/bull-call-spread-explained (URL is unknown to Google)
   - not indexed: https://deltamint.app/blog/expected-move-options (URL is unknown to Google)
-  - not indexed: https://deltamint.app/blog/put-call-parity (Discovered - currently not indexed)
+  - not indexed: https://deltamint.app/blog/put-call-parity (URL is unknown to Google)
   - not indexed: https://deltamint.app/blog/options-approval-levels (Discovered - currently not indexed)
-  - not indexed: https://deltamint.app/blog/iron-butterfly-explained (URL is unknown to Google)
+  - not indexed: https://deltamint.app/blog/iron-butterfly-explained (Discovered - currently not indexed)
   - not indexed: https://deltamint.app/blog/debit-spread-vs-credit-spread (URL is unknown to Google)
   - not indexed: https://deltamint.app/blog/options-screener-limitations (URL is unknown to Google)
   - not indexed: https://deltamint.app/blog/annualized-return-options-small-sample (URL is unknown to Google)
   - not indexed: https://deltamint.app/blog/credit-spread-premium-capture (Discovered - currently not indexed)
-  - not indexed: https://deltamint.app/blog/options-win-rate-misleading (Discovered - currently not indexed)
+  - not indexed: https://deltamint.app/blog/options-win-rate-misleading (URL is unknown to Google)
   - not indexed: https://deltamint.app/blog/capital-at-risk-options-portfolio (Discovered - currently not indexed)
-  - not indexed: https://deltamint.app/blog/sell-puts-to-buy-stock (Discovered - currently not indexed)
-  - not indexed: https://deltamint.app/blog/pmcc-vs-covered-call (URL is unknown to Google)
-  - not indexed: https://deltamint.app/blog/stock-replacement-strategy (URL is unknown to Google)
-  - not indexed: https://deltamint.app/blog/leaps-options-explained (URL is unknown to Google)
-- Submitted today: Google sitemap NOT submitted: Search Console refused (403). Give deltamint-metrics@deltamint-metrics.iam.gserviceaccount.com "Full" permission: Search Console → Settings → Users and permissions.; Google last read it 2026-12-04; 2 URL(s) sent to Bing and others via IndexNow
+  - not indexed: https://deltamint.app/blog/sell-puts-to-buy-stock (URL is unknown to Google)
+  - not indexed: https://deltamint.app/blog/pmcc-vs-covered-call (Discovered - currently not indexed)
+  - not indexed: https://deltamint.app/blog/stock-replacement-strategy (Discovered - currently not indexed)
+  - not indexed: https://deltamint.app/blog/leaps-options-explained (Discovered - currently not indexed)
+- Submitted today: Google sitemap NOT submitted: Search Console refused (403). Give deltamint-metrics@deltamint-metrics.iam.gserviceaccount.com "Full" permission: Search Console → Settings → Users and permissions.; Google last read it 2026-12-04; 0 URL(s) sent to Bing and others via IndexNow
 - GA4, last 28 days: ga4 not configured
 - Funnel: 4 signed up (0 this week) → 3 connected → 3 traded → 1 traded live → 0 paying
 - Target (docs/growth/plan-100.md): 100 paying by 2026-12-31.
