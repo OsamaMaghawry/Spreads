@@ -114,6 +114,8 @@ belong to each broker and vary too much to state as a rule.
 
 Related: [naked call risk](/blog/naked-call-risk) covers the routine trades that can leave a covered call uncovered while the call stays open.
 
+Related: [short strangle vs iron condor](/blog/short-strangle-vs-iron-condor) works one illustrative uncovered-option requirement for a put and a call sold together, beside the same strikes with wings.
+
 ## Example: one hypothetical account, short the same 50 put two ways
 
 Take a hypothetical margin account with $10,000 in cash and nothing open, so

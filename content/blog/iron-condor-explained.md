@@ -129,6 +129,8 @@ one wing that can lose. Treat that as typical practice, not a rule. Brokers
 set their own requirements, and the [buying power
 post](/blog/options-buying-power-requirement) covers how to read them.
 
+Related: [short strangle vs iron condor](/blog/short-strangle-vs-iron-condor) sells these same 48 and 52 strikes without the wings, for a 2.75 credit, with the call side uncapped and the put side bounded only by zero.
+
 Related: a [long call butterfly](/blog/long-call-butterfly) also joins two vertical spreads in one order, but it is opened for a debit, and that debit is its maximum loss.
 
 ## Can both sides of an iron condor lose before expiration?

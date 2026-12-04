@@ -1,0 +1,32 @@
+<svg viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Gain or loss at expiration, per one-lot, of two hypothetical XYZ positions that share the 48 put and 52 call short strikes. The short strangle, opened for a 2.75 credit, keeps 275 dollars between 48 and 52, crosses zero at 45.25 and 54.75, and keeps falling a dollar per share for each dollar beyond, to a 525 dollar loss at 40 and at 60. The 46/48/52/54 iron condor, opened for a 1.03 credit, keeps 103 dollars between 48 and 52 and loses no more than 97 dollars at and beyond 46 and 54. The two lines cross at 44.28 and 55.72: between those closes the strangle's result is at least the condor's, beyond them the strangle loses more.">
+  <rect width="720" height="400" fill="#FFFFFF"/>
+  <!-- legend -->
+  <line x1="140" y1="30" x2="180" y2="30" stroke="#767B8E" stroke-width="3" stroke-dasharray="8 6"/>
+  <text x="190" y="36" font-size="15" fill="#14151C">short strangle</text>
+  <line x1="400" y1="30" x2="440" y2="30" stroke="#14151C" stroke-width="4"/>
+  <text x="450" y="36" font-size="15" fill="#14151C">iron condor</text>
+  <!-- zero line and short strike guides -->
+  <line x1="80" y1="158.2" x2="660" y2="158.2" stroke="#C9CEDC" stroke-width="1.5"/>
+  <text x="72" y="163.2" font-size="15" text-anchor="end" fill="#767B8E">$0</text>
+  <line x1="312.0" y1="60" x2="312.0" y2="330" stroke="#E2E5EE" stroke-width="1.5" stroke-dasharray="3 5"/>
+  <text x="312.0" y="356" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">48</text>
+  <line x1="428.0" y1="60" x2="428.0" y2="330" stroke="#E2E5EE" stroke-width="1.5" stroke-dasharray="3 5"/>
+  <text x="428.0" y="356" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">52</text>
+  <!-- where the strangle falls below the condor floor -->
+  <polygon points="80.0,312.6 204.1,186.8 80.0,186.8" fill="#B4485C" fill-opacity="0.16"/>
+  <polygon points="660.0,312.6 535.9,186.8 660.0,186.8" fill="#B4485C" fill-opacity="0.16"/>
+  <!-- payoff lines -->
+  <path d="M80.0,312.6 L312.0,77.4 L428.0,77.4 L660.0,312.6" fill="none" stroke="#767B8E" stroke-width="3" stroke-dasharray="8 6" stroke-linejoin="round"/>
+  <path d="M80.0,186.8 L254.0,186.8 L312.0,127.9 L428.0,127.9 L486.0,186.8 L660.0,186.8" fill="none" stroke="#14151C" stroke-width="4" stroke-linejoin="round"/>
+  <!-- crossings -->
+  <circle cx="204.1" cy="186.8" r="6" fill="#FFFFFF" stroke="#14151C" stroke-width="2"/>
+  <text x="194.1" y="174.8" font-size="15" font-weight="600" text-anchor="end" fill="#14151C">44.28</text>
+  <circle cx="535.9" cy="186.8" r="6" fill="#FFFFFF" stroke="#14151C" stroke-width="2"/>
+  <text x="545.9" y="174.8" font-size="15" font-weight="600" text-anchor="start" fill="#14151C">55.72</text>
+  <!-- marked values -->
+  <text x="370.0" y="67.4" font-size="15" font-weight="600" text-anchor="middle" fill="#2E8B5F">+$275</text>
+  <text x="370.0" y="117.9" font-size="15" font-weight="600" text-anchor="middle" fill="#2E8B5F">+$103</text>
+  <text x="109.0" y="174.8" font-size="15" font-weight="600" text-anchor="middle" fill="#B4485C">-$97</text>
+  <text x="86.0" y="336.6" font-size="15" font-weight="600" text-anchor="start" fill="#B4485C">-$525</text>
+  <text x="370" y="390" font-size="15" text-anchor="middle" fill="#767B8E">XYZ at expiration</text>
+</svg>
