@@ -44,6 +44,8 @@ The common reasons an order at or near the mid does not fill:
 
 Related: [options position alerts](/blog/options-position-alerts), on why an alert on a spread's mark is partly an alert on its quote.
 
+Related: the [long call butterfly](/blog/long-call-butterfly) post prices a three-strike spread at the mid and at the natural, where a lower wing quoted 0.20 wide leaves it 0.06 worse at the natural than the iron version of the same strikes.
+
 ## What is price walking, and how does it work on a spread?
 
 Price walking is a sequence of replaced orders, each at a slightly worse price for the trader. On the hypothetical spread, a trader might start at the 0.60 mid, wait, move to 0.58, wait again, then try 0.56. The step size and the wait are the trader's choice; nothing in the market sets them.
