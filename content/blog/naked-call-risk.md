@@ -48,6 +48,8 @@ Losing the cover changes three more things:
 - **Assignment.** With no shares to deliver, a margin account is left short 100 shares at the strike, bought back at the market's price.
 - **Dividends.** Short shares owe any dividend across the ex-date, when [early exercise](/blog/early-exercise-options) of calls clusters.
 
+Related: [short strangle vs iron condor](/blog/short-strangle-vs-iron-condor) sells an uncovered call together with an uncovered put on one hypothetical chain, beside the same strikes with bought wings that cap the loss on each side.
+
 ## How does a covered call or call spread become naked?
 
 Five ordinary trades do it, and none is a decision to sell a naked call. Each is a routine step, taken in an order that leaves the short call alone for a while, or for good.

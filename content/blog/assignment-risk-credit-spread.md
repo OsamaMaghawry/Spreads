@@ -85,6 +85,8 @@ The middle case is the dangerous one: Friday's position had a defined worst case
 
 There is also a gap in the other direction. Holders can instruct their broker after the close, so an option that finished just out of the money can still be exercised if the stock moves afterwards, and one that finished just in the money may not be.
 
+Related: [pin risk at expiration](/blog/pin-risk-options-expiration) works the case where the stock closes exactly on the short strike, and the seller learns only afterwards whether none, some or all of the contracts were assigned.
+
 ## Does assignment increase the risk on a credit spread?
 
 Not the worst case: the loss is still capped at $380 for as long as the long call is held. What changes is everything around that figure:
