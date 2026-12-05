@@ -371,7 +371,7 @@ function PriceChart({
 
   // Every pane's drawings: the price's layer and each indicator pane's.
   const redrawAll = () => {
-    redrawAll();
+    layerRef.current?.update();
     indSeriesRef.current.forEach((e) => e.layer?.update());
   };
   const repaint = redrawAll;
