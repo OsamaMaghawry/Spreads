@@ -213,7 +213,9 @@ export function cleanDrawings(list) {
       (d.type !== "text" || (typeof d.text === "string" && d.text.trim())))
     .map((d) => ({
       id: d.id, type: d.type, points: d.points.map((p) => ({ time: p.time, price: p.price })), color: COLORS.includes(d.color) ? d.color : COLORS[0],
-      ...(d.type === "text" ? { text: d.text.trim().slice(0, TEXT_MAX) } : {})
+      ...(d.type === "text" ? { text: d.text.trim().slice(0, TEXT_MAX) } : {}),
+      // Drawn in an indicator's pane: that indicator's id (none: on the price).
+      ...(typeof d.pane === "string" && d.pane ? { pane: d.pane.slice(0, 64) } : {})
     }))
     .slice(-DRAWINGS_MAX);
 }
