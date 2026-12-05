@@ -369,7 +369,43 @@ function PriceChart({
   const [editing, setEditing] = useState(null);
   symbolRef.current = symbol;
 
-  const repaint = () => layerRef.current?.update();
+  // Every pane's drawings: the price's layer and each indicator pane's.
+  const redrawAll = () => {
+    redrawAll();
+    indSeriesRef.current.forEach((e) => e.layer?.update());
+  };
+  const repaint = redrawAll;
+  // The panes as they sit in the chart's box (3 Dec, the owner: "allow to draw
+  // on any window"): each one's top and bottom, the series its prices map
+  // through, its drawing layer, and the indicator it holds (none: the price).
+  const panesNow = () => {
+    const chart = chartRef.current;
+    const box = boxRef.current;
+    if (!chart || !box) return [];
+    const br = box.getBoundingClientRect();
+    const own = indSeriesRef.current.filter(({ ind }) => INDICATORS[ind.type].pane === "own");
+    let top = 0;
+    return chart.panes().map((p, i) => {
+      const r = p.getHTMLElement()?.getBoundingClientRect();
+      const t = r ? r.top - br.top : top;
+      const h = r ? r.height : p.getHeight();
+      top = t + h + 1;
+      const e = i === 0 ? null : own[i - 1];
+      return i === 0
+        ? { top: t, bottom: t + h, pane: undefined, series: candlesRef.current, layer: layerRef.current }
+        : { top: t, bottom: t + h, pane: e?.ind.id, series: e?.series[0] || null, layer: e?.layer || null };
+    });
+  };
+  const paneAtY = (y) => panesNow().find((w) => y >= w.top && y < w.bottom && w.series && w.layer) || null;
+  const paneOf = (id) => panesNow().find((w) => w.pane === id && w.series && w.layer) || null;
+  /** The drawing under a point of the box, in whichever pane it is: { hit, where } or null. */
+  const drawingAt = (x, y) => {
+    const where = paneAtY(y);
+    if (!where) return null;
+    const list = drawingsRef.current.filter((d) => (d.pane || undefined) === where.pane);
+    const hit = hitTest(list, (pt) => where.layer.xy(pt), x, y - where.top);
+    return hit ? { hit, where } : null;
+  };
   const setTool = (t) => { toolRef.current = t; setToolState(t); draftRef.current = null; setDrafting(false); repaint(); };
   const select = (id) => { selectedRef.current = id; setSelectedState(id); repaint(); };
   // Drawings are saved per symbol, in this browser and with the account
@@ -381,7 +417,7 @@ function PriceChart({
     setDrawings(next);
     saveDrawings(symbolRef.current, next, spaceRef.current);
     savePref(`${SPACE[spaceRef.current].drawPref}:${symbolRef.current}`, cleanDrawings(next));
-    layerRef.current?.update();
+    redrawAll();
   }, []);
 
   // The chart itself, once, with the drawing layer on the candles.
@@ -438,7 +474,7 @@ function PriceChart({
     volumeRef.current = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "volume", lastValueVisible: false, priceLineVisible: false });
     chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
     const layer = new DrawingLayer(() => ({
-      drawings: drawingsRef.current, draft: draftRef.current, selected: selectedRef.current, times: timesRef.current, step: stepRef.current,
+      drawings: drawingsRef.current.filter((d) => !d.pane), draft: draftRef.current?.pane ? null : draftRef.current, selected: selectedRef.current, times: timesRef.current, step: stepRef.current,
       events: placedRef.current, hover: hoverIdRef.current,
       // A futures chart's contract, for what a measured move is worth per contract.
       contract: cryptoRef.current === "cme" ? symbolRef.current : null,
@@ -461,23 +497,22 @@ function PriceChart({
     chartRef.current = chart;
 
     // A pane position as a stored point: the moment under x, the price under y.
-    const pointAt = (x, y) => {
+    // In a given pane (`where`, from panesNow), or the one under y.
+    const pointAt = (x, y, where = paneAtY(y)) => {
+      if (!where) return null;
       const logical = logicalAtX(chart.timeScale(), x);
-      const price = candles.coordinateToPrice(y);
+      const price = where.series.coordinateToPrice(y - where.top);
       const time = logical === null ? null : logicalToTime(timesRef.current, logical, stepRef.current);
       return time === null || price === null ? null : { time, price };
     };
-    const xy = (p) => layer.xy(p);
 
     const box = boxRef.current;
     const local = (e) => {
       const r = box.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
-    // Inside the candles' pane, not on the price or time axis, nor an
-    // indicator's pane below.
-    const inPane = (x, y) => x >= 0 && y >= 0 && x <= chart.timeScale().width() &&
-      y <= (chart.panes()[0]?.getHeight() ?? box.clientHeight - chart.timeScale().height());
+    // Inside a pane, the price's or an indicator's, not on the price or time axis.
+    const inPane = (x, y) => x >= 0 && x <= chart.timeScale().width() && !!paneAtY(y);
 
     // The second point follows the pointer until it is placed.
     const onMove = (param) => {
@@ -526,8 +561,13 @@ function PriceChart({
         setHover(badge ? { event: badge.event, x: badge.dot ? badge.x : badge.x + badge.w / 2, y: badge.y } : null);
         repaint();
       }
-      if (!draftRef.current || !param.point) return;
-      const p = pointAt(param.point.x, param.point.y);
+    };
+    // The second point follows the pointer, in the pane the drawing began in.
+    const onDraftMove = (e) => {
+      if (!draftRef.current) return;
+      const { x, y } = local(e);
+      const where = paneOf(draftRef.current.pane);
+      const p = where && pointAt(x, y, where);
       if (!p) return;
       draftRef.current = { ...draftRef.current, points: [draftRef.current.points[0], p] };
       repaint();
@@ -566,19 +606,22 @@ function PriceChart({
       const { x, y } = local(e);
       const moved = press && Math.hypot(x - press.x, y - press.y) > 4;
       const started = press?.startedDraft;
+      const pressedIn = press?.where;
       press = null;
       const t = toolRef.current;
-      const p = pointAt(Math.min(Math.max(x, 0), chart.timeScale().width()), y);
+      const where = draftRef.current ? paneOf(draftRef.current.pane) : pressedIn;
+      const p = where && pointAt(Math.min(Math.max(x, 0), chart.timeScale().width()), y, where);
       if (!p || t === "cursor") return;
+      const pane = where.pane ? { pane: where.pane } : {};
       if (t === "text") {
         // Placed empty, then typed into where it sits (Enter keeps it).
-        const d = { id: newId(), type: "text", points: [p], color: colorRef.current, text: "" };
+        const d = { id: newId(), type: "text", points: [p], color: colorRef.current, text: "", ...pane };
         place(d);
         setEditing({ id: d.id, x, y, value: "" });
         return;
       }
       if (pointsFor(t) === 1) {
-        place({ id: newId(), type: t, points: [p], color: colorRef.current });
+        place({ id: newId(), type: t, points: [p], color: colorRef.current, ...pane });
         return;
       }
       if (!draftRef.current || (started && !moved)) return; // a click at the first point: wait for the second
@@ -593,7 +636,7 @@ function PriceChart({
     const onDragMove = (e) => {
       if (!drag) return;
       const { x, y } = local(e);
-      const p = pointAt(x, y);
+      const p = pointAt(x, y, drag.where);
       if (!p) return;
       drawingsRef.current = drawingsRef.current.map((d) => (d.id === drag.id ? moveDrawing(drag.original, drag.handle, drag.start, p, { times: timesRef.current, step: stepRef.current }) : d));
       repaint();
@@ -611,23 +654,25 @@ function PriceChart({
       if (!inPane(x, y)) return;
       const t = toolRef.current;
       if (t !== "cursor") {
-        const p = pointAt(x, y);
+        const where = draftRef.current ? paneOf(draftRef.current.pane) : paneAtY(y);
+        const p = where && pointAt(x, y, where);
         if (!p) return;
         e.stopPropagation();
         hold();
         let startedDraft = false;
         if (pointsFor(t) === 2 && !draftRef.current) {
-          draftRef.current = { id: "draft", type: t, points: [p, p], color: colorRef.current };
+          draftRef.current = { id: "draft", type: t, points: [p, p], color: colorRef.current, ...(where.pane ? { pane: where.pane } : {}) };
           setDrafting(true);
           repaint();
           startedDraft = true;
         }
-        press = { x, y, startedDraft };
+        press = { x, y, startedDraft, where };
         window.addEventListener("pointerup", onPlaceUp);
         return;
       }
-      const hit = hitTest(drawingsRef.current, xy, x, y);
-      const start = hit && pointAt(x, y);
+      const found = drawingAt(x, y);
+      const hit = found?.hit;
+      const start = hit && pointAt(x, y, found.where);
       // A finger near a drawing that is not chosen yet chooses it and the
       // chart moves as usual; only a chosen one is dragged by a finger.
       if (hit && e.pointerType === "touch" && selectedRef.current !== hit.id) {
@@ -645,15 +690,15 @@ function PriceChart({
       e.stopPropagation();
       hold();
       select(hit.id);
-      drag = { id: hit.id, handle: hit.handle, start, original: drawingsRef.current.find((d) => d.id === hit.id) };
+      drag = { id: hit.id, handle: hit.handle, start, where: found.where, original: drawingsRef.current.find((d) => d.id === hit.id) };
       window.addEventListener("pointermove", onDragMove);
       window.addEventListener("pointerup", onDragEnd, { once: true });
     };
     // Double-click a note to change its words.
     const onDouble = (e) => {
       const { x, y } = local(e);
-      const hit = hitTest(drawingsRef.current, xy, x, y);
-      const d = hit && drawingsRef.current.find((k) => k.id === hit.id);
+      const found = drawingAt(x, y);
+      const d = found && drawingsRef.current.find((k) => k.id === found.hit.id);
       if (!d && toolRef.current === "cursor") {
         // An indicator's line: its settings, as on TradingView.
         const ind = indAtRef.current(x, y);
@@ -662,8 +707,8 @@ function PriceChart({
       }
       if (!d || d.type !== "text") return;
       e.stopPropagation();
-      const at = xy(d.points[0]);
-      if (at) setEditing({ id: d.id, x: at.x, y: at.y, value: d.text || "" });
+      const at = found.where.layer.xy(d.points[0]);
+      if (at) setEditing({ id: d.id, x: at.x, y: at.y + found.where.top, value: d.text || "" });
     };
     box.addEventListener("dblclick", onDouble, true);
     // The same press, as the mouse and touch events the chart also listens to.
@@ -688,6 +733,7 @@ function PriceChart({
     box.addEventListener("mouseup", lifted, true);
     box.addEventListener("wheel", lifted, { capture: true, passive: true });
     box.addEventListener("pointerdown", onDown, true);
+    box.addEventListener("pointermove", onDraftMove);
     box.addEventListener("mousedown", swallowIfHeld, true);
     box.addEventListener("touchstart", swallowIfHeld, true);
 
@@ -695,6 +741,7 @@ function PriceChart({
       chart.unsubscribeCrosshairMove(onMove);
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange);
       box.removeEventListener("pointerdown", onDown, true);
+      box.removeEventListener("pointermove", onDraftMove);
       box.removeEventListener("dblclick", onDouble, true);
       box.removeEventListener("mousedown", swallowIfHeld, true);
       box.removeEventListener("touchstart", swallowIfHeld, true);
@@ -728,7 +775,7 @@ function PriceChart({
     setDrawings(list);
     setSelectedState(null);
     setConfirmClear(false);
-    layerRef.current?.update();
+    redrawAll();
     const key = `${SPACE[sp].drawPref}:${symbol}`;
     const liveKey = `drawings:${symbol}`;
     const version = drawVersion.current;
@@ -749,7 +796,7 @@ function PriceChart({
       drawingsRef.current = s.value;
       setDrawings(s.value);
       saveDrawings(symbol, s.value, sp);
-      layerRef.current?.update();
+      redrawAll();
     }).catch(() => {});
     return () => { alive = false; };
   }, [symbol, space]);
@@ -867,7 +914,7 @@ function PriceChart({
     const until = cursorRef.current;
     const all = [...ECON, ...earningsRef.current].filter((e) => !until || e.time < until);
     placedRef.current = placeEvents(all, shownRef.current, timesRef.current, stepRef.current);
-    layerRef.current?.update();
+    redrawAll();
   }, []);
 
   const show = useCallback(() => {
@@ -1107,7 +1154,17 @@ function PriceChart({
       for (const level of sample.levels || []) {
         series[0]?.createPriceLine({ price: level, color: "#94a3b8", lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false });
       }
-      return { ind, series, widths: sample.lines.map((l) => (l.kind === "histogram" || l.kind === "candles" ? 0 : l.width || 1.5)), colors: (sample.lines.length ? sample.lines : sample.legend || []).map((l) => l.color || "#94a3b8") };
+      // Its pane's drawings, on its first series' scale (drawingLayer.js).
+      let layer = null;
+      if (own && series[0]) {
+        const id = ind.id;
+        layer = new DrawingLayer(() => ({
+          drawings: drawingsRef.current.filter((d) => d.pane === id), draft: draftRef.current?.pane === id ? draftRef.current : null,
+          selected: selectedRef.current, times: timesRef.current, step: stepRef.current
+        }));
+        series[0].attachPrimitive(layer);
+      }
+      return { ind, series, layer, widths: sample.lines.map((l) => (l.kind === "histogram" || l.kind === "candles" ? 0 : l.width || 1.5)), colors: (sample.lines.length ? sample.lines : sample.legend || []).map((l) => l.color || "#94a3b8") };
     });
     // On a phone the price gets more of the height.
     chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? (phone ? 5 : 3) : 1));
@@ -1664,6 +1721,13 @@ function PriceChart({
     const y = clientY - r.top;
     const logical = logicalAtX(chart.timeScale(), x);
     const time = logical === null ? null : logicalToTime(timesRef.current, logical, stepRef.current);
+    // A drawing, in whichever pane: its menu.
+    const onDrawing = drawingAt(x, y);
+    if (onDrawing) {
+      const at = onDrawing.where;
+      setMenuAt({ x: clientX, y: clientY, price: at.series.coordinateToPrice(y - at.top), time, candle: null, drawing: drawingsRef.current.find((d) => d.id === onDrawing.hit.id) });
+      return;
+    }
     // A lower pane: its indicator.
     const h0 = chart.panes()[0]?.getHeight() ?? box.clientHeight;
     if (y > h0) {
@@ -1678,9 +1742,6 @@ function PriceChart({
     const n = timesRef.current.length;
     const candle = logical === null || !n ? null : timesRef.current[Math.max(0, Math.min(n - 1, Math.round(logical)))];
     const base = { x: clientX, y: clientY, price, time, candle };
-    const xy = layerRef.current ? (pt) => layerRef.current.xy(pt) : null;
-    const drawing = xy ? hitTest(drawingsRef.current, xy, x, y) : null;
-    if (drawing) { setMenuAt({ ...base, drawing: drawingsRef.current.find((d) => d.id === (drawing.id ?? drawing)) || drawing }); return; }
     // An indicator's line, a big trade (the Big trades indicator's) or the volume profile: its own menu.
     const ind = indicatorAt(x, y);
     if (ind) { setMenuAt({ ...base, ind }); return; }
