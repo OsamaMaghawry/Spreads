@@ -1,0 +1,23 @@
+<svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="The value of a hypothetical at-the-money put that expires today, with the underlying sitting on the strike all session. It is priced at 1.20 at the 9:30 a.m. open and falls to zero at the 4:00 p.m. close along a curve that is shallow in the morning and steep at the end: half of its value, 0.60, is still there at 2:22 p.m., with about a quarter of the session left.">
+  <rect width="720" height="320" fill="#FFFFFF"/>
+
+  <!-- axes -->
+  <line x1="80" y1="260" x2="660" y2="260" stroke="#767B8E" stroke-width="2"/>
+  <line x1="80" y1="50" x2="80" y2="260" stroke="#767B8E" stroke-width="2"/>
+  <text x="80" y="288" font-size="16" font-weight="600" text-anchor="middle" fill="#14151C">9:30</text>
+  <text x="640" y="288" font-size="16" font-weight="600" text-anchor="middle" fill="#14151C">4:00 close</text>
+  <text x="70" y="65" font-size="16" font-weight="600" text-anchor="end" fill="#14151C">1.20</text>
+  <text x="70" y="265" font-size="16" text-anchor="end" fill="#767B8E">0</text>
+
+  <!-- half-value guide -->
+  <line x1="80" y1="160" x2="500" y2="160" stroke="#767B8E" stroke-width="2" stroke-dasharray="7 6"/>
+  <line x1="500" y1="160" x2="500" y2="260" stroke="#767B8E" stroke-width="2" stroke-dasharray="7 6"/>
+
+  <!-- value curve -->
+  <polyline points="80.0,60.0 123.1,67.8 166.2,76.0 209.2,84.6 252.3,93.6 295.4,103.1 338.5,113.2 381.5,124.1 424.6,136.0 467.7,149.1 510.8,163.9 553.8,181.6 575.4,192.1 596.9,204.5 611.3,214.7 618.5,220.8 625.6,228.0 631.4,235.2 635.7,242.5 638.6,249.9 640.0,260.0" fill="none" stroke="#14151C" stroke-width="3" stroke-linejoin="round"/>
+
+  <circle cx="500" cy="160" r="7" fill="#B4485C"/>
+  <text x="512" y="148" font-size="16" font-weight="600" fill="#B4485C">0.60 at 2:22</text>
+
+  <text x="380" y="36" font-size="16" text-anchor="middle" fill="#767B8E">put value, underlying on the strike</text>
+</svg>
