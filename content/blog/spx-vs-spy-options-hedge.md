@@ -36,6 +36,8 @@ The differences that matter to a hedger are mechanical:
 
 A buyer of a put does not face assignment in either case. The early-exercise difference matters to the other side of the trade, which is why it shows up in spreads and sold options rather than in a simple bought hedge.
 
+Related: [0DTE options at expiration](/blog/0dte-options-expiration-settlement) follows one same-day put spread on each kind of contract through the close, into a cash entry on one account and 1,000 shares on the other.
+
 ## A smaller contract hedges in finer steps
 
 The numbers below are hypothetical. An account holds $100,000 of stocks and assumes, for the example, that the holdings move one-for-one with the S&P 500. That assumption is the weakest part of any index hedge, and the next section returns to it.

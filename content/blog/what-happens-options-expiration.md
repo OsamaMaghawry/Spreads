@@ -60,6 +60,8 @@ options disclosures that they may close, or decline to exercise, expiring
 positions an account could not support. The OCC rule is the default, and the
 agreement a customer signed with their broker sets the rest.
 
+Related: [0DTE options at expiration](/blog/0dte-options-expiration-settlement), on how a same-day contract settles when it is cash-settled on an index or share-settled on a fund.
+
 ## Can you stop an in-the-money option from being exercised?
 
 The automatic result can be reversed by filing a **contrary exercise
