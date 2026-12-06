@@ -40,6 +40,8 @@ behind each short option:
 Whatever the buyer of those two options could make, the seller of a strangle
 can lose, which is why the call side has no ceiling.
 
+Related: [long strangle vs long straddle](/blog/long-strangle-vs-long-straddle) takes the buyer's side: a long 48/52 strangle beside a long straddle, priced on a different hypothetical chain.
+
 ## Example: the 48/52 strangle and the 46/48/52/54 condor on one chain
 
 Take the 30-day expiration on the hypothetical chain from the condor post,

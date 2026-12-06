@@ -116,7 +116,7 @@ The short side of the same structure, a short straddle, is the body of an [iron 
 
 **Can a long straddle lose money if the stock moves?** Yes. A move smaller than the distance to a break-even loses part of the debit, and a fall in implied volatility can cost more than a modest move gains.
 
-**What is the difference between a straddle and a strangle?** A strangle buys the call and the put at different strikes, usually both out of the money, so it costs less and its break-evens sit further apart.
+**What is the difference between a straddle and a strangle?** A [strangle](/blog/long-strangle-vs-long-straddle) buys the call and the put at different strikes, usually both out of the money, so it costs less and its break-evens sit further apart.
 
 ## The bottom line
 
