@@ -3,7 +3,7 @@ title: "Diagonal spread explained: a calendar with a tilt"
 slug: diagonal-spread-explained
 search_title: "Diagonal Spread: How It Works vs a Calendar Spread"
 excerpt: A diagonal spread sells a near expiration and buys a later one at a different strike, which keeps a calendar's time decay but tilts its payoff toward one side of the stock price.
-meta_description: "A diagonal spread priced on one hypothetical call: the debit, a payoff that tilts, a break-even found by pricing, and how it differs from a calendar."
+meta_description: "A diagonal spread sells a near option and buys a later one at another strike. One hypothetical call diagonal priced: the debit, the tilt, the break-even."
 author: Osama Safwat Maghawry
 category: income
 series_order: 26
@@ -35,6 +35,8 @@ The legs are a long 60-day call at the 48 strike and a short 30-day call at the 
 | Net | **Debit** | | | **2.80** |
 
 The trader pays 4.27 and receives 1.47, a net debit of 2.80, or $280 per spread. These are model values standing in for midpoint marks. A real fill crosses the [bid-ask spread](/blog/options-bid-ask-spread) on each leg, so the debit actually paid is usually somewhat higher.
+
+Related: [debit spread vs credit spread](/blog/debit-spread-vs-credit-spread) shows a call debit spread and a put credit spread on the same two strikes, which end with nearly the same payoff at expiration.
 
 The legs also differ in how they respond to the stock. At the start the long 48 call has a delta of about 0.63 and the short 52 call about 0.39, so the pair is net long roughly 0.24 per share, or $24 per spread for each $1 the stock moves. That figure changes as the stock moves and as time passes. A calendar at the strike starts closer to zero, the first sign the two structures differ.
 

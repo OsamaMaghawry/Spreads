@@ -3,7 +3,7 @@ title: "Collar option strategy: the floor, the cap and the day after expiry"
 search_title: "Collar Option Strategy: Floor, Cap and the Zero Cost Collar"
 slug: collar-option-strategy
 excerpt: A collar is 100 shares held with a put bought below the stock and a call sold above it, so the position has a floor and a cap until the options expire.
-meta_description: "Collar option strategy: 100 shares, a put bought below and a call sold above. Worked example: the floor, the cap, the break-even, why zero cost is one fill."
+meta_description: "Collar option strategy: a covered call plus a protective put on 100 shares. Worked example: the floor, the cap, the break-even, the day after expiry."
 author: Osama Safwat Maghawry
 category: hedging
 series_order: 32
@@ -90,6 +90,8 @@ A collar is three lines in an account: 100 shares, one long put and one short ca
 At $58.00 the collar is at its cap: the call holder takes the shares for $54.00 and the $4.00 above that never reaches the account. At $43.00 it is at its floor: the put sells the shares for $46.00, and the put's $3.00 of value offsets the shares' loss below that, realised as the difference between $46 and $43.
 
 In the middle column both options expire and the shares stay. A long equity put that closes at least $0.01 in the money is usually exercised automatically under the Options Clearing Corporation's exercise-by-exception rule, unless its holder tells the broker otherwise before the cutoff. A short call that closes in the money is very likely to be [assigned](/blog/option-assignment-what-happens), because the call's holders are exercised the same way, and the writer cannot instruct or prevent it.
+
+Related: [pin risk at options expiration](/blog/pin-risk-options-expiration) follows the case between these columns: the stock closes on a short option's strike, and the seller learns only afterwards whether it was exercised.
 
 ## What does the account hold the day after a collar expires?
 
