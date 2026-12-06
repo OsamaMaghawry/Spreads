@@ -1,0 +1,51 @@
+<svg viewBox="0 0 720 370" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Prices at which a hypothetical XYZ 50 long straddle bought for 3.49 and a 48/52 long strangle bought for 1.84 are each worth their cost again, by days left, with implied volatility held at 30%. With 23 days left the two ranges almost coincide: about 47.56 to 51.94 for the straddle and 47.53 to 51.88 for the strangle. With 15 days left they are 46.89 to 52.81 and 46.82 to 52.81. With 7 days left the strangle's range starts to widen, 46.35 to 53.48 against 46.54 to 53.35. At expiration the strangle needs 46.16 or 53.84, the straddle 46.51 or 53.49.">
+  <rect width="720" height="370" fill="#FFFFFF"/>
+
+  <!-- legend -->
+  <line x1="170" y1="30" x2="210" y2="30" stroke="#14151C" stroke-width="5"/>
+  <text x="220" y="36" font-size="15" fill="#14151C">straddle</text>
+  <line x1="420" y1="30" x2="460" y2="30" stroke="#767B8E" stroke-width="5"/>
+  <text x="470" y="36" font-size="15" fill="#14151C">strangle</text>
+
+  <!-- guides at 48, 50, 52 -->
+  <line x1="260" y1="62" x2="260" y2="325" stroke="#E2E5EE" stroke-width="1.5" stroke-dasharray="3 5"/>
+  <line x1="400" y1="62" x2="400" y2="325" stroke="#C9CEDC" stroke-width="1.5" stroke-dasharray="3 5"/>
+  <line x1="540" y1="62" x2="540" y2="325" stroke="#E2E5EE" stroke-width="1.5" stroke-dasharray="3 5"/>
+
+  <!-- row labels -->
+  <text x="112" y="94" font-size="15" text-anchor="end" fill="#767B8E">23 days</text>
+  <text x="112" y="159" font-size="15" text-anchor="end" fill="#767B8E">15 days</text>
+  <text x="112" y="224" font-size="15" text-anchor="end" fill="#767B8E">7 days</text>
+  <text x="112" y="289" font-size="15" font-weight="600" text-anchor="end" fill="#14151C">expiry</text>
+
+  <!-- 23 days left -->
+  <line x1="229.2" y1="80" x2="535.8" y2="80" stroke="#14151C" stroke-width="5"/>
+  <circle cx="229.2" cy="80" r="5" fill="#14151C"/><circle cx="535.8" cy="80" r="5" fill="#14151C"/>
+  <line x1="227.1" y1="98" x2="531.6" y2="98" stroke="#767B8E" stroke-width="5"/>
+  <circle cx="227.1" cy="98" r="5" fill="#767B8E"/><circle cx="531.6" cy="98" r="5" fill="#767B8E"/>
+
+  <!-- 15 days left -->
+  <line x1="182.3" y1="145" x2="596.7" y2="145" stroke="#14151C" stroke-width="5"/>
+  <circle cx="182.3" cy="145" r="5" fill="#14151C"/><circle cx="596.7" cy="145" r="5" fill="#14151C"/>
+  <line x1="177.4" y1="163" x2="596.7" y2="163" stroke="#767B8E" stroke-width="5"/>
+  <circle cx="177.4" cy="163" r="5" fill="#767B8E"/><circle cx="596.7" cy="163" r="5" fill="#767B8E"/>
+
+  <!-- 7 days left -->
+  <line x1="157.8" y1="210" x2="634.5" y2="210" stroke="#14151C" stroke-width="5"/>
+  <circle cx="157.8" cy="210" r="5" fill="#14151C"/><circle cx="634.5" cy="210" r="5" fill="#14151C"/>
+  <line x1="144.5" y1="228" x2="643.6" y2="228" stroke="#767B8E" stroke-width="5"/>
+  <circle cx="144.5" cy="228" r="5" fill="#767B8E"/><circle cx="643.6" cy="228" r="5" fill="#767B8E"/>
+
+  <!-- expiration -->
+  <line x1="155.7" y1="275" x2="644.3" y2="275" stroke="#14151C" stroke-width="5"/>
+  <circle cx="155.7" cy="275" r="5" fill="#14151C"/><circle cx="644.3" cy="275" r="5" fill="#14151C"/>
+  <line x1="131.2" y1="293" x2="668.8" y2="293" stroke="#767B8E" stroke-width="5"/>
+  <circle cx="131.2" cy="293" r="5" fill="#767B8E"/><circle cx="668.8" cy="293" r="5" fill="#767B8E"/>
+  <text x="131.2" y="318" font-size="14" font-weight="600" text-anchor="start" fill="#767B8E">46.16</text>
+  <text x="668.8" y="318" font-size="14" font-weight="600" text-anchor="end" fill="#767B8E">53.84</text>
+
+  <!-- price axis -->
+  <text x="260" y="350" font-size="16" text-anchor="middle" fill="#767B8E">48</text>
+  <text x="400" y="350" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">50</text>
+  <text x="540" y="350" font-size="16" text-anchor="middle" fill="#767B8E">52</text>
+</svg>
