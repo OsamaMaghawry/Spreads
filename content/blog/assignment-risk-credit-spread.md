@@ -42,6 +42,8 @@ For the call spread above, the morning looks like this:
 
 A short put assigned is the mirror image: 100 shares bought at the strike, which the account must fund or margin.
 
+Related: a [broken wing butterfly](/blog/broken-wing-butterfly) sells two calls between its wings, and on its hypothetical 48/50/56 version a close between 50 and 56 at expiration leaves the account short 100 shares.
+
 ## Exercise the long leg or sell it: two exits that do not cost the same
 
 Once assigned, you hold short shares and a long call. There are two ways to end the position, and they settle for different amounts.

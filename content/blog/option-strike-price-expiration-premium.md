@@ -41,6 +41,8 @@ A strike only changes for a corporate action such as a stock split, and then it
 is adjusted along with the number of shares the contract delivers. Nothing the
 stock does on its own can move it.
 
+Related: [long strangle vs long straddle](/blog/long-strangle-vs-long-straddle) buys a call and a put on one hypothetical chain, both at the 50 strike for 3.49 at the ask, or at 48 and 52 for 1.84, and compares the two at expiration and before it.
+
 ## What is the expiration date?
 
 Expiration is the last day the contract exists. Standard US equity options
