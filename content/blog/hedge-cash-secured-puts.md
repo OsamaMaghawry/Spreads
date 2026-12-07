@@ -57,6 +57,8 @@ Two things change in the account:
 - **The reserve shrinks.** A spread is usually held against its width: about 4.00 × 100 × 5 = $2,000 here, against $25,000. Brokers differ; the [buying power post](/blog/options-buying-power-requirement) sets out the hold.
 - **The position is no longer cash-secured.** It is a defined-risk spread: the same two legs as the bear put spread in the [put spread hedge](/blog/put-spread-hedge) post, traded the other way round.
 
+Related: the [bear put spread example](/blog/bear-put-spread) prices the opposite pair, a debit spread with the higher put bought and the lower put sold and no shares behind it, at the mid and at the natural.
+
 If the short 50 put is assigned early while the 46 put is still held, the account owns 500 shares with a put underneath them. Paying for them takes the full $25,000, so cash released by the smaller hold has to still be there, or the purchase is carried on margin. That is the [protective put](/blog/protective-put-explained) position, with a floor at 46.
 
 ## Can an index put hedge a book of short puts?
