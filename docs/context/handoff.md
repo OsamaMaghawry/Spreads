@@ -44,10 +44,13 @@ Paper free and Live $29/$290 (`docs/product/pricing.md`).
   - site health at 06:17 UTC.
 - **Other CI:** `content-merge` merges content-only `claude/*` branches into
   `main`, which publishes the blog. `email-digest` sends agent reports.
-- **Staging vs main:** staging is far ahead of main. On 20 Nov, 707 code
-  commits on staging were not on main. Releasing staging to main is the
+- **Staging vs main:** staging is far ahead of main. On 7 Dec, 1,830
+  commits on staging were not on main (20 Nov: 707). Releasing staging to main is the
   owner's decision. The oldest fix waiting for it is the market-clock fix (S1,
-  escalated 5 Nov): main still runs the summer clock.
+  escalated 5 Nov): main still runs the summer clock (re-executed 3 Dec by
+  head-of-trading W49). Second date: Thu 24 Dec closes 13:00 ET and Fri 25 Dec
+  reads `open` on both branches (W48-F2, escalated 3 Dec); needs a decision
+  before the 24th.
 - **Checks:**
   - `npm test`;
   - `npm run lint`;
@@ -77,12 +80,19 @@ There is also a personal morning brief at 16:00. Two old Routines are switched
 off.
 
 **What is broken right now:**
-- **The Content Routine failed on 20 Nov** (usage limit reached). No post went
-  out on 19 or 20 Nov.
-- **Before Wed 25 Nov 20:00 ET (Thanksgiving eve):** reload the trading
-  terminal so it picks up the holiday-night fix, which is live on staging.
-- **Agent emails do not arrive.** Agent sessions cannot reach the production
-  host that sends them (403 at the proxy). The fix is the owner's: allow
+- **The Content Routine failed on 20 Nov** (usage limit reached); it has
+  posted every day since (one post a day on main, 1–7 Dec checked 7 Dec).
+- **Site health CI has been red every day since 28 Oct** on a robots.txt
+  check that read any `Disallow: /` line as a block on search. Google kept
+  indexing (77 of 99). Fixed on staging 7 Dec (`scripts/robotsRules.mjs`);
+  the scheduled job runs main's copy, so it stays red until that reaches main.
+- **The reality check produced nothing on 23 and 30 Nov** (no file on any
+  branch). Resumed 7 Dec.
+- **Agent emails sent from a session do not arrive** (re-checked 7 Dec: SEO
+  daily 6 Dec, this run). CI's `email-digest` does deliver (`{"sent":true}`
+  4 Dec), and a session can dispatch it with `ref=staging` and `files=`.
+  Agent sessions cannot reach the production host that sends them (403 at
+  the proxy). The fix is the owner's: allow
   `yecfbeohyakuoyczvdbj.supabase.co` in the Routine environment's network
   settings.
 
@@ -168,7 +178,7 @@ separate app, with nothing in flight.
 
 ## Waiting on the owner
 
-*Re-checked 26 Oct, 2 Nov, 9 Nov and 16 Nov by the reality check (still no closing evidence; production still 403 from agent sessions): items 1–3 below have no evidence of closure in the repo, and production is unreachable from agent sessions (403 at the proxy), so they cannot be confirmed either way. Treat them as **unresolved, unverified** — the owner's one-word answer closes each. The live ledger of owner items is `docs/ops/queue.md` § Needs owner.*
+*Re-checked 26 Oct, 2 Nov, 9 Nov, 16 Nov and 7 Dec by the reality check (still no closing evidence; production still 403 from agent sessions): items 1–3 below have no evidence of closure in the repo, and production is unreachable from agent sessions (403 at the proxy), so they cannot be confirmed either way. Treat them as **unresolved, unverified** — the owner's one-word answer closes each. The live ledger of owner items is `docs/ops/queue.md` § Needs owner.*
 
 1. `BREVO_API_KEY` → Supabase (Spread) → Edge Functions → Secrets. Alerts are
    recorded but not emailed until this exists.
