@@ -57,6 +57,8 @@ A limit at the mid is not certain to fill, and the [options bid-ask spread](/blo
 
 Related: the [long call butterfly](/blog/long-call-butterfly) post joins a bull call spread to a bear call spread at one short strike and prices the 46/50/54 version on this same chain.
 
+Related: the [bear put spread](/blog/bear-put-spread) post builds the mirror of this spread with puts on the same chain.
+
 ## Why is a bull call spread worth less than its width before expiration?
 
 The payoff diagram in most explanations shows the spread at expiration only. Between the fill and that day, each call still carries time value, and the short call's time value works against the position when the stock rises.

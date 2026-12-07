@@ -34,6 +34,8 @@ The two puts together are a **bear put spread**, a debit spread bought for a net
 
 The spread's maximum value is its width, the gap between the strikes. That is the most the hedge can ever pay, however far the stock falls, and it is the reason the hedge costs less than the plain put. A spread is the same pair of legs as the [put credit spread](/blog/put-credit-spread-explained), traded the other way round. Bought against a short put rather than against shares, a lower put turns the position into that credit spread, as the [post on hedging cash-secured puts](/blog/hedge-cash-secured-puts) shows.
 
+Related: the same two puts bought without shares behind them are the [bear put spread](/blog/bear-put-spread).
+
 ## Put spread hedge example: 100 XYZ shares, a 48 put bought and a 44 put sold
 
 A hypothetical trader holds 100 shares of XYZ bought at $48.00, so $4,800 went out for them. XYZ trades at $50.00. On the 30-day chain from the [option chain post](/blog/how-to-read-an-option-chain), the 48 put is quoted 1.33 bid and 1.43 ask. The 44 put is not on that page, so this example prices it the same way: 0.32 bid and 0.40 ask. The quotes are model estimates at 40% implied volatility, with no interest rate and no dividend, not market data.

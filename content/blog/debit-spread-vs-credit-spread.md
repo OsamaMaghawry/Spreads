@@ -49,6 +49,8 @@ be expressed as a call credit spread or a put debit spread, the bear put
 spread that the [put spread hedge](/blog/put-spread-hedge) buys against
 shares.
 
+Related: the [bear put spread](/blog/bear-put-spread) post prices one put debit spread at the mid and the natural on a single chain.
+
 | Direction | Credit spread | Debit spread |
 | --- | --- | --- |
 | Bullish | Put credit spread: sell the higher put, buy the lower | Call debit spread: buy the lower call, sell the higher |
