@@ -41,6 +41,29 @@ switch. The arithmetic is shown so the replacement is one edit.
 | ← Signups connecting a live account | 25 % (the rest stay on paper, at least at first) | **~2,700 signups** |
 | ← Visitors signing up | 3 % (intent-matched educational traffic) | **~90,000 visitors** over 17 weeks ≈ **5,300 a week** ≈ **760 a day** |
 
+### Measured, Mon 7 Dec 2026 (W50): source `docs/growth/metrics/2026-12-07.json` on `main`
+
+The daily snapshot commits to `main` only; `staging` stops at 2026-10-21.
+Read snapshots from `origin/main`. This section supersedes the W49 one,
+which sits on the unmerged `claude/growth-2026-W49` branch.
+
+| Step | Benchmark | Measured | n | Use for planning |
+| --- | --- | --- | --- | --- |
+| Signups → live account traded | 25 % | **25 %** (1 of 4) | 4 | Keep 25 %. It matches the benchmark, but n = 4 is anecdote, not a rate |
+| Signups → any account connected | — | 75 % (3 of 4) | 4 | Recorded only |
+| Live → paid | 15 % | **not measurable**: 0 paying, billing not live | 0 | Keep the benchmark |
+| Visitors → signup | 3 % | **not measurable**: GA4 not configured, no visitor count | — | Keep the benchmark |
+| Organic search clicks a day | plan: 100–300 by December | **0.036** (1 click in 28 days, and that one landed on the homepage, so blog clicks = 0; 355 impressions; CTR 0.28 %; average position 35.7) | 28 days | **Replace.** W49 measured 0.07. It has halved |
+| Pages indexed | — | 77 of 101 sitemap URLs | 101 | Indexing is no longer the constraint. Ranking is (position ~36 means page 4) |
+| Signups a week | ~160 needed | **0** in every snapshot since 3 Sep (13 weeks); 4 in total, all source `unknown` | 13 weeks | — |
+| Reply channel | 5 replies/week | **0** posted in 14 weeks (`growth/log.md`) | — | The channel has never run, so there is no rate for it |
+
+**What the measured rates say.** 100 paying by 31 Dec cannot be reached:
+it would need ~2,700 signups in 24 days, and the measured run-rate is 0 a
+week. Setting a new date is the owner's call for the Friday board pack. Until
+then, each weekly play is measured against **signups with a known source**,
+not against the 760-a-day line.
+
 Two levers change this by more than any channel does:
 
 - **Signup → live**: if the product's own paper experience pushes the rate
