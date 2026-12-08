@@ -468,6 +468,15 @@ The `market-watch` agent (`.claude/agents/market-watch.md`) exists to do exactly
 that on a schedule and propose edits here — this file is its output, and nobody
 should be planning against a figure it has not re-verified.
 
+**Re-read against the shipped product, 8 December 2026 (vp-product).** The
+product now includes a read-only Claude connector (released 9 Oct,
+`docs/product/connector.md`) and single-leg scanning and orders for the wheel;
+it still connects to exactly one broker (SnapTrade and Tradier remain
+staging evaluations). The brokers have meanwhile shipped AI connectors of
+their own — see "Brokers now ship the AI connector" below. Tiblio, Puthouse
+and OptionStrat were re-tested and are still unreachable from the research
+environment (`reachable.md`); their rows below are not re-verified.
+
 **One correction, August 2026:** the note below that Puthouse is "already
 through Alpaca's OAuth compliance review" was inferred, not checked. Approval is
 not what makes an OAuth app function — see `compliance.md` — so a competitor
@@ -542,6 +551,32 @@ Adjacent: **QuantWheel** routes to tastytrade; **Option Alpha** runs entries,
 exits and rolls through Tradier and TradeStation, free to users who route there;
 **TradeSteward** builds bots for Schwab, tastytrade, Tradier and TradeStation.
 
+#### Brokers now ship the AI connector (added 2026-12-08)
+
+Every broker in this file now offers a way to talk to an account from an AI
+assistant:
+
+- **Alpaca — verified** (its own repository README, `alpacahq/alpaca-mcp-server`,
+  fetched 2026-12-08). Official, free, open source. Covers stocks, options and
+  crypto: positions, quotes, Greeks and IV, and it **places orders, including
+  multi-leg options strategies**. It runs on the user's own machine with the
+  user's own API keys; its README says remote use (Claude on the phone,
+  ChatGPT) is not configured and warns against exposing it.
+- **tastytrade, Tradier, TradeStation — reported** (WebSearch 2026-12-08, vendor
+  pages). Each has an official MCP server; TradeStation's needs a $10,000
+  account and Claude Pro.
+
+What this does to ours: the connector is **table stakes from the broker, not
+an edge**, on the same pattern as price walking. "Ask Claude about your
+account" is now something Alpaca gives away. What the broker's server returns
+is raw legs and raw orders. Ours returns positions grouped as structures by
+order provenance, closed trades rebuilt from the activity feed with the
+three-part P/L, and the Scanner's ranked setups — the portfolio-lifecycle
+half, again. It also signs in through OAuth and runs hosted, so it works where
+Alpaca's does not (claude.ai, mobile) without a user handling keys. Ours
+cannot place orders; Alpaca's can. Market the connector by what comes back —
+"your spreads, as spreads" — never by the fact of the connection.
+
 All three, and Tiblio, are **rule runners** — the user configures conditions and
 the software fires on a schedule. DeltaMint is a place the user looks and
 decides. That is a real difference in posture, but it is a preference, not a
@@ -574,6 +609,7 @@ Scored against the above, not against effort spent.
 | Constructing candidates from ranges | **Commodity output, better plumbing** — the sweep builds structures from delta and width targets rather than filtering a chain, and prices them at short bid − long ask rather than mid. Real engineering, but Market Chameleon exposes per-leg delta filters over pre-enumerated spreads, so the *customer-visible output* is the same thing: a ranked list of spreads matching delta and width criteria. Do not market this as a differentiator. The executable pricing is the only part a user would feel, and it only shows up as fills matching the screen |
 | Opportunity screening (filtering chains) | **Commodity** — and more so than assumed. Barchart alone gives away ~10 dedicated multi-leg screeners (short and long iron condor, all four verticals) with legs, max profit, max loss and probability of loss; Market Chameleon covers 18 spread types at $69–99/mo |
 | Pre-trade return on risk | **Commodity** — a competitor gives this away free |
+| Ask an AI assistant about your account (Claude connector) | **Table stakes, with an edge in the answer** — Alpaca's own MCP server is free and can also trade; ours is read-only. What is ours is that the answer comes back structure-aware (grouped spreads, rebuilt history, ranked scans) and hosted behind OAuth. Added 2026-12-08 |
 
 The through-line: competitors optimise the **single-trade lifecycle** — find,
 evaluate, place. DeltaMint's differentiated features all sit on the **portfolio

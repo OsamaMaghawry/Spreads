@@ -24,4 +24,16 @@ with a user:
   there is no screen. Post-first-trade, so it is trust and retention, not
   activation; needs a user asking for it before it competes for a slot.
 - Debit-spread support surfaced properly (riskOf math exists; UX does not)
-- Index/cash-settled products once Alpaca takes them out of paper-only
+- Index/cash-settled products once Alpaca takes them out of paper-only —
+  **availability changed, demand did not (2026-12-08).** Alpaca's options
+  overview (`docs.alpaca.markets/docs/options-trading-overview`, fetched
+  2026-12-08) now lists order-rejection rules for morning-expiration index
+  options, and a search result (Finance Magnates, unreachable from here)
+  reports index options moved to live API access in Feb 2026 at $0.50 per
+  contract plus pass-through fees. Our trade reconstruction already handles
+  cash-settled index roots (features H1). Still no user asking — stays here.
+- Record what was scanned (`scan_runs`) — **returned from the backlog
+  2026-12-08.** One table, one swallowed insert in `scanEntries`, copying
+  `connector_calls` (migration 0059), which already records Claude-connector
+  scans. Comes back at 25 connected users, or when a decision waits on how
+  the Scanner is used.

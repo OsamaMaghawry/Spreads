@@ -16,6 +16,28 @@ page (Paper $0 / Pro $39 / Desk $99) was false against the code on seven
 rows, and the watch on `main` threw on every account (fixed the same day,
 `a7db799`).
 
+## Addendum 2026-12-08 — what changed since this walk
+
+Not a re-walk; the facts the Tuesday run checked in code. A full re-walk is
+owed before the pricing page goes live.
+
+- The screener is now the **Scanner**: `src/pages/Scanner.jsx`,
+  `src/components/scanner/` (`ResultsTable`, `ScannerConfig`, `TradeDialog`).
+  S4 gains a floor on the underlying's **share** volume (`minVolume`,
+  default 1,000,000) — still no option volume, OI, bid-ask or IV filter. S6
+  unchanged: sorts are RoR / credit / max risk; singles show collateral where
+  spreads show width.
+- **New — Claude connector** (released 9 Oct, `docs/product/connector.md`,
+  `supabase/functions/mcp/`): read-only tools for accounts, grouped
+  positions, trade history, the Scanner and an option chain. Every call is
+  logged to `connector_calls` (migration 0059) with its filters and tickers.
+  Call: FREE — it is a way to read what the user already has.
+- **New — saved orders** (migrations 0051–0053): an order built and kept
+  without being sent; badged SAVED, never counted as working.
+- **Evaluation only, not product:** SnapTrade (0055, 0056) and Tradier
+  functions exist; one broker remains true.
+- W6 unchanged: `positionWatch` still emails one `recipient_email`.
+
 ## Screener
 
 | # | What the user gets | Where | Live | Call |

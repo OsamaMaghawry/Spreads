@@ -10,6 +10,16 @@ why, is in §3.
 
 ## 1. Current state
 
+> **Status 2026-12-08 — nothing moved the proposal this week.** Two facts
+> on this section are now stale and are corrected here rather than
+> rewritten: the false $39/$99 page is **no longer on the public site**
+> (`landing/public/` has no `pricing/`; the two-tier page at $29/$290 waits
+> in `landing/drafts/pricing/index.html`), and billing exists, hidden behind
+> `billing_visible` (`shipped.md`, 3 Sep). Funnel: 0 paying, 1 traded live
+> (`docs/growth/metrics/2026-12-07.json`). Decision 8 (who the watch emails)
+> is still open: `positionWatch/index.ts` sends to `settings.recipient_email`,
+> one address.
+
 - **No billing exists.** No Stripe code, no plan column, no subscription
   table. (Being built on staging, 2 Sep — see `docs/ops/queue.md`.)
 - **A pricing page is published** at `/pricing` with Paper $0 / Pro $39 /

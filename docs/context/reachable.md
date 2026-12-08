@@ -26,7 +26,13 @@ The allowlist matches **exact hostnames** — an allowed apex whose site 301s to
 | play.google.com | ✅ 302 | 2026-08-31 | App-store listings |
 | apps.apple.com | ✅ (404 on fake path; host answers) | 2026-08-31 | Use a real app URL |
 | **www.sec.gov** | ✅ 200 **with EDGAR UA** | 2026-08-31 | 403 with a normal UA; 200 when the User-Agent is `DeltaMint research osamamaghawry@gmail.com` (SEC EDGAR requires a contact UA). Not a workaround — SEC's stated access rule |
+| raw.githubusercontent.com | ✅ 200 | 2026-12-08 | Vendor READMEs at source — used for Alpaca's official MCP server (`alpacahq/alpaca-mcp-server/main/README.md`), counted `verified` |
+| docs.alpaca.markets/docs/alpaca-mcp-server | ⚠️ 301 | 2026-12-08 | Redirects; the GitHub README above carries the same content. `docs/options-trading-overview` returns 200 |
+| www.barchart.com/membership-comparison | ✅ 202 | 2026-12-08 | Still answers |
 | **Not on the allowlist — 403 at CONNECT, before the site is ever asked** | | | The gateway refuses the tunnel. Reported, not routed around. Fix is an allowlist addition |
+| tiblio.com, www.puthouse.com, optionstrat.com, quantwheel.com, deltamint.app | ❌ 403 (policy) | 2026-12-08 | Re-tested by vp-product: unchanged since September. Tiblio is still the one teardown the backlog cannot have. Used WebSearch instead (returned nothing on Tiblio) |
+| www.financemagnates.com | ❌ 403 (policy) | 2026-12-08 | Wanted for the Alpaca index-options launch article; used Alpaca's own options docs instead |
+| yecfbeohyakuoyczvdbj.supabase.co (re-test) | ❌ 403 (policy) | 2026-12-08 | vp-product's emailed digest via `sendDigest` fails at CONNECT, same as 9 Sep. Reached the owner by PushNotification instead |
 | tiblio.com / www.tiblio.com | ❌ 403 (policy) | 2026-09-01 | **The closest named competitor** (`docs/context/positioning.md`: screener + Alpaca OAuth + order routing + position tracking, ~$35/mo). A teardown to standard is impossible until this is allowed. Highest-value single addition for vp-product |
 | www.puthouse.com | ❌ 403 (policy) | 2026-09-01 | Second Alpaca-connected competitor named in positioning.md |
 | wingmantracker.com / www.wingmantracker.com | ❌ 403 (policy) | 2026-09-01 | The "Wingman" teardown listed as pending in `docs/product/pricing.md` |

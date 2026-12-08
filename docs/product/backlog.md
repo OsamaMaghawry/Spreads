@@ -8,24 +8,40 @@ recorded below, as prominently as additions.
 Every entry carries: the user problem in the user's words, its evidence, the
 smallest test that could disprove it, the kill criterion, and a cost guess.
 
-Last run: **2026-09-01** (vp-product, Tuesday cadence).
+Last run: **2026-12-08** (vp-product, Tuesday cadence). Previous recorded
+run: 2026-09-01 — fourteen weeks with no backlog change on file.
 
 ## Open proposals
 
-**Three of five slots used.** Two deliberately left empty — this run killed one
-proposal and found that a second's test rested on data that does not exist, so
-the honest state is fewer, better-tested entries, not five.
+**Two of five slots used.** Three deliberately empty: nothing new arrived
+with evidence this week (no forum quote, no support conversation, no funnel
+movement), and an empty slot is more honest than an argued one.
 
-What changed this run, in one line each:
+### Reconciliation — what the week shipped against this file
 
-- **#1 re-scoped and strengthened.** It now has a *real user*, not a
-  constructed one, and the mechanism moved from open interest to quoted
-  width — which is cheaper to measure and is what actually cost the user money.
-- **#2 (was #3) test made cheaper** and given a second kill criterion found in
-  our own `impliedVol` code.
-- **#3 is new** and exists because this run discovered that no scan is
-  recorded anywhere.
-- **Universe demand instrumentation: killed.** See below.
+The week of 1–8 Dec put **no product code on `main`**: `git log
+0feb303d..origin/main -- src supabase` lists only blog posts (seven new
+articles, 1–7 Dec) and one branding fix to blog headings (2 Dec). The newest
+product line in `docs/ops/shipped.md` is still 9 Oct (the Claude connector);
+`docs/product/daily/` has no file since 4 Sep, so the 20:30 end-of-day run
+has recorded nothing this week.
+
+| Proposal | This week | Since it was written (1 Sep → 8 Dec) | Action |
+| --- | --- | --- | --- |
+| #1 Quoted width on scan results | Left | **Left.** `src/components/scanner/ResultsTable.jsx` (the screener moved from `screener/` to `scanner/`) still shows no bid, ask or width-of-quote; `ScannerConfig.jsx` gained a **share-volume** floor on the underlying (`minVolume`, 1,000,000 shares), which is not an option-liquidity filter. Test never run — nothing in `docs/` records it | Kept, ranked 1 |
+| #2 Probability-of-profit column | Left | **Left.** Sorts are still RoR / credit / max risk (`SORTS`, `SORTS_SINGLE`); `impliedVol()` in `_shared/optionScan.ts` still falls back to `0.25` silently (lines 31–36). Test never run | Kept, ranked 2 |
+| #3 Record what was scanned | Left | **Half-shipped, the half nobody planned.** Migration `0059_connector_usage.sql` records every Claude-connector call in `connector_calls`, `args` = "the filters and tickers asked for" — so a `find_trades` scan from Claude now leaves a trace. The other half did not ship: a scan from the app's own Scanner (`scanEntries`) still writes nothing, and no table keeps the *results* (top candidates with bid/ask), which is the part #1 and #2 would have used | **Killed** — see below |
+
+### Ranking note — the constraint is upstream of this file
+
+Funnel snapshot `docs/growth/metrics/2026-12-07.json`: **4 signups ever, 0 in
+the last 7 days, 3 connected, 3 traded, 1 traded live, 0 paying** — identical
+to the 30 Nov snapshot. Three of four who sign up reach a first trade, so the
+steps this backlog is ranked on are not where the product is losing people;
+there is nobody arriving. That is vp-growth's question and is handed there,
+not worked here. Its consequence for this file: nothing below can be tested
+on our own users, so both open proposals keep tests that run on market data,
+not on usage.
 
 ### 1. Show the executable exit cost on scan results (quoted width), and let the user floor it
 
@@ -68,7 +84,7 @@ What changed this run, in one line each:
   it as a share of the credit. Nothing ships; nothing is logged; the numbers
   are already in the response. Repeat on three different days.
   *(The previous version of this test — "log OI for one week of scans" —
-  assumed a scan log. There isn't one. See proposal #3.)*
+  assumed a scan log. There still isn't one for the app's own Scanner.)*
 - **Kill criterion:** if the summed quoted width on the median top-10
   candidate is under 15% of the credit, the exit give-up is noise against the
   trade's own economics and the column earns nothing — kill, and the AMD
@@ -78,6 +94,12 @@ What changed this run, in one line each:
   new data source. An OI floor on top of that is a further day and *does*
   need a new field plumbed from `/options/contracts`; propose it only if the
   width test comes back positive and width alone proves insufficient.
+- **Status 2026-12-08:** untested for fourteen weeks. The test needs one
+  scan's payload from a connected paper account — Alpaca market data needs
+  the account's own token, which no agent session holds. It is the owner's
+  ten minutes, or a staging run by duty-engineer with the payload saved to
+  `docs/product/research/`. Path names in this entry predate the move from
+  `src/components/screener/` to `src/components/scanner/`.
 - **Hand-off, not mine:** whether `ask + $0.05` with no step cap is the right
   ceiling is a money-path question for `head-of-trading` / `agent-manager`,
   not a product one. Flagged, not investigated.
@@ -113,41 +135,31 @@ What changed this run, in one line each:
      a provenance flag first", which is a different and larger piece of work.
 - **Cost guess:** test ~a day; feature ~2 days, no new data source — *if*
   kill criterion 2 does not fire.
-
-### 3. Record what was scanned (the measurement three questions need)
-
-- **User problem:** none. This is not a user-facing proposal and scores zero
-  on the ranking criterion. It is here because this run discovered that we
-  cannot answer *any* question about how the screener is actually used, and
-  the owner should decide that knowingly rather than inherit it.
-- **Evidence — our code, read 2026-09-01:**
-  - `supabase/functions/scanEntries/index.ts` and `findEntry/index.ts` insert
-    **nothing**. A scan leaves no trace on the server.
-  - `scan_last_used` (migration `0006`) has primary key `(user_id, scope)` and
-    is **upserted on every scan** (`src/lib/scanPresets.js` `saveLastUsed`).
-    It is one row per user, overwritten each time — the most recent
-    configuration, never a history.
-  - Consequence: "what share of scans use a custom universe", "what share of
-    top-10 results are illiquid", "does POP ranking change what people trade"
-    are all unanswerable from the database. `funnel-instrumentation` cannot be
-    commissioned on any screener question today. This is what killed the
-    universe proposal below.
-- **Smallest test:** there isn't one — this *is* the instrument. The smallest
-  **version** is one table and one insert: `scan_runs(user_id, scope, strategy,
-  universe, ticker_count, candidate_count, top jsonb, created_at)`, where
-  `top` is the first ten candidates with legs, bid, ask and RoR. Written from
-  `scanEntries` with its own failure swallowed, exactly the pattern
-  `_shared/orderAttempts.ts` already established for `order_attempts`.
-- **Kill criterion:** if the owner would not act differently on any of the
-  three answers above, it is measurement for its own sake — kill it and accept
-  that screener proposals stay argued from competitor behaviour rather than
-  our own usage.
-- **Cost guess:** ~half a day of code. **Not free:** it is a migration plus an
-  edge-function deploy, so it needs the owner's explicit approval and the
-  staging path, per `AGENTS.md`. Ranked last precisely because its direct
-  effect on activation is zero.
+- **Status 2026-12-08:** untested; it shares #1's captured payload, so the
+  two tests are one run.
 
 ## Killed
+
+### Record what was scanned (`scan_runs`) — killed 2026-12-08
+
+Opened 2026-09-01 as measurement, not a user feature, with the kill
+criterion: *"if the owner would not act differently on any of the three
+answers, it is measurement for its own sake."* Three things now say kill:
+
+1. **There is nobody to measure.** Four lifetime signups, three connected,
+   none in the last seven days (`docs/growth/metrics/2026-12-07.json`). A
+   scan history would describe three people. "What share of scans use a
+   custom universe" on n = 3 is not an answer anyone acts on.
+2. **Half of it shipped anyway.** `connector_calls` (migration `0059`) keeps
+   the filters and tickers of every scan asked through Claude, 90 days, with
+   an Admin tab. The instrument pattern exists; when there are users it is a
+   copy of that, not a design.
+3. **Neither surviving proposal needs it.** #1 and #2 were rewritten on 1 Sep
+   to test on one captured payload, not on a log.
+
+Returned to `ideas.md`, with the condition that brings it back: 25 connected
+users, or a decision that actually waits on how the Scanner is used.
+
 
 ### Universe demand instrumentation — killed 2026-09-01
 
@@ -169,10 +181,9 @@ the screener, with no denominator and no time dimension.
 
 So the test cannot disprove the proposal, and a proposal whose test cannot run
 is not a proposal — it is an opinion holding a slot. Producing the data it
-needs is proposal #3, which is now ranked on its own merits rather than
-smuggled in as somebody else's test.
+needs was proposal #3 — itself killed 2026-12-08 (above).
 
 **Returned to `ideas.md`** ("Expand scan universe beyond the S&P 500 list"),
 where it keeps the verified competitor fact E8 attached to it. It comes back
-to this file when either proposal #3 ships and the number clears the bar, or a
+to this file when a scan record exists and the number clears the bar, or a
 user says it in their own words in `growth/queue/`.
