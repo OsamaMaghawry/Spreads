@@ -210,6 +210,18 @@ export function restoreOrder(g: Pick<Guard, "symbol" | "side" | "stop" | "limit"
   };
 }
 
+/**
+ * What a hand-back put back, from the order actually sent: under one share a
+ * stop and target cannot go as a pair, so only the stop goes back, and the
+ * note must not say the take profit did (head-of-trading W49-F3).
+ */
+export function restoredWords(g: Pick<Guard, "stop" | "target">, sent: Record<string, unknown>): string {
+  if (g.stop && g.target && sent.order_class !== "oco") {
+    return `the stop is back as before; the take profit at ${g.target} is not (Alpaca holds one exit on under one share)`;
+  }
+  return `${g.stop && g.target ? "the stop and take profit are" : g.stop ? "the stop is" : "the take profit is"} back as before`;
+}
+
 // A fired stop's sale follows the market until it fills (28 Oct, the owner,
 // after a live DAVI stop's limit at 4.02 sat unfilled under a falling price:
 // "Chase the bid"). Its exit carries this label, so only such sales are

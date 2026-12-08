@@ -102,7 +102,7 @@ export function renderTickerPage(row, all, site, noindex) {
   const body = `<p class="crumbs"><a href="${EM}">Expected moves</a> / ${esc(row.ticker)}</p>
 <h1>${esc(row.name)} (${esc(row.ticker)}) expected move</h1>
 <p class="lede">${priced(w) ? `Options on ${esc(row.ticker)} are priced for a move of about <strong>±${usd(w.move)} (${pct(w.movePct)})</strong> by ${esc(longDay(w.expiry))}.` : esc(description)}</p>
-<p class="meta"${fresh.stale ? ' style="color:#B42318"' : ""}>${esc(fresh.text)}${row.spot ? ` ${esc(row.ticker)} at ${usd(row.spot)}.` : ""}</p>
+<p class="meta"${fresh.stale ? ' style="color:#854F0B"' : ""}>${esc(fresh.text)}${row.spot ? ` ${esc(row.ticker)} at ${usd(row.spot)}.` : ""}</p>
 ${earn ? `<p class="toolbox"><span>Earnings before expiry</span>${esc(earn)}</p>` : ""}
 <div class="tablewrap"><table>
 <thead><tr><th>Expiry</th><th>Expected move</th><th>Range, two times in three</th><th>Straddle</th><th>Implied vol</th></tr></thead>

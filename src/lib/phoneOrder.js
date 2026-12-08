@@ -15,7 +15,7 @@
 //     "protect"); DeltaMint's stop guard covers them until 9:30;
 //   - an order set to regular hours only waits for 9:30, and says so.
 
-import { sessionOf, overnightOf } from "./terminal.js";
+import { sessionOf, overnightOf, stopThroughMarket } from "./terminal.js";
 import { stopOf, dayOnlyNews } from "./accountGroup.js";
 
 /** "regular", "extended" (pre-market, after hours), "overnight" (20:00 to 4:00) or "closed". */
@@ -73,6 +73,8 @@ export function buildPhoneOrder(draft, { session = "regular", quote = null, play
   const stop = type === "stop" ? roundPrice(d.stop) : null;
   if (type === "limit" && !(limit > 0)) return { error: "Enter a limit price." };
   if (type === "stop" && !(stop > 0)) return { error: "Enter a stop price." };
+  const through = type === "stop" ? stopThroughMarket(side, stop, quote) : null;
+  if (through) return { error: through };
   const touch = side === "buy" ? Number(quote?.ask) || Number(quote?.last) : Number(quote?.bid) || Number(quote?.last);
   const outside = session !== "regular";
   const ext = d.ext !== false;
@@ -115,7 +117,7 @@ export function buildPhoneOrder(draft, { session = "regular", quote = null, play
   // desktop's ticketChoices `closing` says the same).
   const h = Number(held) || 0;
   if ((sl || tp) && ((side === "sell" && h > 0) || (side === "buy" && h < 0))) {
-    return { error: "Its take-profit and stop-loss would open a new position the other way. For the shares you hold, set the stop and target on the position." };
+    return { error: "Its take-profit and stop-loss would open a new position the other way. For the shares you hold, set the stop and take-profit on the position." };
   }
   if (entry) {
     const below = (p) => (side === "buy" ? p < entry : p > entry);

@@ -17,7 +17,7 @@ import { currentReports } from "../_shared/earnings.ts";
 import { secReports, withFigures, earningsTimeline, cikMap } from "../_shared/earningsHistory.ts";
 import { dailyStats, isFundName } from "../_shared/screenStats.ts";
 import { historyRow, premarket, afterHours, nyMoment } from "../_shared/screenHistory.ts";
-import { usSession, usOvernight, stopPlan, stopLimitPrice, exitPlan, tradeSize, partialQty, targetPlan, existingExits, exitBody, exitSplit, replaceable } from "../_shared/positionTools.ts";
+import { usSession, usOvernight, stopPlan, stopLimitPrice, exitPlan, tradeSize, partialQty, targetPlan, existingExits, exitBody, exitSplit, replaceable, fractionalEhOf } from "../_shared/positionTools.ts";
 import { inBackground } from "../_shared/background.ts";
 import { allocate, splitTotal, wholeHoldings, percentSplit } from "../_shared/proRata.ts";
 import { shareMoves, SHARE_EVENTS, SHARE_EVENTS_CORE } from "../_shared/shareMoves.ts";
@@ -424,7 +424,7 @@ const shape = (a: any): Asset => ({
   shortable: !!a.shortable, fractionable: !!a.fractionable, assetClass: a.class === "crypto" ? "crypto" : "us_equity",
   minOrderSize: num(a.min_order_size), minTradeIncrement: num(a.min_trade_increment), priceIncrement: num(a.price_increment),
   options: Array.isArray(a.attributes) && a.attributes.includes("has_options"), easyToBorrow: !!a.easy_to_borrow,
-  fractionalEh: !!a.fractionable && (a.fractional_eh_enabled ?? true) !== false
+  fractionalEh: fractionalEhOf(a)
 });
 
 async function assetList(account: any): Promise<Asset[]> {

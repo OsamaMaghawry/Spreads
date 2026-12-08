@@ -22,6 +22,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { resolveTxt } from "node:dns/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { blanketDisallows } from "./robotsRules.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const live = process.argv.includes("--live");
@@ -304,11 +305,16 @@ async function checkCrawlerSurface() {
       fail("robots.txt", `HTTP ${res.status} — a crawler cannot read our crawl rules`);
     } else {
       robotsText = await res.text();
-      const blanket = /^\s*Disallow:\s*\/\s*$/im.test(robotsText);
-      if (blanket) {
-        fail("robots.txt", "serves a blanket Disallow: / on production — nothing here can be indexed");
+      // Read group by group: a "Disallow: /" under a named AI bot shuts out
+      // that bot, not search (see robotsRules.mjs for the six weeks of red).
+      const { searchBlocked, otherBlocked } = blanketDisallows(robotsText);
+      if (searchBlocked.length) {
+        fail("robots.txt", `serves a blanket Disallow: / to ${searchBlocked.join(", ")} on production — search cannot index the site`);
       } else {
-        ok("robots.txt", `HTTP 200, no blanket disallow`);
+        ok("robots.txt", `HTTP 200, search crawlers (*, Googlebot, Bingbot) allowed`);
+      }
+      if (otherBlocked.length) {
+        warn("robots.txt other crawlers", `whole site disallowed for: ${otherBlocked.join(", ")} (not search; a choice, check it is ours)`);
       }
       if (/^\s*Sitemap:\s*\S+/im.test(robotsText)) ok("robots.txt names a sitemap");
       else warn("robots.txt names a sitemap", "no Sitemap: line — crawlers must discover every URL by link alone");

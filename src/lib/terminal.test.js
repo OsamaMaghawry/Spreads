@@ -346,3 +346,15 @@ test("a percent of equity in shares: nearest share, buying power, part shares, s
   assert.equal(percentQty(0, 117.4).qty, 0);
   assert.equal(percentQty(100, 0).qty, 0);
 });
+
+test("W49-F1: stopThroughMarket names a stop entry the market has already passed", async () => {
+  const { stopThroughMarket } = await import("./terminal.js");
+  const q = { bid: 99.9, ask: 100.1 };
+  assert.match(stopThroughMarket("buy", 95, q), /above the ask \(100\.10\)/);
+  assert.match(stopThroughMarket("buy", 100.1, q), /above the ask/, "at the ask triggers too");
+  assert.match(stopThroughMarket("sell", 105, q), /below the bid \(99\.90\)/);
+  assert.equal(stopThroughMarket("buy", 101, q), null);
+  assert.equal(stopThroughMarket("sell", 98, q), null);
+  assert.equal(stopThroughMarket("buy", 95, { last: 100 }), null, "no ask: withheld, not judged");
+  assert.equal(stopThroughMarket("buy", null, q), null);
+});

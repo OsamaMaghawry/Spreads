@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invokeFunction } from "@/lib/functions";
-import { px, sizeText, isCrypto, amountToQty, percentQty, orderState, orderNews, sessionOf, ticketChoices, exitText, stopWaitText } from "@/lib/terminal";
+import { px, sizeText, isCrypto, amountToQty, percentQty, orderState, orderNews, sessionOf, ticketChoices, exitText, stopWaitText, stopThroughMarket } from "@/lib/terminal";
 import { refusalNews, partShareDay, exitsLifetime, dayOnlyNews } from "@/lib/accountGroup";
 import { onOrder } from "./orderFeed";
 import { reportGroup } from "./runHotkey";
@@ -288,7 +288,9 @@ export default function OrderTicket({ account, symbol, quote, held = 0, heldText
   const partShare = !crypto && (rowsInParts ||
     (n > 0 && (!Number.isInteger(n) || (parts && group.length > 0 && !wholeHoldings && !(unit === "pct" && side === "sell")))));
   const trailingPart = partShare && type === "trailing_stop";
-  const ready = tradable && symbol && sized && !belowMin && !(crypto && short) && !trailingPart &&
+  // A stop entry the market has already passed triggers at once (W49-F1).
+  const stopThrough = needsStop ? stopThroughMarket(side, stop, quote) : null;
+  const ready = tradable && symbol && sized && !belowMin && !(crypto && short) && !trailingPart && !stopThrough &&
     (!needsLimit || Number(limit) > 0) && (!needsStop || Number(stop) > 0) && (!needsTrail || Number(trail) > 0) && (!bracket || (Number(tp) > 0 && Number(sl) > 0));
   // A stock's dollar-amount order is a market order for the day, in regular hours, without exits.
   useEffect(() => {
@@ -535,6 +537,7 @@ export default function OrderTicket({ account, symbol, quote, held = 0, heldText
           <div>
             <label className={label} htmlFor="t-stop">Stop price</label>
             <input id="t-stop" className={input} inputMode="decimal" value={stop} onChange={(e) => { setStop(e.target.value); setReview(false); }} />
+            {stopThrough && <p className="mt-1 text-[10px] leading-snug text-rose-700">{stopThrough}</p>}
           </div>
         )}
         {needsTrail && (

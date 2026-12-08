@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { usSession, usOvernight, stopPlan, stopsToReplace, exitPlan, tradeSize, partialQty, targetPlan, existingExits, exitBody, exitSplit, openingQty, replaceable } from "./positionTools.ts";
+import { usSession, usOvernight, stopPlan, stopsToReplace, exitPlan, tradeSize, partialQty, targetPlan, existingExits, exitBody, exitSplit, openingQty, replaceable, fractionalEhOf } from "./positionTools.ts";
 
 test("the part of an order that opens or adds to a position; closing never counts", () => {
   assert.equal(openingQty("buy", 100, 0), 100, "a new long");
@@ -239,4 +239,14 @@ test("W44 audit: with no last price a stop or target cannot be checked for the w
 test("W44 audit: an extended-hours exit with no broker mark does not take any bid it is shown", () => {
   const r = exitPlan({ qty: 100, side: "long", last: null } as any, { all: true, qty: 100 }, "extended", { bid: 7.75, ref: null }) as any;
   assert.equal(r.ok, false);
+});
+
+test("part shares outside regular hours only where Alpaca's attributes say so (head-of-trading W49-F2)", () => {
+  // Alpaca sends fractional_eh_enabled as a value in `attributes`, never as a
+  // top-level field; reading the field and defaulting to true said yes for every
+  // fractionable stock.
+  assert.equal(fractionalEhOf({ fractionable: true, attributes: ["has_options"] }), false, "not marked: whole shares");
+  assert.equal(fractionalEhOf({ fractionable: true, attributes: ["fractional_eh_enabled"] }), true, "marked");
+  assert.equal(fractionalEhOf({ fractionable: false, attributes: ["fractional_eh_enabled"] }), false, "not fractionable at all");
+  assert.equal(fractionalEhOf({ fractionable: true }), false, "no attributes: unknown, so whole shares");
 });

@@ -635,7 +635,7 @@ export function renderAccountWeek(
   } = {}
 ): { subject: string; html: string; text: string } {
   const app = opts.appUrl || "https://dashboard.deltamint.app";
-  const span = `${prettyDate(win.from)}–${prettyDate(win.to)}`;
+  const span = `${prettyDate(win.from)} to ${prettyDate(win.to)}`;
 
   // ONE SUBJECT, THE OWNER'S WORDS: *"change the subject to DeltaMint Weekly
   // Digest"*, on the send that starts going to real users.
