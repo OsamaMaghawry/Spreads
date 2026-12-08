@@ -1,9 +1,10 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import TradeLines from "./TradeLines";
+import { withHeader, pngOf, shotName } from "@/lib/chartShot";
 import IndicatorWindow from "./IndicatorWindow";
 import ContextMenu, { longPress } from "./ContextMenu";
 import { createChart, createSeriesMarkers, createTextWatermark, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, CrosshairMode } from "lightweight-charts";
-import { Settings2, MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet } from "lucide-react";
+import { Settings2, MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet, Camera } from "lucide-react";
 import { invokeFunction } from "@/lib/functions";
 import { INTERVALS, applyTrade, applyMinuteBar, isFutures, marketOf, priceFormatFor, inRegularHours, sessionDay, sessionOf, px, pxFor, sizeText, legendBar, valueAt } from "@/lib/terminal";
 import { INDICATORS, LINE_COLORS, cleanIndicators, defaultParams, indicatorLabel, indicatorSeries } from "@/lib/indicators";
@@ -1613,6 +1614,30 @@ function PriceChart({
   // book is CME's every order from Databento, priced first and bought only when
   // the trader orders it (at $5 a day or less, functions/terminal
   // "futuresDepth"), then read by the data job into an hour per file.
+  // A picture of the chart, copied or saved (lib/chartShot.js).
+  const [shotMenu, setShotMenu] = useState(false);
+  const [shotSaid, setShotSaid] = useState("");
+  const takeShot = async (how) => {
+    setShotMenu(false);
+    const chart = chartRef.current;
+    if (!chart) return;
+    const at = replayOn && replayCursor ? replayCursor : Math.floor(Date.now() / 1000);
+    const iv = INTERVALS.find((x) => x.id === interval)?.label || interval;
+    const when = new Date(at * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const pic = withHeader(chart.takeScreenshot(), { title: `${symbol} · ${iv} · ${when} New York${replayOn ? " · replay" : ""}` });
+    const say = (t) => { setShotSaid(t); setTimeout(() => setShotSaid(""), 2500); };
+    const blob = await pngOf(pic);
+    if (!blob) { say("Not taken"); return; }
+    if (how === "copy" && navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
+      try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); say("Copied"); return; } catch { /* the browser refused: saved instead */ }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = shotName(symbol, iv, at);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    say(how === "copy" ? "Saved (copy refused)" : "Saved");
+  };
   const cmeReplay = replayOn && crypto === "cme";
   const [chartView, setChartView] = useAccountSetting("replayview", { localKey: "dm.terminal.replayview", initial: () => "candles", clean: (v) => (["candles", "line", "heatmap"].includes(v) ? v : "candles") });
   const view = cmeReplay ? chartView : "candles";
@@ -2043,6 +2068,18 @@ function PriceChart({
             ))}
           </div>
         )}
+        <div className="relative">
+          <button type="button" onClick={() => setShotMenu((v) => !v)} title="A picture of this chart: copy it or save it" aria-label="Chart picture" aria-expanded={shotMenu}
+            className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] ${shotMenu ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+            <Camera className="h-3.5 w-3.5" />{shotSaid || ""}
+          </button>
+          {shotMenu && (
+            <div className="absolute left-0 top-full z-40 mt-1 w-44 rounded-md border border-slate-200 bg-white p-1 text-[12px] shadow-lg">
+              <button type="button" onClick={() => takeShot("copy")} className="block w-full rounded px-2 py-1 text-left hover:bg-slate-100">Copy picture</button>
+              <button type="button" onClick={() => takeShot("save")} className="block w-full rounded px-2 py-1 text-left hover:bg-slate-100">Save picture (PNG)</button>
+            </div>
+          )}
+        </div>
         <div className="relative ml-1">
           <button type="button" onClick={() => setIndWin({ startId: null })} title="Indicators and their settings" className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] ${indWin ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
             <Activity className="h-3.5 w-3.5" />{indicators.length ? ` (${indicators.length})` : ""}

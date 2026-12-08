@@ -403,6 +403,8 @@ export default function Terminal() {
   // it for video only), the chart fills the window instead (1 Nov: "the full
   // screen button is not working with the phone").
   const [chartFill, setChartFill] = useState(false);
+  const chartFillRef = useRef(false);
+  chartFillRef.current = chartFill;
   const [viewMenu, setViewMenu] = useState(false);
   const viewBox = useRef(null);
   useEffect(() => {
@@ -411,7 +413,6 @@ export default function Terminal() {
     document.addEventListener("mousedown", away);
     return () => document.removeEventListener("mousedown", away);
   }, [viewMenu]);
-  const canFull = typeof document !== "undefined" && !!document.fullscreenEnabled;
   useEffect(() => {
     if (!chartFill) return undefined;
     const esc = (e) => { if (e.key === "Escape") setChartFill(false); };
@@ -420,11 +421,13 @@ export default function Terminal() {
     document.addEventListener("keydown", esc);
     return () => { document.body.style.overflow = was; document.removeEventListener("keydown", esc); };
   }, [chartFill]);
+  // Full screen is the browser window, not the computer's screen (8 Dec, the
+  // owner: "it should be in the browser full screen, currently it acts as the
+  // computer full screen not the page I am at"): the chart, or the whole
+  // terminal, covers the page; Esc or the button brings it back.
   const toggleFull = () => {
-    if (chartFill) { setChartFill(false); return; }
-    if (document.fullscreenElement === chartBox.current) { document.exitFullscreen?.(); return; }
-    if (canFull && chartBox.current?.requestFullscreen) chartBox.current.requestFullscreen().catch(() => setChartFill(true));
-    else setChartFill(true);
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    setChartFill((v) => !v);
   };
   // A phone: the windows stay where they are (their bars moved them when a
   // finger only meant to scroll the page).
@@ -436,9 +439,18 @@ export default function Terminal() {
     m.addEventListener?.("change", on);
     return () => m.removeEventListener?.("change", on);
   }, []);
+  const [deskFill, setDeskFill] = useState(false);
+  useEffect(() => {
+    if (!deskFill) return undefined;
+    const esc = (e) => { if (e.key === "Escape" && !chartFillRef.current) setDeskFill(false); };
+    const was = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", esc);
+    return () => { document.body.style.overflow = was; document.removeEventListener("keydown", esc); };
+  }, [deskFill]);
   const toggleDeskFull = () => {
     if (document.fullscreenElement) document.exitFullscreen?.();
-    else deskBox.current?.requestFullscreen?.().catch(() => {});
+    setDeskFill((v) => !v);
   };
 
   // Symbol search.
@@ -570,7 +582,7 @@ export default function Terminal() {
       window.removeEventListener("resize", fit);
       document.removeEventListener("fullscreenchange", fit);
     };
-  }, [page, replaying]);
+  }, [page, replaying, deskFill]);
   const [replayForm, setReplayForm] = useState(null);
   const sessionRef = useRef(null);
   sessionRef.current = session;
@@ -830,7 +842,7 @@ session && (
   const bar = `drag-handle flex items-center gap-1 border-b border-slate-200 px-2 py-1 text-xs ${locked ? "" : "cursor-move"}`;
 
   return (
-    <div ref={deskBox} className="flex flex-col gap-1 text-slate-800 [&:fullscreen]:overflow-auto [&:fullscreen]:bg-dm-bg [&:fullscreen]:p-1">
+    <div ref={deskBox} className={`flex flex-col gap-1 text-slate-800 [&:fullscreen]:overflow-auto [&:fullscreen]:bg-dm-bg [&:fullscreen]:p-1 ${deskFill ? "fixed inset-0 z-[65] overflow-auto bg-dm-bg p-1" : ""}`}>
       <Toasts toasts={toasts} onClose={closeToast} low={replaying} />
       <HotkeysDialog open={hotkeysOpen} hotkeys={hotkeys} armed={hotkeysOn} onArm={armHotkeys} onSave={saveHotkeys} onClose={() => setHotkeysOpen(false)} />
       <div ref={barBox} className="flex flex-wrap items-center gap-2 px-1">
@@ -910,11 +922,9 @@ session && (
             {SHARE_FEEDS.filter(([id]) => id !== "eodhd" || eodhdOk).map(([id, name]) => <option key={id} value={id}>{id === "auto" ? `Auto: ${shares.label}` : name}</option>)}
           </select>
         </label>
-              {canFull && (
-                <button type="button" onClick={() => { setViewMenu(false); toggleDeskFull(); }} className="flex w-full items-center gap-1 rounded border border-slate-300 px-2 py-1 text-slate-600 hover:bg-slate-50">
-                  {deskFull ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}{deskFull ? "Leave full screen" : "Terminal full screen"}
-                </button>
-              )}
+              <button type="button" onClick={() => { setViewMenu(false); toggleDeskFull(); }} className="flex w-full items-center gap-1 rounded border border-slate-300 px-2 py-1 text-slate-600 hover:bg-slate-50">
+                {deskFull || deskFill ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}{deskFull || deskFill ? "Leave full screen (Esc)" : "Terminal full screen"}
+              </button>
             </div>
           )}
         </div>
