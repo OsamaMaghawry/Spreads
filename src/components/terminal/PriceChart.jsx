@@ -14,6 +14,7 @@ import { readPrefs, savePref, settle } from "@/lib/terminalPrefs";
 import useAccountSetting from "@/components/terminal/useAccountSetting";
 import { replayCandles, REPLAY_INTERVALS, newTargetSize, exitOutcome, targetVsStop, stopVsTarget, runnerOf } from "@/lib/replay";
 import { flowAt, flowDays, flowOnCandles } from "@/lib/futuresFlow";
+import { candleInHours, cutToShown, hoursText, inHours } from "@/lib/replayHours";
 import { liveStore, keepLiveTrade, withLiveTail } from "@/lib/liveFlow";
 import { DrawingLayer } from "./drawingLayer";
 import { ChannelLayer } from "./channelLayer";
@@ -223,7 +224,7 @@ function ChartLegend({ subscribe, read, indicators, onToggle, onRemove, crypto, 
  */
 function PriceChart({
   accountId, symbol, interval, onInterval, listen, fills = [],
-  replay = null, replayOn = false, replayCursor = null, replayVersion = 0, replayMove = 0, replayAcct = null, onReplayButton = () => {}, active = true, label = false,
+  replay = null, replayOn = false, replayCursor = null, replayVersion = 0, replayMove = 0, replayAcct = null, replayHours = null, onReplayButton = () => {}, active = true, label = false,
   stockFeed = "iex", liveSource = "iex", onSearch = null, fullView = false, gexLines = null, onGexLines = null,
   tradeLines = null, onLineMove = null, phone = false,
   onChartAction = null, alerts = null
@@ -288,6 +289,12 @@ function PriceChart({
   // Auto button puts it back.
   const [fitted, setFitted] = useState(true);
   const barsRef = useRef([]);
+  // A replay showing chosen hours only (lib/replayHours.js): every candle,
+  // which the indicators are worked out on, while barsRef holds those drawn.
+  // null when every candle is drawn.
+  const calcRef = useRef(null);
+  const hoursRef = useRef(replayHours);
+  hoursRef.current = replayHours;
   const extRef = useRef([]);
   // Regular or all hours, kept with the account (useAccountSetting.js).
   // The indicator list folded under one chip, off the candles (27 Nov, the
@@ -873,38 +880,44 @@ function PriceChart({
   // updates the last candle many times a second, the lines twice.
   const paintIndicators = useCallback(() => {
     indTimer.current = null;
-    const bars = barsRef.current;
+    // With chosen hours, worked out on every candle and cut to those drawn after.
+    const all = calcRef.current;
+    const bars = all || barsRef.current;
+    const calcTimes = all ? all.map((b) => b.time) : timesRef.current;
     const day = (t) => sessionDay(t, cryptoRef.current);
     const data = {};
-    const channels = [];
+    let channels = [];
     let profiles = [];
     let naked = [];
     let nakedColor = "#7c3aed";
     let bubbles = [];
-    const sessions = [];
+    let sessions = [];
     // What the settings read besides the candles: the trades, the hours, the timeframe, what is on screen.
     const range = chartRef.current?.timeScale().getVisibleRange?.() || null;
     const extra = {
       // Read a minute at a time, put on the chart's own candles (lib/futuresFlow.js flowOnCandles).
       flow: flowOnCandles(futOnRef.current && cursorRef.current
         ? flowAt(futFlowList(symbolRef.current), cursorRef.current, 60)
-        : flowRef.current, timesRef.current, stepRef.current),
+        : flowRef.current, calcTimes, stepRef.current),
       interval: intervalRef.current, step: stepRef.current, futures: cryptoRef.current === "cme",
       isExt: (t) => !cryptoRef.current && sessionOf(t) !== "regular",
       visibleFrom: range ? Number(range.from) : null, visibleTo: range ? Number(range.to) : null,
       // The replay's moment, or now: what the session clock counts from.
       now: cursorRef.current ?? Math.floor(Date.now() / 1000), live: cursorRef.current === null
     };
+    let cut = null;
     for (const { ind, series } of indSeriesRef.current) {
       const out = indicatorSeries(ind, bars, day, extra);
+      cut = all ? cutToShown({ lines: (out.lines.length ? out.lines : out.legend || []).map((l) => l.data) }, timesRef.current, calcTimes).lines : null;
       if (out.bubbles) bubbles = bubbles.concat(out.bubbles);
       if (out.sessions) sessions.push(out.sessions);
-      out.lines.forEach((l, i) => series[i]?.setData(l.data));
+      out.lines.forEach((l, i) => series[i]?.setData(cut ? cut[i] : l.data));
       // A channel has no lines of its own: the legend reads its centre line.
-      data[ind.id] = (out.lines.length ? out.lines : out.legend || []).map((l) => l.data);
+      data[ind.id] = cut || (out.lines.length ? out.lines : out.legend || []).map((l) => l.data);
       if (out.channel) channels.push(out.channel);
       if (out.profiles) { profiles = profiles.concat(out.profiles); naked = naked.concat(out.naked || []); nakedColor = out.nakedColor || nakedColor; }
     }
+    if (all) ({ bubbles, channels, profiles, naked, sessions } = cutToShown({ bubbles, channels, profiles, naked, sessions }, timesRef.current, calcTimes));
     indDataRef.current = data;
     channelRef.current?.set(channels);
     profileRef.current?.set(profiles, naked, nakedColor);
@@ -926,7 +939,12 @@ function PriceChart({
   }, []);
 
   const show = useCallback(() => {
-    const bars = rawRef.current.filter(keep);
+    const kept = rawRef.current.filter(keep);
+    // A replay showing chosen hours: the others are not drawn (they still count; see paintIndicators).
+    const hours = cursorRef.current !== null && !CALENDAR.includes(intervalRef.current) ? hoursRef.current : null;
+    const step = STEP[intervalRef.current] || 300;
+    const bars = hours ? kept.filter((b) => candleInHours(b.time, step, hours)) : kept;
+    calcRef.current = hours ? kept : null;
     barsRef.current = bars;
     timesRef.current = bars.map((b) => b.time);
     heatRef.current?.set({ bars, cursor: cursorRef.current, step: stepRef.current });
@@ -964,6 +982,10 @@ function PriceChart({
     if (!pane) return;
     const date = new Date((cursor - 1) * 1000).toLocaleDateString("en-US", { timeZone: cryptoRef.current === true ? "UTC" : "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric" });
     const lines = [{ text: `Replay · ${date}`, color: "rgba(217, 119, 6, 0.16)", fontSize: 28, fontStyle: "bold" }];
+    // Chosen hours: which, and when the clock is outside them, that it is
+    // still running (the candles there are only not drawn).
+    const hours = !CALENDAR.includes(intervalRef.current) ? hoursRef.current : null;
+    if (hours) lines.push({ text: inHours(cursor - 60, hours) ? hoursText(hours) : `Outside ${hoursText(hours)}: playing on, not drawn`, color: "rgba(217, 119, 6, 0.22)", fontSize: 13, fontStyle: "bold" });
     if (markRef.current) markRef.current.applyOptions({ lines });
     else markRef.current = createTextWatermark(pane, { horzAlign: "center", vertAlign: "center", lines });
   }, [show, replay]);
@@ -1241,6 +1263,17 @@ function PriceChart({
     if (replayOn) renderReplay(replayCursor);
     seenCursor.current = replayOn ? replayCursor : null;
   }, [replayOn, replayCursor, replayVersion, renderReplay]);
+  // Other hours chosen: the same candles drawn again, the newest at the right edge.
+  const hoursKey = replayHours ? `${replayHours.tz}|${replayHours.from}|${replayHours.to}` : "";
+  const hoursSeen = useRef(hoursKey);
+  useEffect(() => {
+    if (hoursSeen.current === hoursKey) return;
+    hoursSeen.current = hoursKey;
+    if (!replayOn) return;
+    renderReplay(cursorRef.current);
+    chartRef.current?.timeScale().scrollToRealTime();
+    chartRef.current?.priceScale("right").applyOptions({ autoScale: true });
+  }, [hoursKey, replayOn, renderReplay]);
   // The replay over: its date goes from behind the candles.
   useEffect(() => {
     if (replayOn) return;
