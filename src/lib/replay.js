@@ -486,6 +486,27 @@ export function moveTarget(acct, id, price, last) {
 }
 
 /**
+ * What an exit at `price` makes or loses on `qty` of the position (null: all
+ * of it), before fees (8 Dec, the owner: "this stop loss is ... potential
+ * negative with how many points and how much in dollar terms"): points (a
+ * share's dollars where there is no point value) and dollars, with a text.
+ */
+export function exitOutcome(acct, price, qty = null) {
+  if (!acct?.qty || !(price > 0)) return null;
+  const n = qty === null ? Math.abs(acct.qty) : Math.min(qty, Math.abs(acct.qty));
+  const move = acct.qty > 0 ? price - acct.avg : acct.avg - price;
+  const points = Math.round(move * 1e6) / 1e6;
+  const usd = Math.round(move * n * (acct.mult || 1) * 100) / 100;
+  const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
+  const dp = acct.mult ? Math.min(4, Math.max(0, acct.decimals ?? 2)) : 2;
+  const amount = `${sign(usd)}$${Math.abs(usd).toLocaleString("en-US", { minimumFractionDigits: Math.abs(usd) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+  const text = acct.mult
+    ? `${sign(points)}${Math.abs(points).toFixed(dp)} pts · ${amount}`
+    : `${sign(points)}$${Math.abs(points).toFixed(2)}/sh · ${amount}`;
+  return { points, usd, qty: n, text };
+}
+
+/**
  * One take-profit's size changed (8 Dec, the owner: "something it can control
  * how many contracts I want to take profit at this point"): `qty` null for all
  * that is left, else a number; the take-profits together never cover more

@@ -417,3 +417,16 @@ test("take-profit sizes: dragging out splits what is left, a size changes within
   const one = addTarget({ ...base, qty: 1 }, { price: 110, qty: null }, 100).acct;
   assert.equal(newTargetSize(one), null);
 });
+
+test("an exit's points are the same for any size; its dollars are points × contracts × point value", async () => {
+  const { exitOutcome } = await import("./replay.js");
+  const nq = { qty: 2, avg: 27660, mult: 20, decimals: 2 };
+  assert.deepEqual(exitOutcome(nq, 27640), { points: -20, usd: -800, qty: 2, text: "−20.00 pts · −$800" });
+  assert.equal(exitOutcome({ ...nq, qty: 5 }, 27640).points, -20);
+  assert.equal(exitOutcome({ ...nq, qty: 5 }, 27640).usd, -2000);
+  assert.equal(exitOutcome({ ...nq, mult: 2 }, 27640).text, "−20.00 pts · −$80");
+  // A take-profit for 1 of 3 short contracts, 12.25 points in favour.
+  assert.equal(exitOutcome({ qty: -3, avg: 27660, mult: 20, decimals: 2 }, 27647.75, 1).text, "+12.25 pts · +$245");
+  // A share: dollars a share, then the whole.
+  assert.equal(exitOutcome({ qty: 100, avg: 50 }, 48.5).text, "−$1.50/sh · −$150");
+});

@@ -6,7 +6,7 @@ import { playFutures, futuresFigures, noteFill, rebuildChallenge } from "@/lib/f
 import { canOrder, heldContracts, newChallenge } from "@/lib/propRules";
 import { hotkeyOrder } from "@/lib/hotkeys";
 import {
-  nextCursor, prevCursor, stepSeconds, replayMoment, replayDate, countBefore, practiceFill, cancelFill, triggerExits, practiceExit, addTarget, removeTarget, moveTarget, targetSize, resizeTarget, newTargetSize,
+  nextCursor, prevCursor, stepSeconds, replayMoment, replayDate, countBefore, practiceFill, cancelFill, triggerExits, practiceExit, addTarget, removeTarget, moveTarget, targetSize, resizeTarget, newTargetSize, exitOutcome,
   repriceFill, addOrder, cancelOrder, triggerOrders, inSession, replayCandles, REPLAY_INTERVALS,
   rollMinutes, replayClock, acctIn, bookValue, contractOf, PRACTICE_CASH
 } from "@/lib/replay";
@@ -795,7 +795,7 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
         setAcct(symbol, out.acct);
         say(price === null
           ? { key: `rp${kind}`, tone: "muted", title: `${symbol}: practice ${name} removed`, detail: "Replay only." }
-          : { key: `rp${kind}`, tone: "ok", title: `${symbol}: practice ${name} at ${pxFor(symbol, price)}`, detail: "For the whole position; it fills by itself when the replay gets there. Replay only." });
+          : { key: `rp${kind}`, tone: "ok", title: `${symbol}: practice ${name} at ${pxFor(symbol, price)} · ${exitOutcome(out.acct, price)?.text || ""}`, detail: "For the whole position, before fees; it fills by itself when the replay gets there. Replay only." });
       },
       // A take-profit for part of the position: its price, and its size as
       // typed (blank for all that is left, "50%", or a number).

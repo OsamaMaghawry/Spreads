@@ -76,7 +76,9 @@ export default function TradeLines({ series, box, lines, onMove, menuFor = null 
               if (drag?.id !== l.id) return;
               const r = box.current?.getBoundingClientRect();
               if (!r) return;
-              setDrag({ ...drag, y: e.clientY - r.top, price: priceAt(e.clientY), moved: true });
+              const at = priceAt(e.clientY);
+              // A line may keep to its own price grid (a contract's tick), so the price shown is where it lands.
+              setDrag({ ...drag, y: e.clientY - r.top, price: at && l.snap ? l.snap(at) : at, moved: true });
             }}
             onPointerUp={() => {
               const d = drag;
@@ -101,7 +103,9 @@ export default function TradeLines({ series, box, lines, onMove, menuFor = null 
       {drag?.moved && drag.y !== null && (
         <div className="pointer-events-none absolute inset-x-0 z-10" style={{ top: drag.y }}>
           <div className="border-t-2 border-dashed" style={{ borderColor: lines.find((l) => l.id === drag.id)?.color }} />
-          <span className="absolute right-16 -translate-y-1/2 rounded bg-slate-900 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">{drag.price}</span>
+          <span className="absolute right-16 -translate-y-1/2 rounded bg-slate-900 px-1.5 py-0.5 font-mono text-xs font-semibold text-white">
+            {drag.price}{(() => { const t = drag.price ? lines.find((l) => l.id === drag.id)?.outcome?.(drag.price) : null; return t ? ` · ${t}` : ""; })()}
+          </span>
         </div>
       )}
     </>
