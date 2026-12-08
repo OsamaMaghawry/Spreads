@@ -16,10 +16,13 @@ const roundPrice = (p) => (p >= 1 ? Math.round(p * 100) / 100 : Math.round(p * 1
 
 // `menuFor(line, close)`: what a tap on a handle opens beside it (the
 // replay's take-profit size, 8 Dec), or null where a tap does nothing.
-export default function TradeLines({ series, box, lines, onMove, menuFor = null }) {
+// `openNow`: { id, n } to open that handle's menu (a take-profit just placed;
+// `n` changes each time it is asked).
+export default function TradeLines({ series, box, lines, onMove, menuFor = null, openNow = null }) {
   const [ys, setYs] = useState({});
   const [drag, setDrag] = useState(null);
   const [open, setOpen] = useState(null);
+  useEffect(() => { if (openNow?.id) setOpen(openNow.id); }, [openNow?.id, openNow?.n]);
   const drawn = useRef([]);
   const wire = JSON.stringify(lines.map((l) => [l.id, l.price, l.color, l.title, l.handleOnly]));
 

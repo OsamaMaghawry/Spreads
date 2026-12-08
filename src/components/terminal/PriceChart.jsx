@@ -11,7 +11,7 @@ import { TOOLS, COLORS, pointsFor, logicalToTime, hitTest, moveDrawing, readDraw
 import { EVENT_KINDS, econEvents, earningsEvent, placeEvents, cleanShown, nextOfEach, eventWhen, badgeAt } from "@/lib/marketEvents";
 import { readPrefs, savePref, settle } from "@/lib/terminalPrefs";
 import useAccountSetting from "@/components/terminal/useAccountSetting";
-import { replayCandles, REPLAY_INTERVALS, newTargetSize, exitOutcome } from "@/lib/replay";
+import { replayCandles, REPLAY_INTERVALS, newTargetSize, exitOutcome, targetVsStop, stopVsTarget, runnerOf } from "@/lib/replay";
 import { flowAt, flowDays, flowOnCandles } from "@/lib/futuresFlow";
 import { liveStore, keepLiveTrade, withLiveTail } from "@/lib/liveFlow";
 import { DrawingLayer } from "./drawingLayer";
@@ -1257,13 +1257,14 @@ function PriceChart({
     const line = (price, color, title, lineStyle) => series.createPriceLine({ price, color, title, lineStyle, lineWidth: 1, axisLabelVisible: true });
     const targets = [...acct.targets].sort((a, b) => (acct.qty > 0 ? a.price - b.price : b.price - a.price));
     exitLinesRef.current = [
-      acct.qty && line(acct.avg, "#64748b", `${acct.qty > 0 ? "Long" : "Short"} ${sizeText(Math.abs(acct.qty))}`, LineStyle.Dotted),
-      // Each exit with what it makes or loses (8 Dec): points, and dollars for the contracts it closes.
-      acct.qty && acct.stop && line(acct.stop, DOWN, `Stop · ${exitOutcome(acct, acct.stop)?.text || ""}`, LineStyle.Dashed),
+      acct.qty && line(acct.avg, "#64748b", `${acct.qty > 0 ? "Long" : "Short"} ${sizeText(Math.abs(acct.qty))}${runnerOf(acct) ? ` · runner ${sizeText(runnerOf(acct))}` : ""}`, LineStyle.Dotted),
+      // Each exit with what it makes or loses (8 Dec): points, and dollars for the contracts it closes;
+      // and the stop and take-profits against each other once both are set.
+      acct.qty && acct.stop && line(acct.stop, DOWN, ["Stop", exitOutcome(acct, acct.stop)?.text, stopVsTarget(acct)].filter(Boolean).join(" · "), LineStyle.Dashed),
       ...(acct.qty ? targets : []).map((t, i) => {
         const sized = targets.filter((x) => x.id !== t.id).reduce((sum, x) => sum + (x.qty || 0), 0);
         const n = t.qty === null ? Math.abs(acct.qty) - sized : t.qty;
-        return line(t.price, UP, `TP${targets.length > 1 ? i + 1 : ""} · ${sizeText(n)} · ${exitOutcome(acct, t.price, n)?.text || ""}`, LineStyle.Dashed);
+        return line(t.price, UP, [`TP${targets.length > 1 ? i + 1 : ""}`, sizeText(n), exitOutcome(acct, t.price, n)?.text, targetVsStop(acct, t.price)].filter(Boolean).join(" · "), LineStyle.Dashed);
       }),
       // Practice orders at a price, waiting to fill.
       ...(acct.orders || []).map((o) => line(o.price, o.side === "buy" ? "#0d9488" : "#c026d3", `${o.side === "buy" ? "Buy" : "Sell"} ${o.kind === "limit" ? "limit" : "stop"} ${sizeText(o.qty)}`, LineStyle.SparseDotted))
@@ -1280,18 +1281,24 @@ function PriceChart({
   const canSplit = acct?.qty ? !!newTargetSize(acct, crypto !== true) : false;
   const snap = acct?.tick ? (p) => Number((Math.round(p / acct.tick) * acct.tick).toFixed(acct.decimals ?? 2)) : null;
   const replayHandles = acct?.qty && marks.lines ? [
-    { id: "stop", price: acct.stop || acct.avg, color: DOWN, draggable: true, handleOnly: true, label: "SL", slot: 0, title: "stop", snap, outcome: (p) => exitOutcome(acct, p)?.text },
+    { id: "stop", price: acct.stop || acct.avg, color: DOWN, draggable: true, handleOnly: true, label: "SL", slot: 0, title: "stop", snap, outcome: (p) => [exitOutcome(acct, p)?.text, stopVsTarget(acct, p)].filter(Boolean).join(" · ") },
     ...[...acct.targets].sort((a, b) => (acct.qty > 0 ? a.price - b.price : b.price - a.price))
       .map((t, i) => ({ id: `tp:${t.id}`, price: t.price, color: UP, draggable: true, handleOnly: true, label: acct.targets.length > 1 ? `TP${i + 1}` : "TP", slot: 1, title: "take-profit (tap: how many)", snap,
-        outcome: (p) => exitOutcome(acct, p, t.qty === null ? Math.abs(acct.qty) - acct.targets.filter((x) => x.id !== t.id).reduce((sum, x) => sum + (x.qty || 0), 0) : t.qty)?.text })),
+        outcome: (p) => [exitOutcome(acct, p, t.qty === null ? Math.abs(acct.qty) - acct.targets.filter((x) => x.id !== t.id).reduce((sum, x) => sum + (x.qty || 0), 0) : t.qty)?.text, targetVsStop(acct, p)].filter(Boolean).join(" · ") })),
     ...(canSplit ? [{ id: "tp:new", price: acct.avg, color: UP, draggable: true, handleOnly: true, label: acct.targets.length ? "+TP" : "TP", slot: acct.targets.length ? 2 : 1, title: "another take-profit", snap,
-      outcome: (p) => { const z = newTargetSize(acct, crypto !== true); return z ? exitOutcome(acct, p, z.qty === null ? Math.abs(acct.qty) - acct.targets.reduce((sum, x) => sum + (x.qty || 0), 0) : z.qty)?.text : null; } }] : [])
+      outcome: (p) => { const z = newTargetSize(acct, crypto !== true); return z ? [exitOutcome(acct, p, z.qty === null ? Math.abs(acct.qty) - acct.targets.reduce((sum, x) => sum + (x.qty || 0), 0) : z.qty)?.text, targetVsStop(acct, p)].filter(Boolean).join(" · ") : null; } }] : [])
   ] : null;
+  // A take-profit placed on more than one contract opens its size at once, to say how many.
+  const [tpOpen, setTpOpen] = useState(null);
+  const acctNow = useRef(null);
+  acctNow.current = acct;
   const moveReplayLine = useCallback((l, price) => {
     if (!replay) return;
     if (l.id === "stop") replay.setExit(symbol, "stop", price);
-    else if (l.id === "tp:new") replay.addTargetAt(symbol, price);
-    else replay.moveTarget(symbol, Number(l.id.slice(3)), price);
+    else if (l.id === "tp:new") {
+      const a = acctNow.current;
+      if (replay.addTargetAt(symbol, price) && a && Math.abs(a.qty) > 1) setTpOpen({ id: `tp:${a.seq + 1}`, n: Date.now() });
+    } else replay.moveTarget(symbol, Number(l.id.slice(3)), price);
   }, [replay, symbol]);
   const targetMenu = (l, close) => {
     if (!acct?.qty || !l.id.startsWith("tp:") || l.id === "tp:new") return null;
@@ -1310,8 +1317,14 @@ function PriceChart({
         <button type="button" className={btn} aria-label="One fewer" disabled={!(now > 1)} onClick={() => set(Math.max(1, now - 1))}>−</button>
         <span className="min-w-[56px] text-center tabular-nums">{t.qty === null ? `${sizeText(now)} (rest)` : sizeText(now)}</span>
         <button type="button" className={btn} aria-label="One more" disabled={!(now + 1 <= held - others + 1e-9)} onClick={() => set(now + 1)}>+</button>
+        {/* Each count it can take, to pick at once (whole contracts or shares, up to ten). */}
+        {crypto !== true && held <= 10 && held > 1 && Array.from({ length: held }, (_, k) => k + 1).map((k) => (
+          <button key={k} type="button" aria-label={`${k} of ${held}`} disabled={k > held - others + 1e-9}
+            className={k === now ? "flex h-6 min-w-[24px] items-center justify-center rounded border border-emerald-600 bg-emerald-600 px-1 font-semibold text-white" : btn} onClick={() => set(k)}>{k}</button>
+        ))}
         <span className="text-slate-500">of {sizeText(held)} {unit}</span>
-        <span className="font-semibold tabular-nums text-emerald-800">{exitOutcome(acct, t.price, now)?.text}</span>
+        <span className="font-semibold tabular-nums text-emerald-800">{[exitOutcome(acct, t.price, now)?.text, targetVsStop(acct, t.price)].filter(Boolean).join(" · ")}</span>
+        {runnerOf(acct) > 0 && <span className="text-slate-500">· runner {sizeText(runnerOf(acct))}</span>}
         <button type="button" className={btn} title="All that no other take-profit closes" disabled={t.qty === null} onClick={() => set(null)}>All left</button>
         <button type="button" className={`${btn} text-rose-700`} onClick={() => { replay?.removeTarget(symbol, id); close(); }}>Remove</button>
         <button type="button" className={btn} aria-label="Close" onClick={close}>✕</button>
@@ -2252,7 +2265,7 @@ function PriceChart({
         <div ref={boxRef} className={`absolute inset-0 ${tool !== "cursor" ? "cursor-crosshair" : ""}`} />
         {/* The phone's position, exits and orders, with handles to drag them (TradeLines.jsx). */}
         {tradeLines && !replayOn && onLineMove && <TradeLines series={candlesRef} box={boxRef} lines={tradeLines} onMove={onLineMove} />}
-        {replayOn && replayHandles && <TradeLines series={candlesRef} box={boxRef} lines={replayHandles} onMove={moveReplayLine} menuFor={targetMenu} />}
+        {replayOn && replayHandles && <TradeLines series={candlesRef} box={boxRef} lines={replayHandles} onMove={moveReplayLine} menuFor={targetMenu} openNow={tpOpen} />}
         <div className="absolute bottom-8 left-10 z-10 flex overflow-hidden rounded border border-slate-300 bg-white text-slate-700 shadow-sm">
           <button type="button" onClick={() => zoomStep(1 / 1.25)} title="Zoom out: more candles" aria-label="Zoom out" className="px-2 py-0.5 text-sm font-semibold leading-none hover:bg-slate-100">−</button>
           <button type="button" onClick={() => zoomStep(1.25)} title="Zoom in: fewer, wider candles" aria-label="Zoom in" className="border-l border-slate-300 px-2 py-0.5 text-sm font-semibold leading-none hover:bg-slate-100">+</button>

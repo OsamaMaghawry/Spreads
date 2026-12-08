@@ -507,6 +507,46 @@ export function exitOutcome(acct, price, qty = null) {
 }
 
 /**
+ * A take-profit's reward over the stop's risk, per contract (8 Dec, the
+ * owner: "how many X's from the stop loss ... 1, 1.1, 1.5, 2 times, or
+ * 0.7"): null without a stop, or with a stop at or past the entry (no risk).
+ */
+export function rewardRisk(acct, price, stop = acct?.stop) {
+  if (!acct?.qty || !stop || !(price > 0)) return null;
+  const long = acct.qty > 0;
+  const risk = long ? acct.avg - stop : stop - acct.avg;
+  const reward = long ? price - acct.avg : acct.avg - price;
+  if (!(risk > 1e-12)) return null;
+  return Math.round((reward / risk) * 100) / 100;
+}
+
+/** A ratio as shown: 1.5, 2, 0.67 (two places under 1, one from 1, none from 10). */
+const ratioText = (v) => String(Number(v.toFixed(v >= 10 ? 0 : v >= 1 ? 1 : 2)));
+
+/**
+ * A take-profit beside the stop: "1.5× stop" (its reward over the stop's
+ * risk); and the other way, for the stop once a take-profit is set (8 Dec,
+ * the owner: "if I put the take profit first, when I put the stop loss, it
+ * says the opposite"): "0.5× TP1" (its risk over the nearest take-profit's
+ * reward). "" where it cannot be said.
+ */
+export function targetVsStop(acct, price, stop = acct?.stop) {
+  const r = rewardRisk(acct, price, stop);
+  return r === null ? "" : `${ratioText(r)}× stop`;
+}
+export function stopVsTarget(acct, stop = acct?.stop) {
+  if (!acct?.qty || !stop || !acct.targets.length) return "";
+  const first = [...acct.targets].sort((a, b) => (acct.qty > 0 ? a.price - b.price : b.price - a.price))[0];
+  const r = rewardRisk(acct, first.price, stop);
+  if (!(r > 0)) return "";
+  return `${ratioText(1 / r)}× ${acct.targets.length > 1 ? "TP1" : "TP"}`;
+}
+
+/** What no take-profit closes: the runner. */
+export const runnerOf = (acct) => (acct?.qty && acct.targets.length && !acct.targets.some((t) => t.qty === null)
+  ? Math.max(0, Math.abs(acct.qty) - acct.targets.reduce((sum, t) => sum + (t.qty || 0), 0)) : 0);
+
+/**
  * One take-profit's size changed (8 Dec, the owner: "something it can control
  * how many contracts I want to take profit at this point"): `qty` null for all
  * that is left, else a number; the take-profits together never cover more
@@ -530,13 +570,16 @@ export function resizeTarget(acct, id, qty) {
 }
 
 /**
- * What a take-profit dragged out on the chart is for, beside those set: all
- * when it is the first; what is left when none is for that yet; else half of
+ * What a take-profit dragged out on the chart is for: the first, all (its size
+ * box opens to choose); then what is left when none is for that yet; else half of
  * what the one for the rest covers (that one keeps the other half). Null
  * when nothing is left to split. `whole`: shares and contracts (coins split in parts).
  */
 export function newTargetSize(acct, whole = true) {
   const held = Math.abs(acct.qty);
+  // The first: all, until the trader says how many (the chart opens its size
+  // at once; 8 Dec, the owner: "I need to have the control of how many
+  // contracts I am putting into a take profit").
   if (!acct.targets.length) return { qty: null };
   const sized = acct.targets.reduce((sum, x) => sum + (x.qty || 0), 0);
   const left = held - sized;

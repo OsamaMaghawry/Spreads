@@ -3,7 +3,7 @@ import { Play, Pause, ChevronLeft, ChevronRight, RotateCcw, X, History, Save } f
 import { px, pxFor, isFutures, sizeText, amountToQty } from "@/lib/terminal";
 import { FUTURES } from "../../../supabase/functions/_shared/futuresSpecs.js";
 import useAccountSetting from "@/components/terminal/useAccountSetting";
-import { replayClock, exitOutcome } from "@/lib/replay";
+import { replayClock, exitOutcome, targetVsStop, stopVsTarget, runnerOf } from "@/lib/replay";
 import { fmtMoney } from "@/lib/format";
 
 // The replay's controls and its practice account, across the top of the
@@ -110,7 +110,7 @@ function StopField({ level, pos, acct, onSet }) {
       <button type="submit" aria-label="Set stop" disabled={!pos || !(value > 0)} className="rounded border border-amber-400 px-1.5 py-0.5 hover:bg-amber-100 disabled:opacity-40">Set</button>
       {level ? (
         <span className="flex items-center gap-0.5 rounded bg-rose-100 px-1 tabular-nums text-rose-800">
-          Stop {px(level)} · all{acct ? ` · ${exitOutcome(acct, level)?.text || ""}` : ""}
+          {["Stop " + px(level), "all", acct && exitOutcome(acct, level)?.text, acct && stopVsTarget(acct)].filter(Boolean).join(" · ")}
           <button type="button" title="Remove the stop" aria-label="Remove the stop" onClick={() => onSet("stop", null)} className="rounded hover:bg-white/60"><X className="h-3 w-3" /></button>
         </span>
       ) : null}
@@ -134,9 +134,10 @@ function TargetField({ targets, pos, acct, crypto, onAdd, onRemove }) {
       <input className={`${field} w-12`} placeholder="all" title={`Size: blank for all that is left, a percentage like 50%, or a number of ${crypto === "cme" ? "contracts" : crypto ? "coins" : "shares"}`}
         value={size} onChange={(e) => setSize(e.target.value.replace(/[^\d.%a-zA-Z]/g, ""))} aria-label="Practice take profit size" />
       <button type="submit" aria-label="Add take profit" disabled={!pos || !(value > 0)} className="rounded border border-amber-400 px-1.5 py-0.5 hover:bg-amber-100 disabled:opacity-40">Add</button>
+      {acct && runnerOf(acct) > 0 && <span className="rounded bg-slate-100 px-1 tabular-nums text-slate-700" title="Contracts no take-profit closes: yours to close by hand">runner {sizeText(runnerOf(acct))}</span>}
       {sorted.map((t, i) => (
         <span key={t.id} className="flex items-center gap-0.5 rounded bg-emerald-100 px-1 tabular-nums text-emerald-800">
-          TP{sorted.length > 1 ? i + 1 : ""} {px(t.price)} · {t.qty === null ? "rest" : sizeText(t.qty)}{acct ? ` · ${exitOutcome(acct, t.price, t.qty === null ? Math.abs(pos) - targets.filter((x) => x.id !== t.id).reduce((sum, x) => sum + (x.qty || 0), 0) : t.qty)?.text || ""}` : ""}
+          TP{sorted.length > 1 ? i + 1 : ""} {px(t.price)} · {t.qty === null ? "rest" : sizeText(t.qty)}{acct ? ` · ${[exitOutcome(acct, t.price, t.qty === null ? Math.abs(pos) - targets.filter((x) => x.id !== t.id).reduce((sum, x) => sum + (x.qty || 0), 0) : t.qty)?.text, targetVsStop(acct, t.price)].filter(Boolean).join(" · ")}` : ""}
           <button type="button" title="Remove this take-profit" aria-label={`Remove the take-profit at ${px(t.price)}`} onClick={() => onRemove(t.id)} className="rounded hover:bg-white/60"><X className="h-3 w-3" /></button>
         </span>
       ))}

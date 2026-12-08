@@ -430,3 +430,19 @@ test("an exit's points are the same for any size; its dollars are points × cont
   // A share: dollars a share, then the whole.
   assert.equal(exitOutcome({ qty: 100, avg: 50 }, 48.5).text, "−$1.50/sh · −$150");
 });
+
+test("a take-profit against the stop, and the stop against the first take-profit", async () => {
+  const { targetVsStop, stopVsTarget, runnerOf, rewardRisk } = await import("./replay.js");
+  const a = { qty: 3, avg: 100, stop: 90, targets: [{ id: 1, price: 115, qty: 1 }, { id: 2, price: 130, qty: 1 }] };
+  assert.equal(targetVsStop(a, 115), "1.5× stop");
+  assert.equal(targetVsStop(a, 107), "0.7× stop");
+  assert.equal(stopVsTarget(a), "0.67× TP1");
+  assert.equal(stopVsTarget({ ...a, targets: [{ id: 1, price: 120, qty: null }] }), "0.5× TP");
+  assert.equal(runnerOf(a), 1);
+  assert.equal(runnerOf({ ...a, targets: [{ id: 1, price: 115, qty: null }] }), 0);
+  // No stop, or a stop past the entry: nothing to compare.
+  assert.equal(targetVsStop({ ...a, stop: null }, 115), "");
+  assert.equal(rewardRisk({ ...a, stop: 101 }, 115), null);
+  // A short: reward and risk the other way round.
+  assert.equal(targetVsStop({ qty: -2, avg: 100, stop: 104, targets: [] }, 92), "2× stop");
+});

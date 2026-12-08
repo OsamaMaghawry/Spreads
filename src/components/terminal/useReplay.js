@@ -6,7 +6,7 @@ import { playFutures, futuresFigures, noteFill, rebuildChallenge } from "@/lib/f
 import { canOrder, heldContracts, newChallenge } from "@/lib/propRules";
 import { hotkeyOrder } from "@/lib/hotkeys";
 import {
-  nextCursor, prevCursor, stepSeconds, replayMoment, replayDate, countBefore, practiceFill, cancelFill, triggerExits, practiceExit, addTarget, removeTarget, moveTarget, targetSize, resizeTarget, newTargetSize, exitOutcome,
+  nextCursor, prevCursor, stepSeconds, replayMoment, replayDate, countBefore, practiceFill, cancelFill, triggerExits, practiceExit, addTarget, removeTarget, moveTarget, targetSize, resizeTarget, newTargetSize, exitOutcome, targetVsStop, stopVsTarget, runnerOf,
   repriceFill, addOrder, cancelOrder, triggerOrders, inSession, replayCandles, REPLAY_INTERVALS,
   rollMinutes, replayClock, acctIn, bookValue, contractOf, PRACTICE_CASH
 } from "@/lib/replay";
@@ -795,7 +795,7 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
         setAcct(symbol, out.acct);
         say(price === null
           ? { key: `rp${kind}`, tone: "muted", title: `${symbol}: practice ${name} removed`, detail: "Replay only." }
-          : { key: `rp${kind}`, tone: "ok", title: `${symbol}: practice ${name} at ${pxFor(symbol, price)} · ${exitOutcome(out.acct, price)?.text || ""}`, detail: "For the whole position, before fees; it fills by itself when the replay gets there. Replay only." });
+          : { key: `rp${kind}`, tone: "ok", title: [`${symbol}: practice ${name} at ${pxFor(symbol, price)}`, exitOutcome(out.acct, price)?.text, kind === "stop" ? stopVsTarget(out.acct) : ""].filter(Boolean).join(" · "), detail: "For the whole position, before fees; it fills by itself when the replay gets there. Replay only." });
       },
       // A take-profit for part of the position: its price, and its size as
       // typed (blank for all that is left, "50%", or a number).
@@ -821,7 +821,9 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
         const out = addTarget(acct, { price, qty: size.qty }, lastPrice(symbol));
         if (out.reason) { say({ key: "rptarget", tone: "bad", title: "Practice take-profit not set", detail: out.reason }); return false; }
         setAcct(symbol, out.acct);
-        say({ key: "rptarget", tone: "ok", title: `${symbol}: practice take-profit at ${pxFor(symbol, price)}`, detail: `${size.qty === null ? "For all that is left" : `For ${sizeText(size.qty)}`}; tap its TP handle to change how many. Replay only.` });
+        const runner = runnerOf(out.acct);
+        say({ key: "rptarget", tone: "ok", title: [`${symbol}: practice take-profit at ${pxFor(symbol, price)}`, targetVsStop(out.acct, price)].filter(Boolean).join(" · "),
+          detail: `${size.qty === null ? "For all that is left" : `For ${sizeText(size.qty)} of ${sizeText(Math.abs(out.acct.qty))}`}${runner ? `; ${sizeText(runner)} left to run, with no take-profit` : ""}. Tap its TP handle to change how many. Replay only.` });
         return true;
       },
       // How many a take-profit closes (8 Dec, the owner: "something it can
