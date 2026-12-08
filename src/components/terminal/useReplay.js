@@ -5,8 +5,9 @@ import { marketOf, nyClock, pxFor, sizeText } from "@/lib/terminal";
 import { playFutures, futuresFigures, noteFill, rebuildChallenge } from "@/lib/futuresPlay";
 import { canOrder, heldContracts, newChallenge } from "@/lib/propRules";
 import { hotkeyOrder } from "@/lib/hotkeys";
+import { nextDrawn, prevDrawn } from "@/lib/replayHours";
 import {
-  nextCursor, prevCursor, stepSeconds, replayMoment, replayDate, countBefore, practiceFill, cancelFill, triggerExits, practiceExit, addTarget, removeTarget, moveTarget, targetSize, resizeTarget, newTargetSize, exitOutcome, targetVsStop, stopVsTarget, runnerOf,
+  stepSeconds, replayMoment, replayDate, countBefore, practiceFill, cancelFill, triggerExits, practiceExit, addTarget, removeTarget, moveTarget, targetSize, resizeTarget, newTargetSize, exitOutcome, targetVsStop, stopVsTarget, runnerOf,
   repriceFill, addOrder, cancelOrder, triggerOrders, inSession, replayCandles, REPLAY_INTERVALS,
   rollMinutes, replayClock, acctIn, bookValue, contractOf, PRACTICE_CASH
 } from "@/lib/replay";
@@ -70,6 +71,10 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
     const watching = new Map();
     const active = { symbol: null, interval: "1Min", regular: true };
     let stepping = false;
+    // The hours the charts draw (lib/replayHours.js): a step or play goes
+    // from their close straight to their next open, the minutes between
+    // played through in that one move (indicators and practice fills as ever).
+    let hours = null;
     // Each move of the clock other than a step forward (a jump, a step back,
     // starting over, continuing a saved replay) takes a new number; a step or
     // a walk still on its way when another move came lands nowhere (1 Nov: a
@@ -586,6 +591,8 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
         bump();
         load(g.symbol);
       },
+      // The hours the charts draw, from the Terminal's setting.
+      setHours(w) { hours = w || null; },
       toggle() { if (ref.current) patch({ playing: !ref.current.playing, note: null }); },
       setUnit(unit) { patch({ unit }); },
       setSpeed(speed) { patch({ speed }); },
@@ -616,11 +623,11 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
           const opts = { crypto: coin, regular: !coin && active.regular };
           let d = await ensure(symbol, r.cursor);
           if (!d?.ready) throw new Error(d?.error || `No candles for ${symbol}.`);
-          let next = nextCursor(d, unit, r.cursor, opts);
+          let next = nextDrawn(d, unit, r.cursor, opts, hours);
           if ((next === null || next > d.loadedTo) && d.loadedTo < latest()) {
             patch({ loading: true });
             d = await ensure(symbol, next ?? d.loadedTo + 7 * DAY);
-            next = nextCursor(d, unit, r.cursor, opts);
+            next = nextDrawn(d, unit, r.cursor, opts, hours);
           }
           if (next !== null && next > d.loadedTo) d = await ensure(symbol, next);
           if (next === null || next > latest() + 60) {
@@ -687,7 +694,7 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
           const d = data.get(symbol)?.ready ? data.get(symbol) : await load(symbol);
           if (!d?.ready) throw new Error(d?.error || `No candles for ${symbol}.`);
           // Nothing loaded before it: one candle's length back, read from there.
-          const t = Math.max(EARLIEST, prevCursor(d, unit, r.cursor, { crypto: coin, regular: !coin && active.regular }) ?? r.cursor - stepSeconds(unit));
+          const t = Math.max(EARLIEST, prevDrawn(d, unit, r.cursor, { crypto: coin, regular: !coin && active.regular }, hours) ?? r.cursor - stepSeconds(unit));
           if (!(t < r.cursor)) return false;
           move();
           patch({ playing: false });

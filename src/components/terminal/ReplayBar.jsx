@@ -31,8 +31,8 @@ const MY_ZONE = (() => { try { return Intl.DateTimeFormat().resolvedOptions().ti
 
 /**
  * The hours the replay's charts draw (lib/replayHours.js): all, a market's
- * open (New York, London, Tokyo), or hours of one's own. A screen filter only:
- * the clock, the indicators and the practice account are as with all hours.
+ * open (New York, London, Tokyo), or hours of one's own. The indicators and
+ * the practice account are as with all hours; play skips the hidden ones.
  */
 export function HoursPicker({ hours, onHours }) {
   const kind = hours?.kind || "all";
@@ -44,7 +44,7 @@ export function HoursPicker({ hours, onHours }) {
   };
   const set = (p) => { const w = cleanHours({ ...custom, ...p, kind: "custom" }); if (w) onHours(w); };
   return (
-    <span className="flex items-center gap-1" title={`${hoursText(hours)}. Only what the charts draw: indicators still count every candle, and the clock and your practice orders run through the hidden hours.`}>
+    <span className="flex items-center gap-1" title={`${hoursText(hours)}. Indicators still count every candle; play and steps go from the close of these hours to their next open, with your practice orders filling in the hours between as ever.`}>
       <select className={field} value={kind} onChange={(e) => pick(e.target.value)} aria-label="Hours shown">
         <option value="all">All hours</option>
         {Object.values(HOURS_PRESETS).map((p) => <option key={p.kind} value={p.kind}>{p.label} open</option>)}

@@ -2,16 +2,20 @@
 // 12 to 6 a.m. ... wants to only train himself on this time specifically";
 // "Show just open New York market for me. Show London. Show Tokyo").
 //
-// A screen filter and nothing else (the owner, again: "I wanted just a screen
-// filter, not anything related to math. Math stays the same, everything else
-// is the same"). The candles outside the hours are still read, still count in
-// every indicator (a moving average, the cumulative delta carry the market
-// from before; nothing resets at the window's open), the clock plays through
-// them as before, and practice stops and take-profits still fill in them.
-// They are only not drawn.
+// A screen filter, not math (the owner, again: "I wanted just a screen
+// filter, not anything related to math. Math stays the same"). The candles
+// outside the hours are still read, still count in every indicator (a moving
+// average, the cumulative delta carry the market from before; nothing resets
+// at the window's open), and practice stops and take-profits still fill in
+// them. They are not drawn, and playing or stepping goes from the window's
+// close straight to its next open (8 Dec: "The replay finishes after maybe 18
+// hours of playing until it reaches my point ... keep replaying in the screen
+// I'm seeing"): the hours between are played through in one move, not shown.
 //
 // A window: { kind, tz, from, to }, `from`/`to` minutes after midnight in
 // `tz`; `to` before `from` crosses midnight (22:00 to 06:00). null: all hours.
+
+import { nextCursor, prevCursor, stepSeconds } from "./replay.js";
 
 export const HOURS_PRESETS = {
   ny: { kind: "ny", tz: "America/New_York", from: 9 * 60 + 30, to: 16 * 60, label: "New York" },
@@ -62,6 +66,52 @@ export function candleInHours(t, step, w) {
   // The window opens part way through the candle.
   const m = minuteOfDay(t, w.tz);
   return ((w.from - m + 1440) % 1440) * 60 < step;
+}
+
+/** The first moment at or after `t` inside the window (`t` itself, with none). */
+export function nextOpen(t, w) {
+  if (!valid(w) || inHours(t, w)) return t;
+  const m = minuteOfDay(t, w.tz);
+  let at = Math.floor(t / 60) * 60 + ((w.from - m + 1440) % 1440) * 60;
+  // A clock change between here and there: an hour either way.
+  if (!inHours(at, w)) at = inHours(at - 3600, w) && at - 3600 > t ? at - 3600 : at + 3600;
+  return at;
+}
+
+const CALENDAR = new Set(["1Day", "1Week", "1Month"]);
+
+/**
+ * Where a replay step goes with hours chosen: the end of the next candle of
+ * `unit` the charts draw after `cursor` (lib/replay nextCursor, past the
+ * hidden hours). Null when the minutes there are not loaded yet. A day or
+ * longer, or no window: nextCursor as it is.
+ */
+export function nextDrawn(d, unit, cursor, opts, w) {
+  if (!valid(w) || CALENDAR.has(unit)) return nextCursor(d, unit, cursor, opts);
+  const len = stepSeconds(unit);
+  let at = cursor;
+  let next = null;
+  // A window with no candles in it (a weekend, a share's London hours before
+  // New York opens) tries the next one, a few at most.
+  for (let k = 0; k < 8; k++) {
+    next = nextCursor(d, unit, nextOpen(at, w), opts);
+    if (next === null || candleInHours(next - len, len, w)) return next;
+    at = next;
+  }
+  return next;
+}
+
+/** A step back with hours chosen: the start of the last candle drawn before `cursor`. */
+export function prevDrawn(d, unit, cursor, opts, w) {
+  let t = prevCursor(d, unit, cursor, opts);
+  if (!valid(w) || CALENDAR.has(unit)) return t;
+  const len = stepSeconds(unit);
+  for (let k = 0; k < 5000 && t !== null && !candleInHours(t - len, len, w); k++) {
+    const back = prevCursor(d, unit, t, opts);
+    if (back === null || back >= t) break;
+    t = back;
+  }
+  return t;
 }
 
 // The first of the sorted `times` at or after `t`, or the last at or before it.
