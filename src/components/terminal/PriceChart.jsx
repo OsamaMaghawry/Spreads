@@ -2005,7 +2005,7 @@ function PriceChart({
         <div className="relative">
           <button type="button" onClick={onReplayButton} title={replayOn ? "Leave the replay" : "Replay the charts from a past date, for practice"}
             className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] ${replayOn ? "bg-amber-600 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
-            <History className="h-3.5 w-3.5" />{replayOn ? "Exit replay" : ""}
+            <History className="h-3.5 w-3.5" />{replayOn ? "Exit replay" : "Replay"}
           </button>
         </div>
         {cmeReplay && (
