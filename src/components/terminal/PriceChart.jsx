@@ -5,13 +5,13 @@ import ContextMenu, { longPress } from "./ContextMenu";
 import { createChart, createSeriesMarkers, createTextWatermark, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, CrosshairMode } from "lightweight-charts";
 import { Settings2, MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet } from "lucide-react";
 import { invokeFunction } from "@/lib/functions";
-import { INTERVALS, applyTrade, applyMinuteBar, isFutures, marketOf, priceFormatFor, inRegularHours, sessionDay, sessionOf, px, sizeText, legendBar, valueAt } from "@/lib/terminal";
+import { INTERVALS, applyTrade, applyMinuteBar, isFutures, marketOf, priceFormatFor, inRegularHours, sessionDay, sessionOf, px, pxFor, sizeText, legendBar, valueAt } from "@/lib/terminal";
 import { INDICATORS, LINE_COLORS, cleanIndicators, defaultParams, indicatorLabel, indicatorSeries } from "@/lib/indicators";
 import { TOOLS, COLORS, pointsFor, logicalToTime, hitTest, moveDrawing, readDrawings, writeDrawings, cleanDrawings } from "@/lib/chartDrawings";
 import { EVENT_KINDS, econEvents, earningsEvent, placeEvents, cleanShown, nextOfEach, eventWhen, badgeAt } from "@/lib/marketEvents";
 import { readPrefs, savePref, settle } from "@/lib/terminalPrefs";
 import useAccountSetting from "@/components/terminal/useAccountSetting";
-import { replayCandles, REPLAY_INTERVALS } from "@/lib/replay";
+import { replayCandles, REPLAY_INTERVALS, newTargetSize } from "@/lib/replay";
 import { flowAt, flowDays, flowOnCandles } from "@/lib/futuresFlow";
 import { liveStore, keepLiveTrade, withLiveTail } from "@/lib/liveFlow";
 import { DrawingLayer } from "./drawingLayer";
@@ -1269,19 +1269,46 @@ function PriceChart({
   // position. The lines are the ones above; these are handles only. A stop or
   // take-profit not set yet has its handle on the average, to drag out. A
   // drag sets it at once: practice, nothing is sent.
+  // 8 Dec, the owner: "something it can control how many contracts I want to
+  // take profit at this point": a tap on a TP handle sets how many it closes,
+  // and a +TP handle on the average drags out another, splitting what is left.
+  const canSplit = acct?.qty ? !!newTargetSize(acct, crypto !== true) : false;
   const replayHandles = acct?.qty && marks.lines ? [
     { id: "stop", price: acct.stop || acct.avg, color: DOWN, draggable: true, handleOnly: true, label: "SL", slot: 0, title: "stop" },
-    ...(acct.targets.length
-      ? [...acct.targets].sort((a, b) => (acct.qty > 0 ? a.price - b.price : b.price - a.price))
-        .map((t, i) => ({ id: `tp:${t.id}`, price: t.price, color: UP, draggable: true, handleOnly: true, label: acct.targets.length > 1 ? `TP${i + 1}` : "TP", slot: 1, title: "take-profit" }))
-      : [{ id: "tp:new", price: acct.avg, color: UP, draggable: true, handleOnly: true, label: "TP", slot: 1, title: "take-profit" }])
+    ...[...acct.targets].sort((a, b) => (acct.qty > 0 ? a.price - b.price : b.price - a.price))
+      .map((t, i) => ({ id: `tp:${t.id}`, price: t.price, color: UP, draggable: true, handleOnly: true, label: acct.targets.length > 1 ? `TP${i + 1}` : "TP", slot: 1, title: "take-profit (tap: how many)" })),
+    ...(canSplit ? [{ id: "tp:new", price: acct.avg, color: UP, draggable: true, handleOnly: true, label: acct.targets.length ? "+TP" : "TP", slot: acct.targets.length ? 2 : 1, title: "another take-profit" }] : [])
   ] : null;
   const moveReplayLine = useCallback((l, price) => {
     if (!replay) return;
     if (l.id === "stop") replay.setExit(symbol, "stop", price);
-    else if (l.id === "tp:new") replay.addTarget(symbol, price, "");
+    else if (l.id === "tp:new") replay.addTargetAt(symbol, price);
     else replay.moveTarget(symbol, Number(l.id.slice(3)), price);
   }, [replay, symbol]);
+  const targetMenu = (l, close) => {
+    if (!acct?.qty || !l.id.startsWith("tp:") || l.id === "tp:new") return null;
+    const id = Number(l.id.slice(3));
+    const t = acct.targets.find((x) => x.id === id);
+    if (!t) return null;
+    const held = Math.abs(acct.qty);
+    const others = acct.targets.filter((x) => x.id !== id).reduce((sum, x) => sum + (x.qty || 0), 0);
+    const now = t.qty === null ? held - others : t.qty;
+    const unit = crypto === "cme" ? "contracts" : crypto === true ? "" : "shares";
+    const set = (q) => replay?.resizeTarget(symbol, id, q);
+    const btn = "flex h-6 min-w-[24px] items-center justify-center rounded border border-slate-300 bg-white px-1 hover:bg-slate-100 disabled:opacity-40";
+    return (
+      <div className="flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2 py-1 text-[11px] text-slate-700 shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
+        <span className="font-semibold text-emerald-800">{l.label} {pxFor(symbol, t.price)}</span>
+        <button type="button" className={btn} aria-label="One fewer" disabled={!(now > 1)} onClick={() => set(Math.max(1, now - 1))}>−</button>
+        <span className="min-w-[56px] text-center tabular-nums">{t.qty === null ? `${sizeText(now)} (rest)` : sizeText(now)}</span>
+        <button type="button" className={btn} aria-label="One more" disabled={!(now + 1 <= held - others + 1e-9)} onClick={() => set(now + 1)}>+</button>
+        <span className="text-slate-500">of {sizeText(held)} {unit}</span>
+        <button type="button" className={btn} title="All that no other take-profit closes" disabled={t.qty === null} onClick={() => set(null)}>All left</button>
+        <button type="button" className={`${btn} text-rose-700`} onClick={() => { replay?.removeTarget(symbol, id); close(); }}>Remove</button>
+        <button type="button" className={btn} aria-label="Close" onClick={close}>✕</button>
+      </div>
+    );
+  };
   // Order flow from the share's trades, while Delta, Cumulative delta or the
   // bubbles are on: the chart's latest session at first, then every minute
   // from the last candle read (the trades are every exchange's, 15 minutes
@@ -2216,7 +2243,7 @@ function PriceChart({
         <div ref={boxRef} className={`absolute inset-0 ${tool !== "cursor" ? "cursor-crosshair" : ""}`} />
         {/* The phone's position, exits and orders, with handles to drag them (TradeLines.jsx). */}
         {tradeLines && !replayOn && onLineMove && <TradeLines series={candlesRef} box={boxRef} lines={tradeLines} onMove={onLineMove} />}
-        {replayOn && replayHandles && <TradeLines series={candlesRef} box={boxRef} lines={replayHandles} onMove={moveReplayLine} />}
+        {replayOn && replayHandles && <TradeLines series={candlesRef} box={boxRef} lines={replayHandles} onMove={moveReplayLine} menuFor={targetMenu} />}
         <div className="absolute bottom-8 left-10 z-10 flex overflow-hidden rounded border border-slate-300 bg-white text-slate-700 shadow-sm">
           <button type="button" onClick={() => zoomStep(1 / 1.25)} title="Zoom out: more candles" aria-label="Zoom out" className="px-2 py-0.5 text-sm font-semibold leading-none hover:bg-slate-100">−</button>
           <button type="button" onClick={() => zoomStep(1.25)} title="Zoom in: fewer, wider candles" aria-label="Zoom in" className="border-l border-slate-300 px-2 py-0.5 text-sm font-semibold leading-none hover:bg-slate-100">+</button>

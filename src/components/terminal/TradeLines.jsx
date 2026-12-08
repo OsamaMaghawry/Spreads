@@ -14,9 +14,12 @@ import { LineStyle } from "lightweight-charts";
 
 const roundPrice = (p) => (p >= 1 ? Math.round(p * 100) / 100 : Math.round(p * 10000) / 10000);
 
-export default function TradeLines({ series, box, lines, onMove }) {
+// `menuFor(line, close)`: what a tap on a handle opens beside it (the
+// replay's take-profit size, 8 Dec), or null where a tap does nothing.
+export default function TradeLines({ series, box, lines, onMove, menuFor = null }) {
   const [ys, setYs] = useState({});
   const [drag, setDrag] = useState(null);
+  const [open, setOpen] = useState(null);
   const drawn = useRef([]);
   const wire = JSON.stringify(lines.map((l) => [l.id, l.price, l.color, l.title, l.handleOnly]));
 
@@ -79,12 +82,22 @@ export default function TradeLines({ series, box, lines, onMove }) {
               const d = drag;
               setDrag(null);
               if (d?.moved && d.price && d.price !== l.price) onMove(l, d.price);
+              else if (d && !d.moved && menuFor) setOpen((o) => (o === l.id ? null : l.id));
             }}
             onPointerCancel={() => setDrag(null)}>
             {l.label}
           </button>
         );
       })}
+      {open && !drag && (() => {
+        const l = lines.find((x) => x.id === open);
+        const y = l ? ys[l.id] : null;
+        const menu = l && menuFor ? menuFor(l, () => setOpen(null)) : null;
+        if (!menu || y === null || y === undefined) return null;
+        return (
+          <div className="absolute z-30 -translate-y-1/2" style={{ left: 4 + ((l.slot || 0) + 1) * 44, top: y }}>{menu}</div>
+        );
+      })()}
       {drag?.moved && drag.y !== null && (
         <div className="pointer-events-none absolute inset-x-0 z-10" style={{ top: drag.y }}>
           <div className="border-t-2 border-dashed" style={{ borderColor: lines.find((l) => l.id === drag.id)?.color }} />

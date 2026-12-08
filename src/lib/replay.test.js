@@ -397,3 +397,23 @@ test("a take-profit dragged: moved to the tick, its size kept; not to the wrong 
   assert.ok(moveTarget(acct, 1, 5990, 6001).reason);
   assert.ok(moveTarget(acct, 9, 6020, 6001).reason);
 });
+
+test("take-profit sizes: dragging out splits what is left, a size changes within what is held", async () => {
+  const { resizeTarget, newTargetSize, addTarget } = await import("./replay.js");
+  const base = { qty: 5, avg: 100, stop: null, targets: [], seq: 0, trades: [], cash: 0, realized: 0, orders: [] };
+  assert.deepEqual(newTargetSize(base), { qty: null });
+  let a = addTarget(base, { price: 110, qty: null }, 100).acct;
+  // The first is for all 5; the second takes half of them (2), the first keeps the rest (3).
+  assert.deepEqual(newTargetSize(a), { qty: 2 });
+  a = addTarget(a, { price: 120, qty: 2 }, 100).acct;
+  const [first, second] = a.targets;
+  assert.equal(resizeTarget(a, second.id, 4).reason, undefined);
+  assert.match(resizeTarget(a, second.id, 6).reason, /cover 6 of the 5/);
+  assert.match(resizeTarget(a, second.id, null).reason, /already for what is left/);
+  // The first made 1 contract: 2 are left with no take-profit, and a third can be dragged out for them.
+  a = resizeTarget(a, first.id, 1).acct;
+  assert.deepEqual(newTargetSize(a), { qty: null });
+  // One contract held: nothing to split once its take-profit is set.
+  const one = addTarget({ ...base, qty: 1 }, { price: 110, qty: null }, 100).acct;
+  assert.equal(newTargetSize(one), null);
+});

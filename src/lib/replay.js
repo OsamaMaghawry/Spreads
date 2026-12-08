@@ -486,6 +486,46 @@ export function moveTarget(acct, id, price, last) {
 }
 
 /**
+ * One take-profit's size changed (8 Dec, the owner: "something it can control
+ * how many contracts I want to take profit at this point"): `qty` null for all
+ * that is left, else a number; the take-profits together never cover more
+ * than is held, and only one is for what is left.
+ */
+export function resizeTarget(acct, id, qty) {
+  const t = acct.targets.find((x) => x.id === id);
+  if (!t) return { acct, reason: "That take-profit is gone." };
+  const held = Math.abs(acct.qty);
+  const others = acct.targets.filter((x) => x.id !== id);
+  if (qty === null) {
+    const rest = others.find((x) => x.qty === null);
+    if (rest) return { acct, reason: `The take-profit at ${px(rest.price)} is already for what is left.` };
+  } else {
+    if (!(qty > 0)) return { acct, reason: "Enter a size." };
+    const sized = others.reduce((sum, x) => sum + (x.qty || 0), 0);
+    if (sized + qty > held + 1e-9) return { acct, reason: `Take-profits would cover ${+(sized + qty).toFixed(9)} of the ${+held.toFixed(9)} held.` };
+    if (qty >= held - 1e-9 && !others.length) qty = null;
+  }
+  return { acct: { ...acct, targets: acct.targets.map((x) => (x.id === id ? { ...x, qty } : x)) } };
+}
+
+/**
+ * What a take-profit dragged out on the chart is for, beside those set: all
+ * when it is the first; what is left when none is for that yet; else half of
+ * what the one for the rest covers (that one keeps the other half). Null
+ * when nothing is left to split. `whole`: shares and contracts (coins split in parts).
+ */
+export function newTargetSize(acct, whole = true) {
+  const held = Math.abs(acct.qty);
+  if (!acct.targets.length) return { qty: null };
+  const sized = acct.targets.reduce((sum, x) => sum + (x.qty || 0), 0);
+  const left = held - sized;
+  const rest = acct.targets.find((x) => x.qty === null);
+  if (!rest) return left > 1e-9 ? { qty: null } : null;
+  const half = whole ? Math.floor(left / 2) : Math.floor((left / 2) * 1e9) / 1e9;
+  return half > 0 ? { qty: half } : null;
+}
+
+/**
  * A take-profit's size as typed: blank or "all" for what is left, "50%" for
  * that part of the position (whole shares, at least one), or a number of
  * shares or coins.

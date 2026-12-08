@@ -131,7 +131,7 @@ function TargetField({ targets, pos, crypto, onAdd, onRemove }) {
   return (
     <form className="flex flex-wrap items-center gap-1" onSubmit={(e) => { e.preventDefault(); if (value > 0 && onAdd(value, size)) { setPrice(""); setSize(""); } }}>
       <input className={`${field} w-20`} inputMode="decimal" placeholder="take profit" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))} aria-label="Practice take profit price" />
-      <input className={`${field} w-12`} placeholder="all" title={`Size: blank for all that is left, a percentage like 50%, or a number of ${crypto ? "coins" : "shares"}`}
+      <input className={`${field} w-12`} placeholder="all" title={`Size: blank for all that is left, a percentage like 50%, or a number of ${crypto === "cme" ? "contracts" : crypto ? "coins" : "shares"}`}
         value={size} onChange={(e) => setSize(e.target.value.replace(/[^\d.%a-zA-Z]/g, ""))} aria-label="Practice take profit size" />
       <button type="submit" aria-label="Add take profit" disabled={!pos || !(value > 0)} className="rounded border border-amber-400 px-1.5 py-0.5 hover:bg-amber-100 disabled:opacity-40">Add</button>
       {sorted.map((t, i) => (
