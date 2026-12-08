@@ -570,23 +570,22 @@ export function resizeTarget(acct, id, qty) {
 }
 
 /**
- * What a take-profit dragged out on the chart is for: the first, all (its size
- * box opens to choose); then what is left when none is for that yet; else half of
- * what the one for the rest covers (that one keeps the other half). Null
- * when nothing is left to split. `whole`: shares and contracts (coins split in parts).
+ * What a take-profit dragged out on the chart is for (8 Dec, the owner: "I
+ * added one, and the other one I pressed the cancel button ... when the price
+ * hit, both are sold"): on one contract (or a coin), all of it; on more, one
+ * contract, so nothing is sold that the trader did not choose. Its size box
+ * opens to say how many; what no take-profit closes runs. Null when every
+ * contract already has a take-profit.
  */
 export function newTargetSize(acct, whole = true) {
   const held = Math.abs(acct.qty);
-  // The first: all, until the trader says how many (the chart opens its size
-  // at once; 8 Dec, the owner: "I need to have the control of how many
-  // contracts I am putting into a take profit").
-  if (!acct.targets.length) return { qty: null };
   const sized = acct.targets.reduce((sum, x) => sum + (x.qty || 0), 0);
-  const left = held - sized;
   const rest = acct.targets.find((x) => x.qty === null);
-  if (!rest) return left > 1e-9 ? { qty: null } : null;
-  const half = whole ? Math.floor(left / 2) : Math.floor((left / 2) * 1e9) / 1e9;
-  return half > 0 ? { qty: half } : null;
+  // What a new one can take: what no take-profit closes, or one from the one for the rest.
+  const free = rest ? held - sized - 1 : held - sized;
+  if (!whole) return !acct.targets.length ? { qty: null } : rest ? null : free > 1e-9 ? { qty: null } : null;
+  if (held <= 1 && !acct.targets.length) return { qty: null };
+  return free >= 1 - 1e-9 ? { qty: 1 } : null;
 }
 
 /**

@@ -398,24 +398,23 @@ test("a take-profit dragged: moved to the tick, its size kept; not to the wrong 
   assert.ok(moveTarget(acct, 9, 6020, 6001).reason);
 });
 
-test("take-profit sizes: dragging out splits what is left, a size changes within what is held", async () => {
+test("take-profit sizes: a new one on several contracts is for one; the rest runs until given a take-profit", async () => {
   const { resizeTarget, newTargetSize, addTarget } = await import("./replay.js");
   const base = { qty: 5, avg: 100, stop: null, targets: [], seq: 0, trades: [], cash: 0, realized: 0, orders: [] };
-  assert.deepEqual(newTargetSize(base), { qty: null });
-  let a = addTarget(base, { price: 110, qty: null }, 100).acct;
-  // The first is for all 5; the second takes half of them (2), the first keeps the rest (3).
-  assert.deepEqual(newTargetSize(a), { qty: 2 });
+  assert.deepEqual(newTargetSize(base), { qty: 1 });
+  assert.deepEqual(newTargetSize({ ...base, qty: 1 }), { qty: null });
+  let a = addTarget(base, { price: 110, qty: 1 }, 100).acct;
   a = addTarget(a, { price: 120, qty: 2 }, 100).acct;
   const [first, second] = a.targets;
   assert.equal(resizeTarget(a, second.id, 4).reason, undefined);
-  assert.match(resizeTarget(a, second.id, 6).reason, /cover 6 of the 5/);
+  assert.match(resizeTarget(a, second.id, 5).reason, /cover 6 of the 5/);
+  // One for the rest beside them: no runner, and a new one takes one from it.
+  a = resizeTarget(a, first.id, null).acct;
+  assert.deepEqual(newTargetSize(a), { qty: 1 });
   assert.match(resizeTarget(a, second.id, null).reason, /already for what is left/);
-  // The first made 1 contract: 2 are left with no take-profit, and a third can be dragged out for them.
-  a = resizeTarget(a, first.id, 1).acct;
-  assert.deepEqual(newTargetSize(a), { qty: null });
-  // One contract held: nothing to split once its take-profit is set.
-  const one = addTarget({ ...base, qty: 1 }, { price: 110, qty: null }, 100).acct;
-  assert.equal(newTargetSize(one), null);
+  // Every contract with a take-profit, none for the rest: nothing to add.
+  const full = addTarget(addTarget(base, { price: 110, qty: 3 }, 100).acct, { price: 120, qty: 2 }, 100).acct;
+  assert.equal(newTargetSize(full), null);
 });
 
 test("an exit's points are the same for any size; its dollars are points × contracts × point value", async () => {
