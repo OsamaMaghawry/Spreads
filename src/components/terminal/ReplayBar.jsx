@@ -5,6 +5,7 @@ import { FUTURES } from "../../../supabase/functions/_shared/futuresSpecs.js";
 import useAccountSetting from "@/components/terminal/useAccountSetting";
 import { replayClock, exitOutcome, targetVsStop, stopVsTarget, runnerOf } from "@/lib/replay";
 import { fmtMoney } from "@/lib/format";
+import { HOURS_PRESETS, cleanHours, hoursText } from "@/lib/replayHours";
 
 // The replay's controls and its practice account, across the top of the
 // chart while a replay runs (lib/replay.js has the rules). Amber throughout,
@@ -22,6 +23,47 @@ const agoText = (ms) => {
   const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
   return s < 60 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
+
+// "12:30" and minutes after midnight, either way.
+const toMin = (v) => { const [h, m] = String(v || "").split(":").map(Number); return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null; };
+const toHHMM = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const MY_ZONE = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York"; } catch { return "America/New_York"; } })();
+
+/**
+ * The hours the replay's charts draw (lib/replayHours.js): all, a market's
+ * open (New York, London, Tokyo), or hours of one's own. A screen filter only:
+ * the clock, the indicators and the practice account are as with all hours.
+ */
+export function HoursPicker({ hours, onHours }) {
+  const kind = hours?.kind || "all";
+  const custom = kind === "custom" ? hours : null;
+  const pick = (k) => {
+    if (k === "all") onHours(null);
+    else if (k === "custom") onHours(cleanHours({ kind: "custom", tz: MY_ZONE, from: custom?.from ?? 0, to: custom?.to ?? 360 }));
+    else onHours(cleanHours({ kind: k }));
+  };
+  const set = (p) => { const w = cleanHours({ ...custom, ...p, kind: "custom" }); if (w) onHours(w); };
+  return (
+    <span className="flex items-center gap-1" title={`${hoursText(hours)}. Only what the charts draw: indicators still count every candle, and the clock and your practice orders run through the hidden hours.`}>
+      <select className={field} value={kind} onChange={(e) => pick(e.target.value)} aria-label="Hours shown">
+        <option value="all">All hours</option>
+        {Object.values(HOURS_PRESETS).map((p) => <option key={p.kind} value={p.kind}>{p.label} open</option>)}
+        <option value="custom">My hours…</option>
+      </select>
+      {custom && (
+        <>
+          <input type="time" step={60} aria-label="Hours from" className={field} value={toHHMM(custom.from)} onChange={(e) => { const m = toMin(e.target.value); if (m !== null) set({ from: m }); }} />
+          <span className="text-amber-800">to</span>
+          <input type="time" step={60} aria-label="Hours to" className={field} value={toHHMM(custom.to)} onChange={(e) => { const m = toMin(e.target.value); if (m !== null) set({ to: m }); }} />
+          <select className={field} value={custom.tz === "America/New_York" ? "ny" : "mine"} onChange={(e) => set({ tz: e.target.value === "ny" ? "America/New_York" : MY_ZONE })} aria-label="Hours time zone">
+            <option value="mine">my time</option>
+            <option value="ny">New York time</option>
+          </select>
+        </>
+      )}
+    </span>
+  );
+}
 
 /**
  * The form that starts a replay (`initial`: filled in, from the screener),
@@ -145,7 +187,7 @@ function TargetField({ targets, pos, acct, crypto, onAdd, onRemove }) {
   );
 }
 
-export default function ReplayBar({ clock, playing, loading, note, unit, speed, value, acct, price, range = null, symbol, crypto, trades = 0, name = "", savedAt = null, at = "open", onRename, onSave, onPlay, onStep, onStepBack, onRestart, onUnit, onSpeed, onJump, onExit, onTrade, onFlatten, onStop, onAddTarget, onRemoveTarget, gap = null, onGapPrice, onGapBuy }) {
+export default function ReplayBar({ clock, playing, loading, note, unit, speed, value, acct, price, range = null, symbol, crypto, trades = 0, name = "", savedAt = null, at = "open", onRename, onSave, onPlay, onStep, onStepBack, onRestart, onUnit, onSpeed, onJump, onExit, onTrade, onFlatten, onStop, onAddTarget, onRemoveTarget, gap = null, onGapPrice, onGapBuy, hours = null, onHours = null }) {
   const [qty, setQty] = useState(crypto ? "0.1" : "100");
   // A futures contract trades in whole contracts, never in dollars, with its own size.
   const contract = isFutures(symbol) ? FUTURES[symbol.slice(1)] : null;
@@ -191,6 +233,7 @@ export default function ReplayBar({ clock, playing, loading, note, unit, speed, 
         <label className="flex items-center gap-1">
           <select className={field} value={speed} onChange={(e) => onSpeed(Number(e.target.value))} aria-label="Speed">{SPEEDS.map((s) => <option key={s} value={s}>{s} per second</option>)}</select>
         </label>
+        {onHours && <HoursPicker hours={hours} onHours={onHours} />}
         <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); if (jump) onJump(jump, jumpAt); }}>
           <input type="date" aria-label="Jump to" className={field} value={jump} min="2016-01-04" onChange={(e) => setJump(e.target.value)} />
           <select className={field} value={jumpAt} onChange={(e) => setJumpAt(e.target.value)} aria-label="Jump to the day's open or close">

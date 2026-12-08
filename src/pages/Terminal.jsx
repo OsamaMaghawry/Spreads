@@ -36,6 +36,7 @@ import Playbook, { PlayChip } from "@/components/terminal/Playbook";
 import SymbolSearch from "@/components/terminal/SymbolSearch";
 import PhoneTerminal from "@/components/terminal/phone/PhoneTerminal";
 import PhoneReplay from "@/components/terminal/phone/PhoneReplay";
+import { cleanHours } from "@/lib/replayHours";
 import useAccountSetting from "@/components/terminal/useAccountSetting";
 import { cleanSizes, cleanTicks, sendPlan, orderBlocks } from "@/lib/accountGroup";
 import useTradeLines from "@/components/terminal/useTradeLines";
@@ -140,6 +141,8 @@ export default function Terminal() {
   // Futures practice (components/terminal/FuturesChallenge.jsx): the firm's
   // rules as typed, the commissions and the contracts per hotkey, kept with
   // the account; the replay reads the terms through a ref.
+  // The hours a replay draws (lib/replayHours.js): a screen filter only.
+  const [replayHours, setReplayHours] = useAccountSetting("replayhours", { localKey: "terminal.replayhours", initial: () => null, clean: cleanHours });
   const [futures, setFutures] = useAccountSetting("futures", { localKey: "terminal.futures", initial: () => FUTURES_DEFAULT, clean: cleanFutures });
   const futuresRef = useRef(null);
   futuresRef.current = futuresTerms(futures);
@@ -776,12 +779,13 @@ session && (
       onTrade={(side, qty, at) => replay.trade(symbol, side, qty, "", at)} range={replay.rangeNow(symbol)} onFlatten={() => replay.flatten(symbol, 100)} onStop={(kind, price) => replay.setExit(symbol, kind, price)}
       onAddTarget={(price, size) => replay.addTarget(symbol, price, size)} onRemoveTarget={(id) => replay.removeTarget(symbol, id)}
       gap={session.gap || null} onGapPrice={replay.gapPrice} onGapBuy={replay.gapBuy}
+      hours={replayHours} onHours={setReplayHours}
     />
   )
   );
   const chartPane = (p, i, { onChartAction: own = null, ...extra } = {}) => (
     <PriceChart accountId={accountId} symbol={p.symbol} interval={p.interval} onInterval={paneInterval[i]} listen={listen} fills={fillsBySymbol[p.symbol] || NO_FILLS}
-      replay={replay} replayOn={replaying} replayCursor={session?.cursor ?? null} replayVersion={replayVersion} replayMove={session?.moveId || 0} replayAcct={session?.book[p.symbol] || null}
+      replay={replay} replayOn={replaying} replayCursor={session?.cursor ?? null} replayVersion={replayVersion} replayMove={session?.moveId || 0} replayAcct={session?.book[p.symbol] || null} replayHours={replayHours}
       onReplayButton={replayButton} active={panes.active === i} label={panes.list.length > 1} stockFeed={shares.history} liveSource={shares.live}
       onSearch={() => setChartSearch({ pane: i, initial: "" })} fullView={full || chartFill} gexLines={gexLines} onGexLines={setGexLines}
       onChartAction={(a) => (own ? own(a, p.symbol) : chartAction(a, p.symbol))} alerts={alerts.filter((a) => a.symbol === p.symbol)} {...extra} />
