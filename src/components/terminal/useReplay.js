@@ -88,19 +88,6 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
       return next;
     };
 
-    const fetchOnce = async (symbol, tf, from, to) => {
-      const r = await invokeFunction("terminal", { action: "replay", accountId: accountRef.current, symbol, tf, from: new Date(from * 1000).toISOString(), to: new Date(to * 1000).toISOString() });
-      if (r?.data?.error) {
-        // A request the platform stopped (no message of ours): said plainly.
-        const slow = /non-2xx|took too long|Failed to fetch|timed? ?out/i.test(r.data.error);
-        throw Object.assign(new Error(slow ? "Reading CME candles took too long" : r.data.error), { slow });
-      }
-      const bars = r?.data?.bars || [];
-      // A futures read cut short (functions/terminal futuresCandles): the rest comes with the next read.
-      if (r?.data?.partial) bars.partial = r.data.partial;
-      if (Array.isArray(r?.data?.missing)) noteGap(symbol, tf, from, to, r.data.missing);
-      return bars;
-    };
     // A contract's days not saved yet (8 Dec, the owner: "No automatic buying
     // of course"): the replay reads only the saved days and says which are
     // missing; the owner checks their price and buys them with a press
@@ -121,6 +108,19 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
       patch({ gap: { symbol, days: days.length, first: days[0], last: days.at(-1), status: "missing" } });
     };
     const gapRanges = (symbol) => [...(gaps.get(symbol)?.ranges.values() || [])].slice(-6);
+    const fetchOnce = async (symbol, tf, from, to) => {
+      const r = await invokeFunction("terminal", { action: "replay", accountId: accountRef.current, symbol, tf, from: new Date(from * 1000).toISOString(), to: new Date(to * 1000).toISOString() });
+      if (r?.data?.error) {
+        // A request the platform stopped (no message of ours): said plainly.
+        const slow = /non-2xx|took too long|Failed to fetch|timed? ?out/i.test(r.data.error);
+        throw Object.assign(new Error(slow ? "Reading CME candles took too long" : r.data.error), { slow });
+      }
+      const bars = r?.data?.bars || [];
+      // A futures read cut short (functions/terminal futuresCandles): the rest comes with the next read.
+      if (r?.data?.partial) bars.partial = r.data.partial;
+      if (Array.isArray(r?.data?.missing)) noteGap(symbol, tf, from, to, r.data.missing);
+      return bars;
+    };
     // A futures contract's candles: CME data from Databento is slow the first
     // time for a span of dates (21 Nov, "heavy and not stable"), and the server
     // keeps every slice it finished, so a read cut short or too slow is simply
