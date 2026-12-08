@@ -66,6 +66,8 @@ of your fill, and never need to find them again to get out.
 
 Related: an expiration a year or more away is still this same listed contract; [LEAPS options explained](/blog/leaps-options-explained) covers what the extra time does to the premium.
 
+Related: [0DTE options expiration and settlement](/blog/0dte-options-expiration-settlement) sets a European-style, cash-settled index option beside an American-style, share-settled fund option on the day both expire.
+
 ## How many shares is one contract? 100, so a $1.20 quote costs $120
 
 The most common early mistake is not conceptual, it is arithmetic. Option prices
