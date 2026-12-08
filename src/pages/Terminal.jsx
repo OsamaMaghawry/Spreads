@@ -147,6 +147,8 @@ export default function Terminal() {
   const futuresRef = useRef(null);
   futuresRef.current = futuresTerms(futures);
   const { session, version: replayVersion, last: lastReplay, saved: savedReplays, replay } = useReplay({ accountId, notify, futuresRef });
+  // Play and step skip the hours the charts do not draw.
+  useEffect(() => { replay.setHours(replayHours); }, [replay, replayHours]);
   // The watchlists (lib/terminal cleanWatchlists): several, kept with the
   // account, the one picked on screen; the single list kept before is the
   // first, "Main". `watch` is the one on screen, `setWatch` changes it.

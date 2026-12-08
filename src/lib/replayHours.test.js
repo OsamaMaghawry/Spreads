@@ -69,3 +69,25 @@ test("cutToShown keeps what is drawn and pulls spans in to it", () => {
   // Candles 1..5 (60..300) are drawn as 0..3: the same rise across fewer places.
   assert.deepEqual(out.channels.map((c) => [c.from, c.to, c.slope]), [[0, 3, 4 / 3]]);
 });
+
+test("a step goes from the window's close to its next open", async () => {
+  const { nextDrawn, prevDrawn } = await import("./replayHours.js");
+  // A contract's minutes, all day, three days (Dec: New York is UTC-5).
+  const minutes = [];
+  for (let t = at("2026-12-07T00:00:00Z"); t < at("2026-12-10T00:00:00Z"); t += 60) minutes.push({ time: t, open: 1, high: 1, low: 1, close: 1, volume: 1 });
+  const d = { minutes, days: [] };
+  const opts = { crypto: "cme", regular: false };
+  const w = cleanHours({ kind: "custom", tz: "America/New_York", from: 0, to: 6 * 60 }); // midnight to 6 a.m.
+  // At 5:59 a.m. the next minute ends at 6:00, still drawn.
+  assert.equal(nextDrawn(d, "1Min", at("2026-12-08T10:59:00Z"), opts, w), at("2026-12-08T11:00:00Z"));
+  // At 6:00 a.m. the next drawn minute is tomorrow's midnight.
+  assert.equal(nextDrawn(d, "1Min", at("2026-12-08T11:00:00Z"), opts, w), at("2026-12-09T05:01:00Z"));
+  // Five-minute candles too.
+  assert.equal(nextDrawn(d, "5Min", at("2026-12-08T11:00:00Z"), opts, w), at("2026-12-09T05:05:00Z"));
+  // No window: the very next minute.
+  assert.equal(nextDrawn(d, "1Min", at("2026-12-08T11:00:00Z"), opts, null), at("2026-12-08T11:01:00Z"));
+  // Back from tomorrow's first minute: today's 5:59 a.m. minute is the last drawn.
+  assert.equal(prevDrawn(d, "1Min", at("2026-12-09T05:01:00Z"), opts, w), at("2026-12-08T11:00:00Z"));
+  // Inside the window, one minute back as ever.
+  assert.equal(prevDrawn(d, "1Min", at("2026-12-09T05:30:00Z"), opts, w), at("2026-12-09T05:29:00Z"));
+});

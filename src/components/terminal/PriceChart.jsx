@@ -982,10 +982,10 @@ function PriceChart({
     if (!pane) return;
     const date = new Date((cursor - 1) * 1000).toLocaleDateString("en-US", { timeZone: cryptoRef.current === true ? "UTC" : "America/New_York", weekday: "short", month: "short", day: "numeric", year: "numeric" });
     const lines = [{ text: `Replay · ${date}`, color: "rgba(217, 119, 6, 0.16)", fontSize: 28, fontStyle: "bold" }];
-    // Chosen hours: which, and when the clock is outside them, that it is
-    // still running (the candles there are only not drawn).
+    // Chosen hours: which, and when the clock is outside them (a jump or a
+    // start there), that the next step goes on to their open.
     const hours = !CALENDAR.includes(intervalRef.current) ? hoursRef.current : null;
-    if (hours) lines.push({ text: inHours(cursor - 60, hours) ? hoursText(hours) : `Outside ${hoursText(hours)}: playing on, not drawn`, color: "rgba(217, 119, 6, 0.22)", fontSize: 13, fontStyle: "bold" });
+    if (hours) lines.push({ text: inHours(cursor - 60, hours) ? hoursText(hours) : `Outside ${hoursText(hours)}: the next step goes to its open`, color: "rgba(217, 119, 6, 0.22)", fontSize: 13, fontStyle: "bold" });
     if (markRef.current) markRef.current.applyOptions({ lines });
     else markRef.current = createTextWatermark(pane, { horzAlign: "center", vertAlign: "center", lines });
   }, [show, replay]);
