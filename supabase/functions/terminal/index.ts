@@ -2990,7 +2990,11 @@ const FUTURES_UPSERT_ROWS = 150;
 
 // `bars: false` (the preload): only which days are kept is read, never their
 // candles, and none are returned; `left` is how many days are still missing.
-async function futuresCandles(admin: any, root: string, continuous: string, schema: "1m" | "1h", start: number, end: number, { bars: withBars = true } = {}) {
+// 8 Dec, the owner: "No automatic buying of course". Without `buy`, only the
+// kept days are read and Databento is never called; `missing` lists the past
+// days not kept (today's is never offered: it is kept only once it is over).
+// `buy: true` is only ever an explicit purchase (futuresGap, the preload).
+async function futuresCandles(admin: any, root: string, continuous: string, schema: "1m" | "1h", start: number, end: number, { bars: withBars = true, buy = false } = {}) {
   const days = utcDays(Math.floor(start / 1000), Math.floor((end - 1) / 1000));
   // Read by range, a thousand days a page: years of days by name is too long a query.
   const have = new Map<string, any[]>();
@@ -3000,6 +3004,12 @@ async function futuresCandles(admin: any, root: string, continuous: string, sche
     if (error) throw new Error(error.message);
     for (const r of kept || []) have.set(String(r.day).slice(0, 10), withBars ? r.bars || [] : []);
     if (!kept || kept.length < 1000) break;
+  }
+  if (!buy) {
+    const s0 = Math.floor(start / 1000);
+    const t0 = Math.floor(end / 1000);
+    const missing = days.filter((d) => !have.has(d) && Date.parse(`${d}T00:00:00Z`) + 86400000 <= Date.now());
+    return { candles: withBars ? days.flatMap((d) => have.get(d) || []).filter((c: any) => c.time >= s0 && c.time < t0) : [], error: null, left: missing.length, missing };
   }
   // The missing days in runs of consecutive days, each cut to the slice size.
   const slices: string[][] = [];
@@ -3044,8 +3054,8 @@ async function futuresCandles(admin: any, root: string, continuous: string, sche
   }
   const s = Math.floor(start / 1000);
   const t = Math.floor(end / 1000);
-  if (!withBars) return { candles: [], error, left };
-  return { candles: days.flatMap((d) => have.get(d) || []).filter((c: any) => c.time >= s && c.time < t), error, left };
+  if (!withBars) return { candles: [], error, left, missing: [] as string[] };
+  return { candles: days.flatMap((d) => have.get(d) || []).filter((c: any) => c.time >= s && c.time < t), error, left, missing: [] as string[] };
 }
 
 // ---------- futures preload ----------
@@ -3128,8 +3138,8 @@ async function futuresPreload(admin: any, rootIn: string, years: number, maxUsd:
   const root = dataRootOf(sp);
   try {
     const { start, end } = await futuresSpan(years);
-    const hours = await futuresCandles(admin, root, continuousOf(sp), "1h", start, end, { bars: false });
-    const minutes = hours.left > 0 ? { left: null, error: hours.error } : await futuresCandles(admin, root, continuousOf(sp), "1m", start, end, { bars: false });
+    const hours = await futuresCandles(admin, root, continuousOf(sp), "1h", start, end, { bars: false, buy: true });
+    const minutes = hours.left > 0 ? { left: null, error: hours.error } : await futuresCandles(admin, root, continuousOf(sp), "1m", start, end, { bars: false, buy: true });
     const [h, m] = await Promise.all([futuresKept(admin, root, "1h", start, end), futuresKept(admin, root, "1m", start, end)]);
     const missing = h.missing.length + m.missing.length;
     const stuck = [hours.error, minutes.error].find((e) => e && !/still to be read/.test(e)) || null;
@@ -3147,7 +3157,8 @@ async function futuresReplay(admin: any, symbolIn: string, tf: string, from: str
   if (!FUTURES_DAYS[tf]) return { error: "Replay reads one-minute, half-hour or daily candles." };
   try {
     let start = Date.parse(from);
-    const end = Math.min(Date.parse(to), await futuresEnd());
+    // Read from the kept days only: Databento is not asked anything here (8 Dec).
+    const end = Math.min(Date.parse(to), Date.now());
     const symbol = `/${spec.root}`;
     if (!Number.isFinite(start) || !Number.isFinite(end)) return { symbol, tf, bars: [] };
     // Half hours further back than 60 days are left out rather than bought by the minute.
@@ -3164,7 +3175,81 @@ async function futuresReplay(admin: any, symbolIn: string, tf: string, from: str
     if (!candles.length && read.error) return { error: read.error };
     const bars = tf === "1Day" ? sessionDays(candles) : tf === "30Min" ? rollUp(candles, 1800) : candles;
     // Rolls from the one-minute candles: where the replay closes a held position (lib/replay practiceRoll).
-    return { symbol, tf, feed: "cme", contract: spec, bars, ...(read.error ? { partial: read.error } : {}), ...(tf === "1Min" ? { rolls: rollsOf(candles) } : {}) };
+    return { symbol, tf, feed: "cme", contract: spec, bars, missing: read.missing, ...(tf === "1Min" ? { rolls: rollsOf(candles) } : {}) };
+  } catch (e) {
+    return { error: String((e as Error)?.message || e) };
+  }
+}
+
+// The replay's missing days, priced or bought only when the owner presses for
+// it (8 Dec, "No automatic buying of course"). `ranges`: the spans the replay
+// reads, each { tf, from, to } as the replay asks them. "price" asks Databento
+// what the missing whole days cost (free); "buy" prices them again and buys
+// them only at or under `maxUsd`, the price the owner was shown, a slice at a
+// time inside the time budget: the browser calls again while `left` > 0.
+async function futuresGap(admin: any, symbolIn: string, rangesIn: unknown, mode: string, maxUsd: number) {
+  const spec: any = futuresSpec(symbolIn);
+  if (!spec) return { error: "That is not a futures contract the practice account trades." };
+  const root = dataRootOf(spec);
+  const continuous = continuousOf(spec);
+  const today = Math.floor(Date.now() / 86400000) * 86400000;
+  // Missing whole past days per schema.
+  const want = new Map<string, Set<string>>([["1m", new Set()], ["1h", new Set()]]);
+  for (const r of (Array.isArray(rangesIn) ? rangesIn : []).slice(0, 6)) {
+    const tf = String(r?.tf || "");
+    if (!FUTURES_DAYS[tf]) continue;
+    const schema = tf === "1Day" ? "1h" : "1m";
+    const start = Date.parse(String(r?.from || ""));
+    const end = Math.min(Date.parse(String(r?.to || "")), today);
+    if (!(start < end) || end - start > 800 * 86400000) continue;
+    const read = await futuresCandles(admin, root, continuous, schema, start, end, { bars: false });
+    for (const d of read.missing) want.get(schema)!.add(d);
+  }
+  const runs = (days: string[]) => {
+    const out: string[][] = [];
+    for (const d of [...days].sort()) {
+      const run = out[out.length - 1];
+      if (run && Date.parse(`${d}T00:00:00Z`) - Date.parse(`${run[run.length - 1]}T00:00:00Z`) === 86400000) run.push(d);
+      else out.push([d]);
+    }
+    return out;
+  };
+  const missing = { "1m": [...want.get("1m")!].sort(), "1h": [...want.get("1h")!].sort() };
+  const count = missing["1m"].length + missing["1h"].length;
+  if (!count) return { root, missing, days: 0, usd: 0, left: 0, done: true };
+  try {
+    // The price of exactly the missing days, run by run.
+    let usd = 0;
+    for (const schema of ["1m", "1h"] as const) {
+      for (const run of runs(missing[schema])) {
+        const q = { dataset: "GLBX.MDP3", symbols: continuous, stype_in: "continuous", schema: `ohlcv-${schema}`, start: `${run[0]}T00:00:00Z`, end: new Date(Date.parse(`${run[run.length - 1]}T00:00:00Z`) + 86400000).toISOString() };
+        usd += Number(await databento("metadata.get_cost", q));
+      }
+    }
+    usd = Math.round(usd * 100) / 100;
+    if (mode !== "buy") return { root, missing, days: count, usd, left: count, done: false };
+    if (!(usd <= Number(maxUsd || 0) + 0.01)) return { error: `The price is now $${usd.toFixed(2)}, above the $${Number(maxUsd || 0).toFixed(2)} agreed: check the price again.`, usd };
+    let error: string | null = null;
+    const began = Date.now();
+    for (const schema of ["1m", "1h"] as const) {
+      for (const run of runs(missing[schema])) {
+        if (Date.now() - began > FUTURES_BUDGET_MS) { error = "More CME candles are still to be read."; break; }
+        const start = Date.parse(`${run[0]}T00:00:00Z`);
+        const read = await futuresCandles(admin, root, continuous, schema, start, start + run.length * 86400000, { bars: false, buy: true });
+        if (read.error) { error = read.error; break; }
+      }
+      if (error) break;
+    }
+    // What is still missing after this step.
+    let left = 0;
+    for (const schema of ["1m", "1h"] as const) {
+      for (const run of runs(missing[schema])) {
+        const start = Date.parse(`${run[0]}T00:00:00Z`);
+        left += (await futuresCandles(admin, root, continuous, schema, start, start + run.length * 86400000, { bars: false })).missing.length;
+      }
+    }
+    const stuck = error && !/still to be read/.test(error) ? error : null;
+    return { root, days: count, usd, left, done: left === 0, note: stuck };
   } catch (e) {
     return { error: String((e as Error)?.message || e) };
   }
@@ -3186,7 +3271,11 @@ const FLOW_TIMEOUT_MS = 120000;
 // Trades under this many contracts are counted, not kept as big ones.
 const FLOW_KEEP_FROM = 3;
 
-async function futuresFlow(admin: any, symbolIn: string, dayIn: string) {
+// 8 Dec, the owner: "No automatic buying of course". A kept day is returned;
+// otherwise `status: "missing"` and Databento is not asked. `mode: "price"`
+// asks the price (free); `mode: "buy"` buys at or under `maxUsd`, the price the
+// owner was shown. Only whole past days are offered, so a day is bought once.
+async function futuresFlow(admin: any, symbolIn: string, dayIn: string, mode = "", maxUsd = 0) {
   const spec: any = futuresSpec(symbolIn);
   if (!spec) return { error: "That is not a futures contract the practice account trades." };
   const day = String(dayIn || "");
@@ -3196,14 +3285,19 @@ async function futuresFlow(admin: any, symbolIn: string, dayIn: string) {
   try {
     const { data: kept } = await admin.from("futures_flow").select("bars, levels, big, stats, trades").eq("root", root).eq("day", day).maybeSingle();
     if (kept) return { symbol: `/${spec.root}`, root, day, kept: true, ...kept };
+    const none = { symbol: `/${spec.root}`, root, day };
+    if (mode !== "price" && mode !== "buy") return { ...none, status: "missing" };
+    if (start + 86400000 > Date.now()) return { ...none, status: "later" };
     const end = Math.min(start + 86400000, await futuresEnd());
-    if (!(start < end)) return { symbol: `/${spec.root}`, root, day, bars: [], levels: [], big: [], stats: {}, trades: 0 };
-    const whole = end === start + 86400000;
+    if (end < start + 86400000) return { ...none, status: "later" };
+    const whole = true;
     const q = { dataset: "GLBX.MDP3", symbols: continuousOf(spec), stype_in: "continuous", schema: "trades", start: new Date(start).toISOString(), end: new Date(end).toISOString() };
-    const usd = Number(await databento("metadata.get_cost", q));
+    const usd = Math.round(Number(await databento("metadata.get_cost", q)) * 100) / 100;
+    if (mode === "price") return { ...none, status: "priced", usd, over: !(usd <= FLOW_MAX_USD) };
     if (!(usd <= FLOW_MAX_USD)) {
-      return { error: `${spec.root} trades for ${day} cost $${usd.toFixed(2)} at Databento, over the $${FLOW_MAX_USD} a day the replay buys by itself. Nothing was bought.`, usd };
+      return { error: `${spec.root} trades for ${day} cost $${usd.toFixed(2)} at Databento, over the $${FLOW_MAX_USD} a day allowed. Nothing was bought.`, usd };
     }
+    if (!(usd <= Number(maxUsd || 0) + 0.01)) return { error: `The price is now $${usd.toFixed(2)}, above the $${Number(maxUsd || 0).toFixed(2)} agreed: check the price again.`, usd };
     const key = Deno.env.get("DATABENTO_API_KEY");
     if (!key) return { error: "No DATABENTO_API_KEY secret on this project yet." };
     const ctl = new AbortController();
@@ -3267,7 +3361,7 @@ async function futuresFlow(admin: any, symbolIn: string, dayIn: string) {
 // links good for an hour. Today's book is not offered until the day is over.
 const DEPTH_MAX_USD = 5;
 
-async function futuresDepth(admin: any, symbolIn: string, dayIn: string, hoursIn: unknown, order: boolean) {
+async function futuresDepth(admin: any, symbolIn: string, dayIn: string, hoursIn: unknown, order: boolean, price = false) {
   const spec: any = futuresSpec(symbolIn);
   if (!spec) return { error: "That is not a futures contract the practice account trades." };
   const day = String(dayIn || "");
@@ -3286,6 +3380,8 @@ async function futuresDepth(admin: any, symbolIn: string, dayIn: string, hoursIn
     }
     if (row) return { root, day, status: row.status, usd: row.usd, note: row.note, requestedAt: row.requested_at };
     const start = Date.parse(`${day}T00:00:00Z`);
+    // Not priced unless asked (8 Dec, "No automatic buying"): Databento is not called on a replay's open.
+    if (!order && !price) return { root, day, status: start + 86400000 > Date.now() ? "later" : "missing", note: start + 86400000 > Date.now() ? "A day's book is read once the day is over." : null };
     if (start + 86400000 > await futuresEnd()) return { root, day, status: "later", note: "A day's book is read once the day is over." };
     const q = { dataset: "GLBX.MDP3", symbols: continuousOf(spec), stype_in: "continuous", schema: "mbo", start: new Date(start).toISOString(), end: new Date(start + 86400000).toISOString() };
     const usd = Math.round(Number(await databento("metadata.get_cost", q)) * 100) / 100;
@@ -3791,6 +3887,9 @@ Deno.serve(async (req) => {
     }
     // A futures contract's practice candles ("/ES"): CME data, no account needed.
     // The futures preload: priced (free), then read on the owner's press.
+    // Databento data is bought only on the owner's own press, never by itself (8 Dec).
+    const buys = (action === "futuresPreload") || (action === "futuresDepth" && body.order === true) || (["futuresFlow", "futuresGap"].includes(action) && body.mode === "buy");
+    if (buys && !isOwnerEmail(user.email)) return jsonResponse({ error: "Only the account owner buys market data." }, 403);
     if (action === "futuresPrice") {
       const r = await futuresPrice(admin, Array.isArray(body.roots) ? body.roots.map(String) : [], Number(body.years));
       return jsonResponse(r, (r as any).error ? 400 : 200);
@@ -3800,11 +3899,15 @@ Deno.serve(async (req) => {
       return jsonResponse(r, (r as any).error ? 400 : 200);
     }
     if (action === "futuresDepth") {
-      const r = await futuresDepth(admin, String(body.symbol || ""), String(body.day || ""), body.hours, body.order === true);
+      const r = await futuresDepth(admin, String(body.symbol || ""), String(body.day || ""), body.hours, body.order === true, body.mode === "price");
       return jsonResponse(r, (r as any).error ? 400 : 200);
     }
     if (action === "futuresFlow") {
-      const r = await futuresFlow(admin, String(body.symbol || ""), String(body.day || ""));
+      const r = await futuresFlow(admin, String(body.symbol || ""), String(body.day || ""), String(body.mode || ""), Number(body.maxUsd) || 0);
+      return jsonResponse(r, (r as any).error ? 400 : 200);
+    }
+    if (action === "futuresGap") {
+      const r = await futuresGap(admin, String(body.symbol || ""), body.ranges, String(body.mode || "price"), Number(body.maxUsd) || 0);
       return jsonResponse(r, (r as any).error ? 400 : 200);
     }
     if (action === "replay" && String(body.symbol || "").trim().startsWith("/")) {

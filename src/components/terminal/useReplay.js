@@ -98,8 +98,29 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
       const bars = r?.data?.bars || [];
       // A futures read cut short (functions/terminal futuresCandles): the rest comes with the next read.
       if (r?.data?.partial) bars.partial = r.data.partial;
+      if (Array.isArray(r?.data?.missing)) noteGap(symbol, tf, from, to, r.data.missing);
       return bars;
     };
+    // A contract's days not saved yet (8 Dec, the owner: "No automatic buying
+    // of course"): the replay reads only the saved days and says which are
+    // missing; the owner checks their price and buys them with a press
+    // (functions/terminal "futuresGap"). One symbol's gap at a time: the latest read.
+    const gaps = new Map();
+    const noteGap = (symbol, tf, from, to, missing) => {
+      if (!contractOf(symbol) || !ref.current) return;
+      const g = gaps.get(symbol) || { symbol, ranges: new Map(), days: new Set() };
+      if (missing.length) {
+        g.ranges.set(`${tf}|${from}|${to}`, { tf, from: new Date(from * 1000).toISOString(), to: new Date(to * 1000).toISOString() });
+        for (const d of missing) g.days.add(d);
+        gaps.set(symbol, g);
+      }
+      if (!g.days.size) return;
+      const days = [...g.days].sort();
+      const now = ref.current.gap;
+      if (now?.symbol === symbol && now.days === days.length && now.status !== "missing") return;
+      patch({ gap: { symbol, days: days.length, first: days[0], last: days.at(-1), status: "missing" } });
+    };
+    const gapRanges = (symbol) => [...(gaps.get(symbol)?.ranges.values() || [])].slice(-6);
     // A futures contract's candles: CME data from Databento is slow the first
     // time for a span of dates (21 Nov, "heavy and not stable"), and the server
     // keeps every slice it finished, so a read cut short or too slow is simply
@@ -416,6 +437,8 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
         const end = latest();
         move();
         data.clear();
+        gaps.clear();
+        if (ref.current?.gap) patch({ gap: null });
         gen += 1;
         setLast(null);
         const id = `R${Date.now().toString(36).toUpperCase()}`;
@@ -436,6 +459,8 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
         wrote.set(kept.id, Math.max(wrote.get(kept.id) || 0, kept.savedAt || 0));
         move();
         data.clear();
+        gaps.clear();
+        if (ref.current?.gap) patch({ gap: null });
         gen += 1;
         setLast(null);
         const end = latest();
@@ -463,6 +488,8 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
         ref.current = null;
         setSession(null);
         data.clear();
+        gaps.clear();
+        if (ref.current?.gap) patch({ gap: null });
         gen += 1;
         bump();
       },
@@ -525,6 +552,39 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
           const mine = new Map((now || []).map((x) => [x.id, x]));
           return list.map((x) => (mine.get(x.id)?.savedAt > x.savedAt ? mine.get(x.id) : x));
         });
+      },
+      // The missing days' price, asked of Databento (free): only on the owner's press.
+      async gapPrice() {
+        const g = ref.current?.gap;
+        if (!g) return;
+        patch({ gap: { ...g, status: "pricing", error: null } });
+        const r = await invokeFunction("terminal", { action: "futuresGap", mode: "price", symbol: g.symbol, ranges: gapRanges(g.symbol) }).catch((e) => ({ data: { error: String(e?.message || e) } }));
+        const d = r?.data;
+        if (ref.current?.gap?.symbol !== g.symbol) return;
+        if (!d || d.error) { patch({ gap: { ...g, status: "missing", error: d?.error || "The price could not be read." } }); return; }
+        if (!d.days) { gaps.delete(g.symbol); patch({ gap: null }); return; }
+        patch({ gap: { ...g, days: d.days, status: "priced", usd: d.usd, error: null } });
+      },
+      // Buys the missing days at the price shown (the server refuses a higher
+      // one), a part at a time, then reads the symbol's candles again.
+      async gapBuy() {
+        const g = ref.current?.gap;
+        if (!g || g.status !== "priced") return;
+        patch({ gap: { ...g, status: "buying", error: null } });
+        let d = null;
+        for (let i = 0; i < 40; i++) {
+          const r = await invokeFunction("terminal", { action: "futuresGap", mode: "buy", maxUsd: g.usd, symbol: g.symbol, ranges: gapRanges(g.symbol) }).catch((e) => ({ data: { error: String(e?.message || e) } }));
+          d = r?.data;
+          if (!d || d.error || d.note || d.done) break;
+        }
+        if (!ref.current) return;
+        if (!d || d.error || d.note) { patch({ gap: { ...g, status: "priced", error: d?.error || d?.note || "The days could not be bought." } }); return; }
+        if (!d.done) { patch({ gap: { ...g, status: "missing", error: "Part bought; check the price of the rest." } }); return; }
+        gaps.delete(g.symbol);
+        data.delete(g.symbol);
+        patch({ gap: null, note: `Bought and saved ${g.days} day${g.days === 1 ? "" : "s"} of ${g.symbol} ($${Number(g.usd).toFixed(2)}).` });
+        bump();
+        load(g.symbol);
       },
       toggle() { if (ref.current) patch({ playing: !ref.current.playing, note: null }); },
       setUnit(unit) { patch({ unit }); },

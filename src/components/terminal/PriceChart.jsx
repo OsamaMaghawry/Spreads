@@ -1410,25 +1410,62 @@ function PriceChart({
   // drawn up to the replay's moment only (lib/futuresFlow.js).
   const futDays = replayOn && crypto === "cme" && replayCursor ? flowDays(replayCursor).join(",") : "";
   futOnRef.current = !!futDays && flowKinds.length > 0;
+  // Only saved days are read (8 Dec, the owner: "No automatic buying of
+  // course"): a day not saved is said, priced on a press and bought on another.
+  const [futGap, setFutGap] = useState(null);
+  const [futRead, setFutRead] = useState(0);
   useEffect(() => {
-    if (!futDays || !flowKinds.length) return undefined;
+    if (!futDays || !flowKinds.length) { setFutGap(null); return undefined; }
     let alive = true;
     (async () => {
+      const missing = [];
       for (const day of futDays.split(",")) {
         const key = `${symbol}|${day}`;
         if (futFlowRef.current.has(key)) continue;
-        setFlowNote(`Reading ${symbol}'s CME trades for ${day}…`);
+        setFlowNote(`Reading ${symbol}'s saved CME trades for ${day}…`);
         const r = await invokeFunction("terminal", { action: "futuresFlow", symbol, day }).catch((e) => ({ data: { error: String(e?.message || e) } }));
         if (!alive) return;
         const d = r?.data;
         if (!d || d.error) { setFlowNote(d?.error || "The CME trades could not be read."); return; }
+        if (d.status === "missing") { missing.push(day); continue; }
+        if (d.status === "later") continue;
         futFlowRef.current.set(key, d);
       }
-      setFlowNote("CME trades, each with the side that hit · sizes in contracts · up to the replay's moment");
+      setFutGap(missing.length ? { symbol, days: missing, status: "missing" } : null);
+      setFlowNote(missing.length
+        ? `${symbol}'s CME trades for ${missing.join(" and ")} are not saved: nothing is bought by itself.`
+        : "CME trades, each with the side that hit · sizes in contracts · up to the replay's moment");
       paintIndicators();
     })();
     return () => { alive = false; };
-  }, [futDays, flowKinds.length, symbol, paintIndicators]);
+  }, [futDays, flowKinds.length, symbol, paintIndicators, futRead]);
+  const futGapPrice = async () => {
+    const g = futGap;
+    if (!g) return;
+    setFutGap({ ...g, status: "pricing", error: null });
+    const usd = {};
+    for (const day of g.days) {
+      const r = await invokeFunction("terminal", { action: "futuresFlow", mode: "price", symbol: g.symbol, day }).catch((e) => ({ data: { error: String(e?.message || e) } }));
+      const d = r?.data;
+      if (!d || d.error || d.status !== "priced") { setFutGap({ ...g, status: "missing", error: d?.error || (d?.status === "later" ? `${day} is offered once it is over.` : "The price could not be read.") }); return; }
+      if (d.over) { setFutGap({ ...g, status: "missing", error: `${day} costs $${Number(d.usd).toFixed(2)}, over the $2 a day allowed.` }); return; }
+      usd[day] = d.usd;
+    }
+    setFutGap({ ...g, status: "priced", usd, error: null });
+  };
+  const futGapBuy = async () => {
+    const g = futGap;
+    if (!g || g.status !== "priced") return;
+    setFutGap({ ...g, status: "buying", error: null });
+    for (const day of g.days) {
+      setFlowNote(`Buying ${g.symbol}'s CME trades for ${day} from Databento…`);
+      const r = await invokeFunction("terminal", { action: "futuresFlow", mode: "buy", maxUsd: g.usd[day], symbol: g.symbol, day }).catch((e) => ({ data: { error: String(e?.message || e) } }));
+      const d = r?.data;
+      if (!d || d.error) { setFutGap({ ...g, status: "priced", error: d?.error || "The day could not be bought." }); return; }
+    }
+    setFutGap(null);
+    setFutRead((n) => n + 1);
+  };
 
   // The zoom, kept with the account for each interval (3 Dec, the owner: "when
   // I come back, the zooming in or out that i was on, it's gone"): saved a
@@ -1528,12 +1565,13 @@ function PriceChart({
         const order = depthOrder === dayKey;
         let d = depthDayRef.current.get(dayKey);
         if (!hours.length && d?.status === "ready") { if (day === own) shown = d; continue; }
-        if (!d || order || ["wanted", "working", "ready"].includes(d.status)) {
-          const r = await invokeFunction("terminal", { action: "futuresDepth", symbol, day, hours, order }).catch((e) => ({ data: { error: String(e?.message || e) } }));
+        const price = depthOrder === `price:${dayKey}`;
+        if (!d || order || price || ["wanted", "working", "ready"].includes(d.status)) {
+          const r = await invokeFunction("terminal", { action: "futuresDepth", symbol, day, hours, order, ...(price ? { mode: "price" } : {}) }).catch((e) => ({ data: { error: String(e?.message || e) } }));
           if (!alive) return;
           d = r?.data || { error: "The order book could not be read." };
           if (!d.error) depthDayRef.current.set(dayKey, d);
-          if (order) setDepthOrder("");
+          if (order || price) setDepthOrder("");
         }
         if (d.status === "ready") {
           for (const h of hours) {
@@ -1560,6 +1598,7 @@ function PriceChart({
   const depthText = !depth ? "Reading the order book…"
     : depth.error ? depth.error
     : depth.status === "ready" ? "Order book: CME via Databento, every order, a snapshot a second · up to the replay's moment · point at a price for its size"
+    : depth.status === "missing" ? `${depth.root}'s order book for ${depth.day} is not saved: nothing is bought by itself. Until then: the price as a line.`
     : depth.status === "priced" ? `${depth.root}'s order book for ${depth.day} costs $${Number(depth.usd).toFixed(2)} at Databento (bought once, kept for every replay after). Until then: the price as a line.`
     : depth.status === "wanted" || depth.status === "working" ? `Ordered ($${Number(depth.usd).toFixed(2)}): the book for ${depth.day} shows here once the data job has read it. Until then: the price as a line.`
     : depth.note || `The order book for ${depth.day} is not available.`;
@@ -2077,7 +2116,20 @@ function PriceChart({
         </span>
       </div>
       {state.error && <p className="px-3 py-2 text-xs text-rose-700">{state.error}</p>}
-      {flowNote && flowKinds.length > 0 && <p className="px-3 py-1 text-[11px] text-slate-500">Order flow: {flowNote}</p>}
+      {flowNote && flowKinds.length > 0 && (
+        <p className="flex flex-wrap items-center gap-2 px-3 py-1 text-[11px] text-slate-500">
+          <span>Order flow: {flowNote}</span>
+          {futGap && futOnRef.current && (futGap.status === "missing" || futGap.status === "pricing") && (
+            <button type="button" onClick={futGapPrice} disabled={futGap.status === "pricing"} className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-slate-700 hover:bg-slate-100 disabled:opacity-50">
+              {futGap.status === "pricing" ? "Checking…" : "Check price"}</button>
+          )}
+          {futGap && futOnRef.current && (futGap.status === "priced" || futGap.status === "buying") && (
+            <button type="button" onClick={futGapBuy} disabled={futGap.status === "buying"} className="rounded bg-slate-800 px-1.5 py-0.5 text-white hover:bg-slate-700 disabled:opacity-50">
+              {futGap.status === "buying" ? "Buying…" : `Buy from Databento ($${Object.values(futGap.usd || {}).reduce((a, b) => a + Number(b), 0).toFixed(2)})`}</button>
+          )}
+          {futGap?.error && <span className="text-rose-700">{futGap.error}</span>}
+        </p>
+      )}
       {view === "heatmap" && heatOpen && (
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 px-3 py-1.5 text-[11px] text-slate-700">
           <label className="flex items-center gap-1" title="The size, in contracts, drawn in the deepest red; less is bluer">Brightest at
@@ -2093,6 +2145,10 @@ function PriceChart({
       {view === "heatmap" && (
         <p className="flex flex-wrap items-center gap-2 px-3 py-1 text-[11px] text-slate-500">
           <span>{depthText}</span>
+          {depth?.status === "missing" && (
+            <button type="button" onClick={() => setDepthOrder(`price:${symbol}|${depth.day}`)} disabled={!!depthOrder}
+              className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-slate-700 hover:bg-slate-100 disabled:opacity-50">Check price</button>
+          )}
           {depth?.status === "priced" && (
             <button type="button" onClick={() => setDepthOrder(`${symbol}|${depth.day}`)} disabled={!!depthOrder}
               className="rounded bg-slate-800 px-1.5 py-0.5 text-white hover:bg-slate-700 disabled:opacity-50">Order this day's book (${Number(depth.usd).toFixed(2)})</button>
@@ -2100,7 +2156,7 @@ function PriceChart({
         </p>
       )}
       {state.loading && replayOn && crypto === "cme" && (
-        <p className="px-3 py-2 text-xs text-amber-800">Reading CME candles for {symbol} from Databento: the first time for these dates can take up to a minute; after that they come from the saved copy.</p>
+        <p className="px-3 py-2 text-xs text-amber-800">Reading the saved CME candles for {symbol}…</p>
       )}
       {!state.loading && !state.error && state.count === 0 && rawRef.current.length > 0 && (
         <p className="px-3 py-2 text-xs text-slate-600">

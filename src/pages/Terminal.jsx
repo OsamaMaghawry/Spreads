@@ -763,6 +763,7 @@ session && (
       onPlay={replay.toggle} onStep={replay.step} onStepBack={replay.stepBack} onRestart={replay.restart} onUnit={replay.setUnit} onSpeed={replay.setSpeed} onJump={replay.jump} onExit={replay.exit}
       onTrade={(side, qty, at) => replay.trade(symbol, side, qty, "", at)} range={replay.rangeNow(symbol)} onFlatten={() => replay.flatten(symbol, 100)} onStop={(kind, price) => replay.setExit(symbol, kind, price)}
       onAddTarget={(price, size) => replay.addTarget(symbol, price, size)} onRemoveTarget={(id) => replay.removeTarget(symbol, id)}
+      gap={session.gap || null} onGapPrice={replay.gapPrice} onGapBuy={replay.gapBuy}
     />
   )
   );

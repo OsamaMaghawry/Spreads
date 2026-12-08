@@ -144,7 +144,7 @@ function TargetField({ targets, pos, crypto, onAdd, onRemove }) {
   );
 }
 
-export default function ReplayBar({ clock, playing, loading, note, unit, speed, value, acct, price, range = null, symbol, crypto, trades = 0, name = "", savedAt = null, at = "open", onRename, onSave, onPlay, onStep, onStepBack, onRestart, onUnit, onSpeed, onJump, onExit, onTrade, onFlatten, onStop, onAddTarget, onRemoveTarget }) {
+export default function ReplayBar({ clock, playing, loading, note, unit, speed, value, acct, price, range = null, symbol, crypto, trades = 0, name = "", savedAt = null, at = "open", onRename, onSave, onPlay, onStep, onStepBack, onRestart, onUnit, onSpeed, onJump, onExit, onTrade, onFlatten, onStop, onAddTarget, onRemoveTarget, gap = null, onGapPrice, onGapBuy }) {
   const [qty, setQty] = useState(crypto ? "0.1" : "100");
   // A futures contract trades in whole contracts, never in dollars, with its own size.
   const contract = isFutures(symbol) ? FUTURES[symbol.slice(1)] : null;
@@ -199,6 +199,21 @@ export default function ReplayBar({ clock, playing, loading, note, unit, speed, 
         </form>
         {loading && <span className="text-amber-700">loading candles…</span>}
         {note && <span className="text-amber-800">{note}</span>}
+        {gap && (
+          // Days of a contract not saved yet: never bought by themselves (8 Dec), only on this press.
+          <span className="flex flex-wrap items-center gap-1 text-amber-900">
+            <span>{gap.symbol}: {gap.days} day{gap.days === 1 ? "" : "s"} not saved ({gap.first === gap.last ? gap.first : `${gap.first} to ${gap.last}`}), shown empty.</span>
+            {(gap.status === "missing" || gap.status === "pricing") && (
+              <button type="button" onClick={onGapPrice} disabled={gap.status === "pricing"} className="rounded border border-amber-400 bg-white px-1.5 py-0.5 hover:bg-amber-100 disabled:opacity-50">
+                {gap.status === "pricing" ? "Checking…" : "Check price"}</button>
+            )}
+            {(gap.status === "priced" || gap.status === "buying") && (
+              <button type="button" onClick={onGapBuy} disabled={gap.status === "buying"} className="rounded bg-slate-800 px-1.5 py-0.5 text-white hover:bg-slate-700 disabled:opacity-50">
+                {gap.status === "buying" ? "Buying…" : `Buy from Databento ($${Number(gap.usd).toFixed(2)})`}</button>
+            )}
+            {gap.error && <span className="text-rose-700">{gap.error}</span>}
+          </span>
+        )}
         <span className="ml-auto flex items-center gap-1">
           <input className={`${field} w-40`} value={name} onChange={(e) => onRename?.(e.target.value)} aria-label="This replay's name" title="Its name in Replay results" />
           <button type="button" onClick={onSave} title="Kept with your account as it runs; this saves it now. Every replay stays in Replay results until you delete it."
