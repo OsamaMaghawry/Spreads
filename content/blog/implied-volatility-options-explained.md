@@ -2,8 +2,8 @@
 title: "Implied volatility explained: why a chain reprices before earnings"
 slug: implied-volatility-options-explained
 excerpt: Implied volatility is the movement an option's own price implies, and because every contract on a chain is priced from the same expectation, they reprice together.
-search_title: "Implied Volatility Explained: What IV Means in Dollars"
-meta_description: Implied volatility is the movement an option's price implies, not a forecast. What vega turns it into in dollars, and why premiums move when the stock doesn't.
+search_title: "Implied Volatility: Why Options Cost More Before Earnings"
+meta_description: "Implied volatility is the movement an option's price implies. Why premiums rise into earnings with the stock flat, what vega adds in dollars, and the crush."
 author: Osama Safwat Maghawry
 published_at: 2026-09-14T10:00:00+00:00
 category: foundations

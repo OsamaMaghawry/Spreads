@@ -106,6 +106,8 @@ An adjusted condor still carries every risk that a condor does, and a few new on
 
 If the stock later reaches the long strike on a spread, the same two states apply as in [a credit spread in the money](/blog/credit-spread-in-the-money): between the strikes the result still moves, beyond the long strike it is fixed.
 
+Related: [short strangle vs iron condor](/blog/short-strangle-vs-iron-condor) sells the same 48 put and 52 call with and without the bought wings, and shows the loss the wings cap on each side.
+
 ## FAQ
 
 **Does adjusting an iron condor reduce the risk?** It moves the risk. Rolling the tested wing away from the stock widens the range where the position makes money and also raises the maximum loss, because the credit that was spent no longer offsets it.

@@ -2,7 +2,8 @@
 title: "Covered call after assignment: the strike against the cost"
 slug: covered-call-after-assignment
 excerpt: After a put is assigned, the account holds 100 shares and nothing sold against them, and a covered call sets the price they would leave at without touching the loss already in them.
-meta_description: "Covered call after assignment: three strikes priced against the cost of assigned shares, showing the premium, the cap, and the loss no strike removes."
+search_title: "Covered Call After Assignment: Strike vs Cost Basis"
+meta_description: "Covered call after put assignment: three strikes priced against a 48.60 cost basis, the premium each pays, the cap, and the loss a strike below it realizes."
 author: Osama Safwat Maghawry
 category: income
 series_order: 29
