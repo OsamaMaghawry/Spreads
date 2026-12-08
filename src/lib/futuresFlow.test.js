@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { flowAt, flowDays } from "./futuresFlow.js";
+import { flowAt, flowDays, flowOnCandles } from "./futuresFlow.js";
 
 const D = Date.parse("2026-11-20T00:00:00Z") / 1000;
 const day = {
@@ -59,4 +59,20 @@ test("minute flow on the chart's own candles: half-hour hourly candles get their
   ]);
   assert.equal(r.big[0].time, 30 * M);
   assert.deepEqual(r.levels, [[30 * M, 50, 1, 2]]);
+});
+
+test("a day rolled to half hours gives the half-hour candles the same delta as its minutes", async () => {
+  const { rollFlow } = await import("../../supabase/functions/_shared/flowRoll.js");
+  const D = Date.parse("2026-11-18T00:00:00Z") / 1000;
+  const bars = [];
+  for (let i = 0; i < 180; i++) { const buy = (i * 37) % 50; const sell = (i * 53) % 47; bars.push({ time: D + i * 60, buy, sell, delta: buy - sell, hi: Math.max(0, buy - sell) + 2, lo: Math.min(0, buy - sell) - 3 }); }
+  const big = [{ at: D + 10, size: 5 }, { at: D + 70, size: 50 }, { at: D + 4000, size: 20 }];
+  const day = { day: "2026-11-18", bars, big, levels: [], stats: { p99: 9 } };
+  const times = [0, 1, 2, 3, 4, 5].map((k) => D + k * 1800);
+  const fromMinutes = flowOnCandles(flowAt([day], D + 86400, 60), times, 1800);
+  const rolled = { day: "2026-11-18", ...rollFlow(day, 1800, 2) };
+  const fromRolled = flowOnCandles(flowAt([rolled], D + 86400, 60), times, 1800);
+  assert.deepEqual(fromRolled.bars, fromMinutes.bars);
+  assert.deepEqual(rolled.big.map((t) => t.size), [50, 20]);
+  assert.deepEqual(rolled.levels, []);
 });

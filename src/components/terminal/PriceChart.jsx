@@ -241,6 +241,13 @@ function PriceChart({
   // The futures replay's order flow: whole UTC days from CME's trades
   // (functions/terminal "futuresFlow"), by "root|day", cut at the replay's moment when drawn.
   const futFlowRef = useRef(new Map());
+  const futSpanRef = useRef(new Map());
+  const futFlowList = (sym) => {
+    const whole = [...futFlowRef.current.entries()].filter(([k]) => k.startsWith(`${sym}|`)).map(([, d]) => d);
+    const have = new Set(whole.map((d) => d.day));
+    const rest = [...futSpanRef.current.entries()].filter(([k, d]) => d && k.startsWith(`${sym}|`) && !have.has(d.day)).map(([, d]) => d);
+    return [...rest, ...whole];
+  };
   const heatRef = useRef(null);
   const sessionLayerRef = useRef(null);
   // The indicator under a point (indicatorAt, below), and the one the pointer is over.
@@ -879,9 +886,9 @@ function PriceChart({
     const extra = {
       // Read a minute at a time, put on the chart's own candles (lib/futuresFlow.js flowOnCandles).
       flow: flowOnCandles(futOnRef.current && cursorRef.current
-        ? flowAt([...futFlowRef.current.entries()].filter(([k]) => k.startsWith(`${symbolRef.current}|`)).map(([, d]) => d), cursorRef.current, 60)
+        ? flowAt(futFlowList(symbolRef.current), cursorRef.current, 60)
         : flowRef.current, timesRef.current, stepRef.current),
-      interval: intervalRef.current, step: stepRef.current,
+      interval: intervalRef.current, step: stepRef.current, futures: cryptoRef.current === "cme",
       isExt: (t) => !cryptoRef.current && sessionOf(t) !== "regular",
       visibleFrom: range ? Number(range.from) : null, visibleTo: range ? Number(range.to) : null,
       // The replay's moment, or now: what the session clock counts from.
@@ -1409,6 +1416,44 @@ function PriceChart({
   // day and the one before, each read once (and bought once, server side);
   // drawn up to the replay's moment only (lib/futuresFlow.js).
   const futDays = replayOn && crypto === "cme" && replayCursor ? flowDays(replayCursor).join(",") : "";
+  // Every other kept day the chart shows (8 Dec, the owner: "I don't see the
+  // delta ... in all prices"): the two weeks before by the minute, further
+  // back by the half hour, each with its biggest trades (functions/terminal
+  // "futuresFlowSpan"); the replay's own two days stay whole, levels and all.
+  const spanKey = futDays && flowKinds.length ? `${symbol}|${futDays}` : "";
+  useEffect(() => {
+    if (!spanKey) return undefined;
+    let alive = true;
+    const first = Date.parse(`${futDays.split(",")[0]}T00:00:00Z`) / 1000;
+    const dayOf = (t) => new Date(t * 1000).toISOString().slice(0, 10);
+    // The step each day needs: a minute for two weeks before the replay's days, a half hour before that.
+    const want = [];
+    // As far back as the replay's daily candles reach (two years): wherever a candle is, its delta is.
+    for (let i = 1; i <= 731; i++) want.push({ day: dayOf(first - i * 86400), step: i <= 14 ? 60 : 1800 });
+    const need = want.filter((w) => {
+      const k = futSpanRef.current.get(`${symbol}|${w.day}`);
+      return k === undefined || (k && k.step > w.step);
+    });
+    if (!need.length) return undefined;
+    (async () => {
+      for (const step of [60, 1800]) {
+        const all = need.filter((w) => w.step === step).map((w) => w.day);
+        // Two hundred days a call, the server's most.
+        for (let i = 0; i < all.length; i += 200) {
+          const days = all.slice(i, i + 200);
+          const r = await invokeFunction("terminal", { action: "futuresFlowSpan", symbol, days, step, big: step === 60 ? 1000 : 200 }).catch(() => null);
+          if (!alive) return;
+          if (!r?.data?.days) continue;
+          const got = new Map(r.data.days.map((d) => [d.day, d]));
+          // A day with nothing kept is remembered as such, not asked again.
+          for (const day of days) futSpanRef.current.set(`${symbol}|${day}`, got.get(day) || null);
+          paintIndicators();
+        }
+      }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spanKey, paintIndicators]);
   futOnRef.current = !!futDays && flowKinds.length > 0;
   // Only saved days are read (8 Dec, the owner: "No automatic buying of
   // course"): a day not saved is said, priced on a press and bought on another.

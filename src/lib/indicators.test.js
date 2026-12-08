@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sma, ema, bollinger, rsi, macd, stochastic, atr, vwap, cleanIndicators, indicatorSeries, indicatorLabel, regressionChannel, sourceValue, volumeProfile, anchoredVwap, relativeVolume, INDICATORS } from "./indicators.js";
+import { sma, ema, bollinger, rsi, macd, stochastic, atr, vwap, cleanIndicators, indicatorSeries, indicatorLabel, regressionChannel, sourceValue, volumeProfile, anchoredVwap, relativeVolume, INDICATORS, bubblesFor } from "./indicators.js";
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
@@ -226,4 +226,13 @@ test("cumulative delta that never restarts runs on across days; by default each 
   const values = (extra) => indicatorSeries(def(extra), bars, day, { flow }).lines[0].data.map((d) => d.value);
   assert.deepEqual(values({}), [10, 15, -3, 4]);
   assert.deepEqual(values({ reset: "never" }), [10, 15, 12, 19]);
+});
+
+test("bubbles on a futures contract: the shares default reads as 25 contracts; a size set is kept", () => {
+  const big = [{ time: 60, at: 61, size: 30, side: "buy", price: 100 }, { time: 60, at: 62, size: 12, side: "sell", price: 100 }];
+  const bars = [{ time: 60, volume: 1000 }];
+  const base = { min: 5000, measure: "shares", auto: "off" };
+  assert.equal(bubblesFor(base, bars, { flow: { big }, futures: true }).length, 1);
+  assert.equal(bubblesFor(base, bars, { flow: { big } }).length, 0);
+  assert.equal(bubblesFor({ ...base, min: 10 }, bars, { flow: { big }, futures: true }).length, 2);
 });

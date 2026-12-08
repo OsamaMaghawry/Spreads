@@ -1,5 +1,6 @@
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { flowFromTrades, flowAccumulator } from "../_shared/orderFlow.js";
+import { rollFlow } from "../_shared/flowRoll.js";
 import { adminClient, requireUser, connectorUser } from "../_shared/supabaseClients.ts";
 import { bearerToken, isConnectorToken, connectorMayRead } from "../_shared/connectorToken.ts";
 import { loadAccount, alpacaFetch, tradingBase } from "../_shared/alpaca.ts";
@@ -3286,6 +3287,9 @@ async function futuresFlow(admin: any, symbolIn: string, dayIn: string, mode = "
     const { data: kept } = await admin.from("futures_flow").select("bars, levels, big, stats, trades").eq("root", root).eq("day", day).maybeSingle();
     if (kept) return { symbol: `/${spec.root}`, root, day, kept: true, ...kept };
     const none = { symbol: `/${spec.root}`, root, day };
+    // A day the market was shut (its minute candles kept, and none): nothing to buy.
+    const { data: shut } = await admin.from("futures_bars").select("bars").eq("root", root).eq("schema", "1m").eq("day", day).maybeSingle();
+    if (shut && Array.isArray(shut.bars) && !shut.bars.length) return { ...none, kept: true, bars: [], levels: [], big: [], stats: {}, trades: 0 };
     if (mode !== "price" && mode !== "buy") return { ...none, status: "missing" };
     if (start + 86400000 > Date.now()) return { ...none, status: "later" };
     const end = Math.min(start + 86400000, await futuresEnd());
@@ -3344,6 +3348,32 @@ async function futuresFlow(admin: any, symbolIn: string, dayIn: string, mode = "
       if (error) console.error("futures_flow", error.message);
     }
     return { symbol: `/${spec.root}`, root, day, kept: false, usd, trades: count, ...flow };
+  } catch (e) {
+    return { error: String((e as Error)?.message || e) };
+  }
+}
+
+// Every kept day's flow the chart shows besides the replay's own two (8 Dec,
+// the owner: "I don't see the delta ... in all prices"): the minutes' buys and
+// sells rolled to `step` seconds and the day's biggest trades, never the
+// price levels (only the latest day's profile splits buys and sells). Kept
+// days only: Databento is never asked. At most 200 days a call.
+async function futuresFlowSpan(admin: any, symbolIn: string, daysIn: unknown, stepIn: unknown, bigIn: unknown) {
+  const spec: any = futuresSpec(symbolIn);
+  if (!spec) return { error: "That is not a futures contract the practice account trades." };
+  const root = dataRootOf(spec);
+  const days = [...new Set((Array.isArray(daysIn) ? daysIn : []).map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().slice(0, 200);
+  const step = [60, 300, 900, 1800, 3600].includes(Number(stepIn)) ? Number(stepIn) : 60;
+  const top = Math.max(0, Math.min(2000, Number(bigIn) || 0));
+  const out: any[] = [];
+  try {
+    // A few days a read: a day's trades are large.
+    for (let i = 0; i < days.length; i += 8) {
+      const { data, error } = await admin.from("futures_flow").select("day, bars, big, stats").eq("root", root).in("day", days.slice(i, i + 8));
+      if (error) return { error: error.message };
+      for (const r of data || []) out.push({ day: String(r.day).slice(0, 10), step, ...rollFlow(r, step, top) });
+    }
+    return { symbol: `/${spec.root}`, root, days: out };
   } catch (e) {
     return { error: String((e as Error)?.message || e) };
   }
@@ -3904,6 +3934,10 @@ Deno.serve(async (req) => {
     }
     if (action === "futuresFlow") {
       const r = await futuresFlow(admin, String(body.symbol || ""), String(body.day || ""), String(body.mode || ""), Number(body.maxUsd) || 0);
+      return jsonResponse(r, (r as any).error ? 400 : 200);
+    }
+    if (action === "futuresFlowSpan") {
+      const r = await futuresFlowSpan(admin, String(body.symbol || ""), body.days, body.step, body.big);
       return jsonResponse(r, (r as any).error ? 400 : 200);
     }
     if (action === "futuresGap") {

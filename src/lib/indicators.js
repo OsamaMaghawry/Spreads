@@ -682,6 +682,8 @@ export function volumeProfiles(x, bars, sessionOf, extra = {}) {
  * the day's biggest; one side; the hours; at most a number per candle; and
  * only on the timeframes it is set for.
  */
+export const FUTURES_BUBBLE_FROM = { shares: 5000, contracts: 25 };
+
 export function bubblesFor(p, bars, extra = {}) {
   const flow = extra.flow;
   if (!flow?.big?.length) return [];
@@ -691,7 +693,11 @@ export function bubblesFor(p, bars, extra = {}) {
   const stats = flow.stats || {};
   const cut = p.auto === "top1" ? stats.p99 : p.auto === "top5" ? stats.p95 : p.auto === "x5" && stats.avg ? stats.avg * 5 : null;
   const measure = (t) => (p.measure === "dollars" ? t.size * t.price : p.measure === "pctbar" ? (vol.get(t.time) ? (t.size / vol.get(t.time)) * 100 : 0) : p.measure === "count" ? (t.n || 1) : t.size);
-  const min = Number(p.min) || 0;
+  // A futures contract trades in contracts, not shares (8 Dec, the owner saw
+  // no bubbles on /NQ): the shares default, 5,000, is read as 25 contracts,
+  // about the biggest 0.1% of NQ's orders. A size the trader set is kept.
+  const contracts = extra.futures && (p.measure || "shares") === "shares" && Number(p.min) === FUTURES_BUBBLE_FROM.shares;
+  const min = contracts ? FUTURES_BUBBLE_FROM.contracts : Number(p.min) || 0;
   const max = p.max === "" || p.max === null || p.max === undefined ? Infinity : Number(p.max);
   let list = flow.big.filter((t) => {
     if (cut !== null && cut !== undefined ? t.size < cut : measure(t) < min || measure(t) > max) return false;
