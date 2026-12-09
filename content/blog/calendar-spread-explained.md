@@ -1,9 +1,9 @@
 ---
 title: "Calendar spread explained: one strike, two dates, long vega"
 slug: calendar-spread-explained
-search_title: "Calendar Spread: Debit or Credit, Max Loss and IV Risk"
+search_title: "Calendar Spread Options: How It Works, Max Loss, IV Risk"
 excerpt: A calendar spread sells a near expiration and buys a later one at the same strike, so it profits from the gap between two rates of decay and carries a payoff shaped like a hill, not a ramp.
-meta_description: "A calendar spread, or time spread, sells a near expiration and buys a later one at the same strike. A worked call: the debit, its max loss, the IV risk."
+meta_description: "A calendar spread, or time spread, sells a near option and buys a later one at the same strike for a debit. How it works: the hill payoff, max loss, IV risk."
 author: Osama Safwat Maghawry
 category: income
 series_order: 25
@@ -95,6 +95,8 @@ When the near leg expires, only the far leg is left, and it carries all of the e
 Ten points of implied volatility move the result by 0.57, or $57 per spread, in either direction. This is the same mechanism as the [IV crush](/blog/selling-options-before-earnings) that helped the short put on the morning after earnings, working here in reverse. A calendar built around an announcement can be hurt by the very drop in implied volatility that a seller of premium collects.
 
 The model changes only the far leg's volatility on the final day. In practice the two expirations rarely move by the same amount, since the nearer date's implied volatility usually swings further, so the real result has a term-structure effect that this table leaves out.
+
+Related: [long strangle vs long straddle](/blog/long-strangle-vs-long-straddle) prices two other debit positions that pay for a move in either direction, so with the stock unchanged at expiration they lose most or all of the debit, where a calendar's hill peaks.
 
 ## What can go wrong with the legs?
 
