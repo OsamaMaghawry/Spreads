@@ -10,6 +10,13 @@ smallest test that could disprove it, the kill criterion, and a cost guess.
 
 Last run: **2026-09-01** (vp-product, Tuesday cadence).
 
+Reconciled **2026-12-09** (end of day): nothing that reached `main` or
+`staging` today touches #1–#3. The scanner's "Width" column
+(`src/components/scanner/ResultsTable.jsx`) is strike distance, not quoted
+bid–ask width, so #1 remains unshipped; no POP column exists (#2); no
+`scan_runs` table exists on either branch (#3). This file has not had a
+Tuesday run since 2026-09-01.
+
 ## Open proposals
 
 **Three of five slots used.** Two deliberately left empty — this run killed one
