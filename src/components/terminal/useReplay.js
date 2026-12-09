@@ -5,7 +5,8 @@ import { marketOf, nyClock, pxFor, sizeText } from "@/lib/terminal";
 import { playFutures, futuresFigures, noteFill, rebuildChallenge } from "@/lib/futuresPlay";
 import { canOrder, heldContracts, newChallenge } from "@/lib/propRules";
 import { hotkeyOrder } from "@/lib/hotkeys";
-import { nextDrawn, prevDrawn } from "@/lib/replayHours";
+import { nextDrawn, prevDrawn, nextOpen, candleInHours } from "@/lib/replayHours";
+import { SECOND_STEPS, isSeconds, secDay, secsFromFile, secsBefore, secCandles, nextSecCursor, prevSecCursor, secsBetween } from "@/lib/futuresSecs";
 import {
   stepSeconds, replayMoment, replayDate, countBefore, practiceFill, cancelFill, triggerExits, practiceExit, addTarget, removeTarget, moveTarget, targetSize, resizeTarget, newTargetSize, exitOutcome, targetVsStop, stopVsTarget, runnerOf,
   repriceFill, addOrder, cancelOrder, triggerOrders, inSession, replayCandles, REPLAY_INTERVALS,
@@ -152,6 +153,65 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
     // How far a minute read reached: its end, or its last minute when it was cut short.
     const reached = (bars, from, to) => (bars.partial ? Math.max(from, (bars.at(-1)?.time ?? from - 60) + 60) : to);
 
+    // A contract's one-second candles (lib/futuresSecs.js), a UTC day at a
+    // time, for the seconds charts: read only while one is wanted, at most
+    // three days kept. `secDays`: the days read; `secNone`: those with none.
+    const secReads = new Map();
+    const secFailed = new Map();
+    const gunzip = async (buf) => {
+      const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return JSON.parse(await new Response(stream).text());
+    };
+    const loadSecDay = (symbol, day) => {
+      const d = data.get(symbol);
+      if (!d?.ready || !contractOf(symbol)) return Promise.resolve(d);
+      if (d.secDays?.has(day) || d.secNone?.has(day)) return Promise.resolve(d);
+      const key = `${symbol}|${day}|${gen}`;
+      if (secReads.has(key)) return secReads.get(key);
+      // A read that failed waits 20 seconds before it is tried again, so a chart that asks on each paint cannot loop.
+      if (Date.now() - (secFailed.get(key) || 0) < 20000) return Promise.resolve(d);
+      const g = gen;
+      const p = (async () => {
+        const r = await invokeFunction("terminal", { action: "futuresSecs", symbol, day }).catch((e) => ({ data: { error: String(e?.message || e) } }));
+        let bars = null;
+        if (r?.data?.status === "ready" && r.data.url) {
+          const res = await fetch(r.data.url);
+          if (!res.ok) throw new Error(`Seconds for ${day}: ${res.status}`);
+          bars = secsFromFile(await gunzip(await res.arrayBuffer()));
+        } else if (r?.data?.status !== "missing") throw new Error(r?.data?.error || `Seconds for ${day} could not be read.`);
+        const cur = data.get(symbol);
+        if (!cur?.ready || g !== gen) return cur;
+        const secNone = new Set(cur.secNone || []);
+        let secDays = new Set(cur.secDays || []);
+        let secs = cur.secs || [];
+        if (bars) {
+          secDays.add(day);
+          // Three days at most: those furthest from the replay's moment go.
+          const keep = [...secDays].sort((a, b) => Math.abs(Date.parse(a) / 1000 - (ref.current?.cursor ?? 0)) - Math.abs(Date.parse(b) / 1000 - (ref.current?.cursor ?? 0))).slice(0, 3);
+          secDays = new Set(keep);
+          secs = [...secs.filter((b) => secDays.has(secDay(b.time))), ...bars].sort((a, b) => a.time - b.time);
+        } else secNone.add(day);
+        const next = { ...cur, secs, secDays, secNone };
+        data.set(symbol, next);
+        bump();
+        return next;
+      })().catch((e) => {
+        secFailed.set(key, Date.now());
+        if (ref.current) patch({ note: e.message });
+        return data.get(symbol);
+      }).finally(() => secReads.delete(key));
+      secReads.set(key, p);
+      return p;
+    };
+    // The seconds the replay's moment needs: its day, then the day before (the chart's history).
+    const loadSecs = async (symbol, at = ref.current?.cursor) => {
+      if (!at) return data.get(symbol);
+      await loadSecDay(symbol, secDay(at - 1));
+      return loadSecDay(symbol, secDay(at - 86400));
+    };
+    // Whether the seconds cover the moment `at`.
+    const secsAt = (d, at) => !!d?.secs?.length && !!d.secDays?.has(secDay(at - 1));
+
     // A symbol's candles around the replay's moment, read once.
     const load = (symbol) => {
       const r = ref.current;
@@ -230,9 +290,15 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
     };
 
     const lastPrice = (symbol, cursor = ref.current?.cursor) => {
-      const m = data.get(symbol)?.minutes;
+      const d = data.get(symbol);
+      const m = d?.minutes;
       if (!m) return null;
       const i = countBefore(m, cursor) - 1;
+      // Seconds loaded: the last second traded (a minute's close may still be to come).
+      if (secsAt(d, cursor)) {
+        const j = secsBefore(d.secs, cursor) - 1;
+        if (j >= 0 && (i < 0 || d.secs[j].time >= m[i].time)) return d.secs[j].close;
+      }
       return i >= 0 ? m[i].close : null;
     };
     const priceOf = (symbol) => lastPrice(symbol);
@@ -302,6 +368,12 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
       const d = data.get(symbol);
       if (!d?.ready) return null;
       const coin = marketOf(symbol);
+      if (isSeconds(active.interval) && secsAt(d, cursor)) {
+        const step = SECOND_STEPS[active.interval];
+        const start = (cursor - 1) - ((cursor - 1) % step);
+        const c = secCandles(d.secs.slice(secsBefore(d.secs, start)), step, cursor).at(-1);
+        return c && c.low > 0 && c.high >= c.low ? { low: c.low, high: c.high } : null;
+      }
       const interval = REPLAY_INTERVALS.includes(active.interval) ? active.interval : "1Min";
       const c = replayCandles(d, interval, cursor, { crypto: coin, regular: !coin && active.regular }).at(-1);
       return c && c.low > 0 && c.high >= c.low ? { low: c.low, high: c.high } : null;
@@ -319,6 +391,15 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
         const m = data.get(s)?.minutes;
         if (!m) continue;
         if (contractOf(s)) {
+          // Seconds loaded for the whole span: the stops and take-profits meet
+          // the market second by second (a minute's high may come after the moment).
+          const d = data.get(s);
+          const fine = secsBetween(d?.secs, d?.secDays || new Set(), from, t);
+          if (fine) {
+            fMinutes[s] = fine;
+            fPrev[s] = d.secs[secsBefore(d.secs, from) - 1] || null;
+            continue;
+          }
           const i = countBefore(m, from);
           fMinutes[s] = m.slice(i, countBefore(m, t));
           fPrev[s] = m[i - 1] || null;
@@ -591,6 +672,8 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
         bump();
         load(g.symbol);
       },
+      // A seconds chart on screen for `symbol`: its seconds read for the moment.
+      wantSecs(symbol) { if (ref.current && contractOf(symbol)) loadSecs(symbol); },
       // The hours the charts draw, from the Terminal's setting.
       setHours(w) { hours = w || null; },
       toggle() { if (ref.current) patch({ playing: !ref.current.playing, note: null }); },
@@ -623,6 +706,31 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
           const opts = { crypto: coin, regular: !coin && active.regular };
           let d = await ensure(symbol, r.cursor);
           if (!d?.ready) throw new Error(d?.error || `No candles for ${symbol}.`);
+          // A contract's seconds chart: to the end of the next seconds candle that traded.
+          if (isSeconds(unit) && contractOf(symbol)) {
+            const len = SECOND_STEPS[unit];
+            let at = r.cursor;
+            let next = null;
+            for (let k = 0; k < 12 && next === null; k++) {
+              if (hours) at = nextOpen(at, hours);
+              d = await loadSecDay(symbol, secDay(at));
+              if (token !== moveSeq) return false;
+              if (d?.secNone?.has(secDay(at))) throw new Error(`No seconds kept for ${secDay(at)}: the seconds charts cover the days whose CME trades are saved. Use a minute chart here.`);
+              const n = d?.secs ? nextSecCursor(d.secs, len, at) : null;
+              // Nothing more that day: the next day's first second.
+              if (n === null || secDay(n - 1) !== secDay(at)) { at = Math.floor(at / 86400) * 86400 + 86400; if (at > latest()) break; continue; }
+              if (hours && !candleInHours(n - len, len, hours)) { at = n; continue; }
+              next = n;
+            }
+            if (next === null || next > latest() + 60) {
+              patch({ playing: false, loading: false, note: "No later seconds kept." });
+              return false;
+            }
+            await ensure(symbol, next);
+            if (token !== moveSeq) return false;
+            await advance(r.cursor, next, token);
+            return token === moveSeq;
+          }
           let next = nextDrawn(d, unit, r.cursor, opts, hours);
           if ((next === null || next > d.loadedTo) && d.loadedTo < latest()) {
             patch({ loading: true });
@@ -691,8 +799,25 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
           if (!symbol) throw new Error("Open a chart to step through.");
           const coin = marketOf(symbol);
           const unit = r.unit === "candle" ? active.interval : r.unit;
-          const d = data.get(symbol)?.ready ? data.get(symbol) : await load(symbol);
+          let d = data.get(symbol)?.ready ? data.get(symbol) : await load(symbol);
           if (!d?.ready) throw new Error(d?.error || `No candles for ${symbol}.`);
+          if (isSeconds(unit) && contractOf(symbol)) {
+            const len = SECOND_STEPS[unit];
+            d = await loadSecs(symbol, r.cursor);
+            let t = d?.secs ? prevSecCursor(d.secs, len, r.cursor) : null;
+            for (let k = 0; k < 20000 && hours && t !== null && !candleInHours(t - len, len, hours); k++) {
+              const back = prevSecCursor(d.secs, len, t);
+              if (back === null || back >= t) break;
+              t = back;
+            }
+            t = Math.max(EARLIEST, t ?? r.cursor - len);
+            if (!(t < r.cursor)) return false;
+            move();
+            patch({ playing: false, cursor: t, moveId: ref.current?.moveId || 0 });
+            if (r.challenge) patch({ challenge: rebuilt(r.challenge, r.book, t) });
+            patch({ note: Object.keys(r.book).length ? "One candle back: the practice account keeps its trades." : null });
+            return true;
+          }
           // Nothing loaded before it: one candle's length back, read from there.
           const t = Math.max(EARLIEST, prevDrawn(d, unit, r.cursor, { crypto: coin, regular: !coin && active.regular }, hours) ?? r.cursor - stepSeconds(unit));
           if (!(t < r.cursor)) return false;
