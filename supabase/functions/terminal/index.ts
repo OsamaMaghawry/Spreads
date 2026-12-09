@@ -3284,11 +3284,15 @@ async function futuresFlow(admin: any, symbolIn: string, dayIn: string, mode = "
   const root = dataRootOf(spec);
   const start = Date.parse(`${day}T00:00:00Z`);
   try {
-    const { data: kept } = await admin.from("futures_flow").select("bars, levels, big, stats, trades").eq("root", root).eq("day", day).maybeSingle();
+    // A read that failed is said as failed, never as a day not saved (9 Dec:
+    // a slow read of a kept day came back "missing" and its delta stayed blank).
+    const { data: kept, error: keptError } = await admin.from("futures_flow").select("bars, levels, big, stats, trades").eq("root", root).eq("day", day).maybeSingle();
+    if (keptError) return { error: `Reading the saved CME trades for ${day} failed: ${keptError.message}` };
     if (kept) return { symbol: `/${spec.root}`, root, day, kept: true, ...kept };
     const none = { symbol: `/${spec.root}`, root, day };
     // A day the market was shut (its minute candles kept, and none): nothing to buy.
-    const { data: shut } = await admin.from("futures_bars").select("bars").eq("root", root).eq("schema", "1m").eq("day", day).maybeSingle();
+    const { data: shut, error: shutError } = await admin.from("futures_bars").select("bars").eq("root", root).eq("schema", "1m").eq("day", day).maybeSingle();
+    if (shutError) return { error: `Reading the saved CME candles for ${day} failed: ${shutError.message}` };
     if (shut && Array.isArray(shut.bars) && !shut.bars.length) return { ...none, kept: true, bars: [], levels: [], big: [], stats: {}, trades: 0 };
     if (mode !== "price" && mode !== "buy") return { ...none, status: "missing" };
     if (start + 86400000 > Date.now()) return { ...none, status: "later" };
