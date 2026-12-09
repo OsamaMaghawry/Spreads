@@ -217,9 +217,9 @@ export function restoreOrder(g: Pick<Guard, "symbol" | "side" | "stop" | "limit"
  */
 export function restoredWords(g: Pick<Guard, "stop" | "target">, sent: Record<string, unknown>): string {
   if (g.stop && g.target && sent.order_class !== "oco") {
-    return `the stop is back as before; the take profit at ${g.target} is not (Alpaca holds one exit on under one share)`;
+    return `the stop is back as before; the take-profit at ${g.target} is not (Alpaca holds one exit on under one share)`;
   }
-  return `${g.stop && g.target ? "the stop and take profit are" : g.stop ? "the stop is" : "the take profit is"} back as before`;
+  return `${g.stop && g.target ? "the stop and take-profit are" : g.stop ? "the stop is" : "the take-profit is"} back as before`;
 }
 
 // A fired stop's sale follows the market until it fills (28 Oct, the owner,

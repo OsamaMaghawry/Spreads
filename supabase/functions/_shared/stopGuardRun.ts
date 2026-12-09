@@ -310,7 +310,7 @@ export async function handBackFired(admin: any) {
       };
       const why = regular ? "had not filled by the open" : "ended its day unfilled";
       const at = row.kind === "target" ? row.target_price : row.stop_price;
-      const what = g.stop && g.target ? "the stop and take profit are" : g.stop ? "the stop is" : "the take profit is";
+      const what = g.stop && g.target ? "the stop and take-profit are" : g.stop ? "the stop is" : "the take-profit is";
       try {
         const qty = Math.min(left, Number(row.qty) || left);
         const whole = Math.floor(qty + 1e-9);

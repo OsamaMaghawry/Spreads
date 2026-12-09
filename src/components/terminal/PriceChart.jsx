@@ -1452,7 +1452,7 @@ function PriceChart({
         stats: now?.stats || past.at(-1)?.stats || {}, until: now?.until ?? null
       } : null;
       const liveNote = tail?.from != null
-        ? `then EODHD's live trades from ${nyTime(tail.from)}${tail.gap ? ` (${nyTime(tail.gap[0])}–${nyTime(tail.gap[1])} empty until the late feed reaches it)` : ""}`
+        ? `then EODHD's live trades from ${nyTime(tail.from)}${tail.gap ? ` (${nyTime(tail.gap[0])} to ${nyTime(tail.gap[1])} empty until the late feed reaches it)` : ""}`
         : liveTail ? "EODHD's live trades join once the chart has heard them" : "";
       setFlowNote([todayNote, liveNote, histNote].filter(Boolean).join(" · "));
       paintIndicators();

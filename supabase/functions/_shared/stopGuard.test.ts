@@ -166,9 +166,9 @@ test("W49-F3: the hand-back names a take profit that was not put back (under one
   assert.equal(part.type, "stop_limit", "under one share only the stop goes back");
   const words = restoredWords(g, part);
   assert.match(words, /the stop is back/);
-  assert.match(words, /take profit at 110 is not/);
-  assert.doesNotMatch(words, /stop and take profit are/);
-  assert.match(restoredWords(g, restoreOrder(g, 10, "c")), /^the stop and take profit are back as before/);
+  assert.match(words, /take-profit at 110 is not/);
+  assert.doesNotMatch(words, /stop and take-profit are/);
+  assert.match(restoredWords(g, restoreOrder(g, 10, "c")), /^the stop and take-profit are back as before/);
   assert.match(restoredWords({ ...g, target: null }, restoreOrder({ ...g, target: null }, 0.4, "c")), /^the stop is back as before/);
-  assert.match(restoredWords({ ...g, stop: null }, restoreOrder({ ...g, stop: null }, 0.4, "c")), /^the take profit is back as before/);
+  assert.match(restoredWords({ ...g, stop: null }, restoreOrder({ ...g, stop: null }, 0.4, "c")), /^the take-profit is back as before/);
 });
