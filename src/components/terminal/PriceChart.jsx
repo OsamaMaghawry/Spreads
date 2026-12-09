@@ -15,6 +15,7 @@ import useAccountSetting from "@/components/terminal/useAccountSetting";
 import { replayCandles, REPLAY_INTERVALS, newTargetSize, exitOutcome, targetVsStop, stopVsTarget, runnerOf } from "@/lib/replay";
 import { flowAt, flowDays, flowOnCandles } from "@/lib/futuresFlow";
 import { candleInHours, cutToShown, hoursText, inHours } from "@/lib/replayHours";
+import { SECOND_STEPS, isSeconds, secCandles, secFlow, secDay } from "@/lib/futuresSecs";
 import { liveStore, keepLiveTrade, withLiveTail } from "@/lib/liveFlow";
 import { DrawingLayer } from "./drawingLayer";
 import { ChannelLayer } from "./channelLayer";
@@ -295,6 +296,8 @@ function PriceChart({
   const calcRef = useRef(null);
   const hoursRef = useRef(replayHours);
   hoursRef.current = replayHours;
+  const replayRef = useRef(replay);
+  replayRef.current = replay;
   const extRef = useRef([]);
   // Regular or all hours, kept with the account (useAccountSetting.js).
   // The indicator list folded under one chip, off the candles (27 Nov, the
@@ -878,6 +881,13 @@ function PriceChart({
 
   // The indicators' lines, from the bars on screen. Throttled: a busy tape
   // updates the last candle many times a second, the lines twice.
+  // A futures replay's seconds chart: its delta from the seconds' own buyers
+  // and sellers (lib/futuresSecs.js); the big trades and levels as ever.
+  const secondsFlow = (flow) => {
+    const d = isSeconds(intervalRef.current) ? replayRef.current?.dataFor(symbolRef.current) : null;
+    if (!d?.secs?.length || !flow) return flow;
+    return { ...flow, bars: secFlow(d.secs, cursorRef.current) };
+  };
   const paintIndicators = useCallback(() => {
     indTimer.current = null;
     // With chosen hours, worked out on every candle and cut to those drawn after.
@@ -897,7 +907,7 @@ function PriceChart({
     const extra = {
       // Read a minute at a time, put on the chart's own candles (lib/futuresFlow.js flowOnCandles).
       flow: flowOnCandles(futOnRef.current && cursorRef.current
-        ? flowAt(futFlowList(symbolRef.current), cursorRef.current, 60)
+        ? secondsFlow(flowAt(futFlowList(symbolRef.current), cursorRef.current, 60))
         : flowRef.current, calcTimes, stepRef.current),
       interval: intervalRef.current, step: stepRef.current, futures: cryptoRef.current === "cme",
       isExt: (t) => !cryptoRef.current && sessionOf(t) !== "regular",
@@ -967,11 +977,21 @@ function PriceChart({
     const data = replay?.dataFor(symbolRef.current);
     // While a step back reads its candles again, the ones already shown stay, up to the new moment.
     const same = rawFor.current === `${symbolRef.current}|${intervalRef.current}`;
-    rawRef.current = data?.ready ? replayCandles(data, intervalRef.current, cursor, { crypto: cryptoRef.current, regular: regularNow() })
-      : same && !data?.error ? rawRef.current.filter((b) => b.time + (stepRef.current || 60) <= cursor) : [];
+    // A contract's seconds chart: from its one-second candles (lib/futuresSecs.js), read for the moment.
+    const secs = cryptoRef.current === "cme" && isSeconds(intervalRef.current);
+    let secNote = null;
+    if (secs && data?.ready) {
+      const day = secDay(cursor - 1);
+      if (!data.secDays?.has(day)) replay?.wantSecs?.(symbolRef.current);
+      if (data.secNone?.has(day)) secNote = `No seconds kept for ${day}: the seconds charts cover the days whose CME trades are saved. Use a minute chart here.`;
+    }
+    rawRef.current = secs ? (data?.secs?.length ? secCandles(data.secs, SECOND_STEPS[intervalRef.current], cursor) : [])
+      : data?.ready ? replayCandles(data, intervalRef.current, cursor, { crypto: cryptoRef.current, regular: regularNow() })
+        : same && !data?.error ? rawRef.current.filter((b) => b.time + (stepRef.current || 60) <= cursor) : [];
     rawFor.current = data?.ready || (same && !data?.error) ? `${symbolRef.current}|${intervalRef.current}` : null;
     const count = show();
-    setState({ loading: !data?.ready && !data?.error, error: data?.error ? `Replay: ${data.error}` : null, count });
+    const waitingSecs = secs && data?.ready && !secNote && !data.secDays?.has(secDay(cursor - 1));
+    setState({ loading: (!data?.ready && !data?.error) || waitingSecs, error: data?.error ? `Replay: ${data.error}` : secNote, count });
     // The first candles of this symbol: the replay's moment at the right edge.
     if (data?.ready && readyFor.current !== symbolRef.current) {
       readyFor.current = symbolRef.current;
@@ -1816,8 +1836,9 @@ function PriceChart({
   }, [gexMine, gexLines, replayOn]);
   // A seconds interval, which cannot be replayed, becomes one minute.
   useEffect(() => {
-    if (replayOn && !REPLAY_INTERVALS.includes(interval)) onInterval("1Min");
-  }, [replayOn, interval, onInterval]);
+    // A futures contract's seconds charts replay too, from its kept seconds (lib/futuresSecs.js).
+    if (replayOn && !REPLAY_INTERVALS.includes(interval) && !(crypto === "cme" && isSeconds(interval))) onInterval("1Min");
+  }, [replayOn, interval, onInterval, crypto]);
 
   // Each indicator starts as the person last saved it (Save as default), kept with the account.
   const [indDefaults, setIndDefaults] = useAccountSetting("inddefaults", { localKey: "dm.terminal.inddefaults", initial: () => ({}), clean: (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}) });

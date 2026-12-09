@@ -3395,6 +3395,25 @@ async function futuresFlowSpan(admin: any, symbolIn: string, daysIn: unknown, st
 // links good for an hour. Today's book is not offered until the day is over.
 const DEPTH_MAX_USD = 5;
 
+// A UTC day's one-second candles (each with its buyers and sellers) for the
+// replay's seconds charts: a short-lived link to futures-secs/<root>/<day>.json.gz,
+// built from the raw CME trades in the private market-data repo
+// (deltamint/build_futures_secs.py). Nothing is bought here.
+async function futuresSecs(admin: any, symbolIn: string, dayIn: string) {
+  const spec: any = futuresSpec(symbolIn);
+  if (!spec) return { error: "That is not a futures contract the practice account trades." };
+  const day = String(dayIn || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "Choose a day." };
+  const root = dataRootOf(spec);
+  const { data, error } = await admin.storage.from("futures-secs").createSignedUrl(`${root}/${day}.json.gz`, 3600);
+  if (error || !data?.signedUrl) {
+    // Not there: no seconds kept for that day.
+    if (/not.?found|does not exist|404/i.test(String(error?.message || "")) || !error) return { root, day, status: "missing" };
+    return { error: `Reading ${root}'s seconds for ${day} failed: ${error.message}` };
+  }
+  return { root, day, status: "ready", url: data.signedUrl };
+}
+
 async function futuresDepth(admin: any, symbolIn: string, dayIn: string, hoursIn: unknown, order: boolean, price = false) {
   const spec: any = futuresSpec(symbolIn);
   if (!spec) return { error: "That is not a futures contract the practice account trades." };
@@ -3942,6 +3961,10 @@ Deno.serve(async (req) => {
     }
     if (action === "futuresFlowSpan") {
       const r = await futuresFlowSpan(admin, String(body.symbol || ""), body.days, body.step, body.big);
+      return jsonResponse(r, (r as any).error ? 400 : 200);
+    }
+    if (action === "futuresSecs") {
+      const r = await futuresSecs(admin, String(body.symbol || ""), String(body.day || ""));
       return jsonResponse(r, (r as any).error ? 400 : 200);
     }
     if (action === "futuresGap") {
