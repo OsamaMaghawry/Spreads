@@ -74,6 +74,8 @@ Reading across the last two rows: moving the call down from 54 to 52 collects $0
 
 The net premium moves with [implied volatility](/blog/implied-volatility-options-explained), the time left, and each strike's distance from the stock. A collar that nets to zero one day can be a small debit the next, so "zero cost" describes one fill, not the structure.
 
+Related: a [bear put spread](/blog/bear-put-spread) also pays for part of a bought put by selling another option, a lower put rather than a call. It holds no shares, and its gain is capped at the width between the strikes less the debit.
+
 ## How does a collar end at expiration?
 
 A collar is three lines in an account: 100 shares, one long put and one short call. What happens at [options expiration](/blog/what-happens-options-expiration) depends on where XYZ closes against the two strikes. These figures describe mechanics, not a forecast.
