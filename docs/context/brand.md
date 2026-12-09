@@ -294,3 +294,8 @@ pages at `deltamint.app` and `dashboard.deltamint.app`.
 - **(proposed)** In the Terminal, emerald and rose for buy and sell sides are the sanctioned market convention; rose on Delete, Remove and Close carries the loss/risk meaning. Neither counts as decorative red.
 - **(proposed)** A stale-data notice on any surface uses the warning colour `#854F0B`, never a red.
 - **(proposed)** The W47 title rule covers every generated landing page (blog, hubs, `/expected-move`), not only the blog: `DeltaMint: <thing>`.
+
+## Rules added by the audit (proposed, 2026-W50)
+
+- **(proposed)** A blog section heading is exactly `## Key takeaways`, `## Frequently asked questions` or `## The bottom line`, with no clause after a colon; the point goes in the section's first sentence.
+- **(proposed)** "take-profit" is hyphenated in every Terminal string, server notes included; on the chart handles the pair abbreviates as `SL` and `TP` (the owner's own words, "TP & SL"), the one sanctioned use of "SL".
