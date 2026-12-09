@@ -1542,9 +1542,11 @@ function PriceChart({
   // course"): a day not saved is said, priced on a press and bought on another.
   const [futGap, setFutGap] = useState(null);
   const [futRead, setFutRead] = useState(0);
+  const futTries = useRef(new Map());
   useEffect(() => {
     if (!futDays || !flowKinds.length) { setFutGap(null); return undefined; }
     let alive = true;
+    let retry = null;
     (async () => {
       const missing = [];
       for (const day of futDays.split(",")) {
@@ -1554,7 +1556,16 @@ function PriceChart({
         const r = await invokeFunction("terminal", { action: "futuresFlow", symbol, day }).catch((e) => ({ data: { error: String(e?.message || e) } }));
         if (!alive) return;
         const d = r?.data;
-        if (!d || d.error) { setFlowNote(d?.error || "The CME trades could not be read."); return; }
+        if (!d || d.error) {
+          // A read that failed is tried again a few times (9 Dec, the owner:
+          // "When price replay continues, Delta Stopped": one failed read of a
+          // new day left its delta blank until the replay reached another day).
+          const n = (futTries.current.get(key) || 0) + 1;
+          futTries.current.set(key, n);
+          setFlowNote(`${d?.error || "The CME trades could not be read."}${n < 6 ? " Trying again…" : ""}`);
+          if (n < 6) retry = setTimeout(() => setFutRead((x) => x + 1), 3000 * n);
+          return;
+        }
         if (d.status === "missing") { missing.push(day); continue; }
         if (d.status === "later") continue;
         futFlowRef.current.set(key, d);
@@ -1565,7 +1576,7 @@ function PriceChart({
         : "CME trades, each with the side that hit · sizes in contracts · up to the replay's moment");
       paintIndicators();
     })();
-    return () => { alive = false; };
+    return () => { alive = false; clearTimeout(retry); };
   }, [futDays, flowKinds.length, symbol, paintIndicators, futRead]);
   const futGapPrice = async () => {
     const g = futGap;
