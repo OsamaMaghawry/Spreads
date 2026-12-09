@@ -26,6 +26,7 @@ Start with `README.md` for local setup and environment variables.
 - Its judgement sections come from `docs/context/`: `brand.md` (colour, type, voice, naming), `positioning.md` (market, competitors, where the edge is), `compliance.md` (broker approval and the rules it imposes). **These are the source of truth, not the code** — when `brand.md` and the stylesheets disagree, the stylesheets are wrong. Change identity or strategy there, then apply it.
 - Each edge function's describing comment feeds that file, so give a new function a one-sentence `//` summary above `Deno.serve`.
 - Run the relevant checks from `package.json` before finishing code changes.
+- **Market data lives in the private repo `OsamaMaghawry/market-data`** (cloned at `/home/user/market-data`, partial clone: files download on demand). Look there before buying or downloading anything, and add what is bought there so it is never paid for twice. It holds, among others: `databento/GLBX_NQ_trades/<YYYY-MM>/NQ_trades_<day>.dbn.zst` (raw CME NQ trades, every trade, 1 Jun to 4 Dec 2026; no files for 4 and 11 Oct), `databento/GLBX_NQ_ohlcv1m`, `deltamint/futures_flow/NQ` (the kept minute flow), `eodhd_cache/` (daily and 1-minute US stock bars, news), `daily_us`, `breadth`, `intraday_1m`. Research data goes only there, never in this public repo.
 
 ## Alpaca OAuth
 
