@@ -148,7 +148,7 @@ the collateral does too: on a credit version no premium was paid up front agains
 exact figure is set by the broker, and the [buying power post](/blog/options-buying-power-requirement)
 covers how it is computed.
 
-## The bottom line: the broken wing moves the risk, it does not remove it
+## The bottom line
 
 A broken wing butterfly is a balanced butterfly with a call credit spread
 added on the side of the wider wing. On this chain each skipped strike added

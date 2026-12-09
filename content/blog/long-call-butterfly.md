@@ -178,7 +178,7 @@ exercised automatically, so the account ends short 100 unless the holder
 exercises it. The short calls can also be assigned before expiration, which
 the [early exercise post](/blog/early-exercise-options) covers.
 
-## The bottom line: the debit is the risk, and the peak is one price wide
+## The bottom line
 
 A long call butterfly risks its debit to be paid the most at one closing price.
 On the same strikes it is the iron butterfly bought instead of sold, and the

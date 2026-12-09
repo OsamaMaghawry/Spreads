@@ -174,7 +174,7 @@ works through for a single spread.
 
 Related: the [pin risk at options expiration](/blog/pin-risk-options-expiration) post follows a spread whose stock closes exactly on its short strike, from the 4:00 p.m. close to Monday's account, including the case where only some contracts are assigned.
 
-## The bottom line: the full credit is kept at one price, not across a range
+## The bottom line
 
 An iron butterfly is an iron condor with no gap between its short strikes. On
 the same wings it collects more, risks more, and keeps the whole credit only at

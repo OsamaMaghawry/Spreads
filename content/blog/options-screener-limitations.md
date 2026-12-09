@@ -96,7 +96,7 @@ A screen run with different filters returns different rows from the same chain. 
 - **Does an options screener work before the market opens?** It runs, but its option prices, IV and delta may come from the previous session.
 - **Does an options screener account for positions I already hold?** A filter scores each candidate alone; exposure already open has to be added separately.
 
-## The Bottom Line: reading the chain is the easy part
+## The bottom line
 
 A screen does the mechanical part well: it reads a chain quickly and applies filters exactly. What it cannot do is see when its quotes were taken, which price a market will actually pay, or what the account already holds.
 
