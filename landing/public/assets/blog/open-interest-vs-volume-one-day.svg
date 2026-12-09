@@ -1,0 +1,31 @@
+<svg viewBox="0 0 720 330" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="One trading day on a hypothetical XYZ 44 put. Volume starts at zero at the open and steps up with each trade: 10 at 10:15, 16 at 11:40, 20 at 1:30, and stays at 20 to the close. Open interest on the chain reads 610 all day, the figure from the night before, and only changes to 616 the next morning.">
+  <rect width="720" height="330" fill="#FFFFFF"/>
+
+  <!-- lane labels -->
+  <text x="40" y="60" font-size="16" font-weight="600" fill="#14151C">volume today</text>
+  <text x="40" y="196" font-size="16" font-weight="600" fill="#14151C">open interest shown</text>
+
+  <!-- volume lane: steps -->
+  <line x1="60" y1="140" x2="560" y2="140" stroke="#E2E5EE" stroke-width="1.5"/>
+  <path d="M60 140 L118 140 L118 112 L227 112 L227 96 L368 96 L368 84 L560 84" fill="none" stroke="#14151C" stroke-width="2.5"/>
+  <text x="72" y="132" font-size="16" font-weight="600" fill="#767B8E">0</text>
+  <text x="172" y="104" font-size="16" font-weight="600" text-anchor="middle" fill="#14151C">10</text>
+  <text x="298" y="88" font-size="16" font-weight="600" text-anchor="middle" fill="#14151C">16</text>
+  <text x="464" y="76" font-size="16" font-weight="600" text-anchor="middle" fill="#14151C">20</text>
+
+  <!-- open interest lane: flat, then the overnight update -->
+  <line x1="60" y1="240" x2="560" y2="240" stroke="#767B8E" stroke-width="2.5"/>
+  <text x="310" y="230" font-size="17" font-weight="600" text-anchor="middle" fill="#767B8E">610</text>
+  <line x1="560" y1="240" x2="600" y2="240" stroke="#C9CEDC" stroke-width="1.5" stroke-dasharray="4 5"/>
+  <circle cx="650" cy="240" r="7" fill="#14151C"/>
+  <text x="650" y="222" font-size="17" font-weight="600" text-anchor="middle" fill="#14151C">616</text>
+
+  <!-- time axis -->
+  <line x1="60" y1="272" x2="680" y2="272" stroke="#E2E5EE" stroke-width="1.5"/>
+  <text x="60" y="298" font-size="14" text-anchor="middle" fill="#767B8E">9:30</text>
+  <text x="118" y="298" font-size="14" text-anchor="middle" fill="#767B8E">10:15</text>
+  <text x="227" y="298" font-size="14" text-anchor="middle" fill="#767B8E">11:40</text>
+  <text x="368" y="298" font-size="14" text-anchor="middle" fill="#767B8E">1:30</text>
+  <text x="560" y="298" font-size="14" text-anchor="middle" fill="#767B8E">4:00</text>
+  <text x="650" y="298" font-size="14" text-anchor="middle" fill="#767B8E">next morning</text>
+</svg>

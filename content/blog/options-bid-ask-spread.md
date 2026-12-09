@@ -105,6 +105,8 @@ the same chain, on the same afternoon, in a fairly consistent pattern.
 | Time to expiration | Near-dated, actively quoted expirations | Long-dated expirations |
 | The underlying | Large-cap stocks and major index funds | Small or thinly traded names |
 
+Related: [open interest vs volume in options](/blog/open-interest-vs-volume-options) reads both columns on one chain row, and what they do and do not say about the width.
+
 One more effect surprises people. A multi-leg order - a spread submitted as one
 ticket - is quoted as a net price whose width reflects both legs, so two
 contracts each quoted 0.20 wide do not combine into a 0.20-wide market.
