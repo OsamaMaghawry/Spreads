@@ -445,3 +445,15 @@ test("a take-profit against the stop, and the stop against the first take-profit
   // A short: reward and risk the other way round.
   assert.equal(targetVsStop({ qty: -2, avg: 100, stop: 104, targets: [] }, 92), "2× stop");
 });
+
+test("the rest take-profit filling first closes only the rest: the sized take-profit and the stop keep theirs (W50-F1)", () => {
+  let a = practiceFill(newPractice(), { side: "buy", qty: 100, price: 50, time: 1 });
+  a = { ...a, stop: 49, targets: [{ id: "a", price: 51, qty: null }, { id: "b", price: 52, qty: 25 }] };
+  a = triggerExits(a, [{ time: 2, open: 50.5, high: 51.2, low: 50.4, close: 51 }]);
+  assert.deepEqual([a.qty, a.trades.at(-1).qty, a.realized, a.stop, a.targets], [25, 75, 75, 49, [{ id: "b", price: 52, qty: 25 }]]);
+  // A short the same way round.
+  let s = practiceFill(newPractice(), { side: "sell", qty: 10, price: 50, time: 1 });
+  s = { ...s, stop: 52, targets: [{ id: "a", price: 49, qty: null }, { id: "b", price: 48, qty: 4 }] };
+  s = triggerExits(s, [{ time: 2, open: 49.5, high: 49.6, low: 48.9, close: 49 }]);
+  assert.deepEqual([s.qty, s.trades.at(-1).qty, s.stop, s.targets.map((x) => x.id)], [-4, 6, 52, ["b"]]);
+});

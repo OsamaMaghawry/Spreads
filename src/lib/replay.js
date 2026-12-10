@@ -397,7 +397,11 @@ export function triggerExits(acct, revealed, { regularOnly = false } = {}) {
     for (const t of filled) {
       if (!a.qty) break;
       const rest = a.targets.filter((x) => x.id !== t.id);
-      const n = t.qty === null ? Math.abs(a.qty) : Math.min(t.qty, Math.abs(a.qty));
+      // A take-profit with no size closes what the others do not: the rest.
+      const n = t.qty === null
+        ? Math.max(0, Math.abs(a.qty) - rest.reduce((sum, x) => sum + (x.qty || 0), 0))
+        : Math.min(t.qty, Math.abs(a.qty));
+      if (!(n > 0)) continue;
       a = practiceFill(a, { side, qty: n, price: long ? Math.max(t.price, m.open) : Math.min(t.price, m.open), time: m.time, why: "target" });
       if (a.qty) a = { ...a, targets: rest };
     }
