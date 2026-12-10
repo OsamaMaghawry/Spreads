@@ -87,6 +87,8 @@ Both choices carry costs that never appear in the spread's quoted price.
 - **Attention.** The position can move against you at any time, and with many open, each one is another position to watch, as in [managing multiple option positions](/blog/managing-multiple-option-positions).
 - **The last-days mechanics.** Gamma rises as expiration nears for strikes close to the stock price, so a spread whose short strike is near the stock reacts more to each move. The [days to expiration post](/blog/credit-spread-dte) charts how.
 
+Related: a credit or debit quoted at the mid is a calculation, not a fill, the same gap the [options screener limitations](/blog/options-screener-limitations) post sets out for a trade a screen lists.
+
 ## What changes in the final days before expiration?
 
 The end of a spread's life is where holding and closing differ most in kind. Before then, a spread is two option prices and a mark. Near the end, mechanics take over:
