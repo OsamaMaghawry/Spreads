@@ -2,8 +2,8 @@
 title: "Cash-secured put explained, from reserved cash to assignment"
 slug: cash-secured-put-explained
 excerpt: A cash-secured put is a short put backed by cash equal to the strike, and it ends with that cash spent on shares or the premium simply kept.
-search_title: "What Is a Cash Secured Put? Reserved Cash to Assignment"
-meta_description: "A cash-secured put is a sold put with the strike times 100 set aside in cash to buy the shares if assigned. The premium is kept either way. Worked example."
+search_title: "What Is a Cash Secured Put? How It Works, With an Example"
+meta_description: "A cash-secured put is a sold put with the strike times 100 held as reserved cash to buy shares if assigned. The premium is kept either way. Worked example."
 author: Osama Safwat Maghawry
 category: income
 series_order: 16
@@ -89,6 +89,8 @@ reserve is free again. In the second, the shares arrive at $50.00 while the
 stock trades at $47.00, an unrealized $1.60 per share below the effective
 $48.60 cost - smaller than the $5.00 a trader who simply bought at $52.00
 would be under.
+
+Related: premium over reserved cash is often turned into a yearly rate; [annualized return on options](/blog/annualized-return-options-small-sample) sets out why a few short trades cannot carry that figure.
 
 ## A cash-secured put trades premium for a purchase obligation, not a discount
 
