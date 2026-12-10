@@ -147,6 +147,19 @@ What changed this run, in one line each:
   staging path, per `AGENTS.md`. Ranked last precisely because its direct
   effect on activation is zero.
 
+## Daily reconciliation notes
+
+- **2026-12-10** (end of day). Nothing in the backlog shipped or half-shipped:
+  `main` took one blog post and two SEO title edits; `staging` took the W50
+  audit fixes. No `scan_runs` table, no width column, no POP column exists on
+  either branch (grep of `src/components/screener`, `_shared/optionScan.ts`,
+  `supabase/`). One fact bears on the tests of #1 and #2: until `1938f09f`
+  (W50-F2, staging only) reaches `main`, the production scan keeps any
+  adjusted contract (e.g. AAPL1) and prices it as a standard 100-share
+  contract (whether Alpaca lists such roots for a scan is unverified), so a
+  payload captured from production could carry mispriced rows. Run those
+  tests on staging, or after release. No re-scope; no kill.
+
 ## Killed
 
 ### Universe demand instrumentation — killed 2026-09-01
