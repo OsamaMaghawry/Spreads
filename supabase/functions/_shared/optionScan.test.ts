@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { buildSetup, buildSingle, impliedSpotFromParity, outsideBand } from "./optionScan.ts";
+import { buildSetup, buildSingle, impliedSpotFromParity, outsideBand, standardContracts } from "./optionScan.ts";
 
 const EXPIRY = "2026-08-28";
 
@@ -332,4 +332,9 @@ test("shares alone still price exactly as before", () => {
   assert.equal(s.coveredBy, undefined);
   assert.equal(Math.round(s.maxRisk), 34910);
   assert.equal(Math.round(s.ifCalled), 1090);
+});
+
+test("an adjusted contract is never offered by the scan: its collateral and risk are not strike x 100 (W50-F2)", () => {
+  const listed = [{ symbol: "AAPL261218P00060000" }, { symbol: "AAPL1261218P00060000" }, { symbol: "AAPL261218P00055000" }];
+  assert.deepEqual(standardContracts(listed).map((c) => c.symbol), ["AAPL261218P00060000", "AAPL261218P00055000"]);
 });

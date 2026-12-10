@@ -4,6 +4,7 @@
 import { tradingBase, alpacaFetch, getOptionQuotes } from "./alpaca.ts";
 import { getSpot, MAX_SOURCE_DIVERGENCE_PCT } from "./marketPrice.ts";
 import { sessionPhase } from "./watchRules.ts";
+import { isAdjustedOption } from "./occ.ts";
 
 const erf = (x) => {
   const s = x < 0 ? -1 : 1;
@@ -90,6 +91,13 @@ export async function findExpiry(account, ticker, dte) {
   return dates[0] || null;
 }
 
+// The contracts a scan may offer: an adjusted root (AAPL1) no longer delivers
+// 100 shares at the strike, so its delta, collateral, risk and width would all
+// be computed on terms it does not have. It is left out, never priced as standard.
+export function standardContracts(contracts) {
+  return contracts.filter((c: any) => !isAdjustedOption(c.symbol));
+}
+
 // Priced option chain for one side, with delta computed from the mid.
 export async function scanChain(account, ticker, expiry, type, spot) {
   const lo = (spot * 0.8).toFixed(2);
@@ -98,7 +106,7 @@ export async function scanChain(account, ticker, expiry, type, spot) {
     `&expiration_date=${expiry}&type=${type}&status=active&limit=1000` +
     `&strike_price_gte=${lo}&strike_price_lte=${hi}`;
   const res = await alpacaFetch(url, account);
-  const contracts = (res && res.option_contracts) || [];
+  const contracts = standardContracts((res && res.option_contracts) || []);
   if (contracts.length === 0) return [];
 
   const quotes = await getOptionQuotes(account, contracts.map((c: any) => c.symbol));
