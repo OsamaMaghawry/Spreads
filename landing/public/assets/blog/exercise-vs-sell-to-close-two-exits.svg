@@ -1,0 +1,21 @@
+<svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Two horizontal bars for one hypothetical XYZ 50 call with 30 days left and XYZ at 56.00. Selling the call to close at its 6.60 bid brings in 660 dollars. Exercising it and selling the 100 shares at the 55.99 stock bid brings in 599 dollars; the other 61 dollars, the time value left in the bid plus one cent a share of stock spread, is shown as a light red segment that is given up.">
+  <rect width="720" height="250" fill="#FFFFFF"/>
+
+  <!-- legend -->
+  <rect x="40" y="24" width="18" height="18" rx="3" fill="#2E8B5F"/>
+  <text x="66" y="39" font-size="15" fill="#14151C">cash in</text>
+  <rect x="160" y="24" width="18" height="18" rx="3" fill="#F7DEE2" stroke="#B4485C" stroke-width="1.5"/>
+  <text x="186" y="39" font-size="15" fill="#14151C">given up</text>
+
+  <!-- row 1: sell to close -->
+  <text x="196" y="103" font-size="17" text-anchor="end" fill="#767B8E">sell to close</text>
+  <rect x="212" y="82" width="420" height="32" rx="4" fill="#2E8B5F"/>
+  <text x="648" y="104" font-size="18" font-weight="600" fill="#14151C">$660</text>
+
+  <!-- row 2: exercise, then sell the shares -->
+  <text x="196" y="183" font-size="17" text-anchor="end" fill="#767B8E">exercise, sell shares</text>
+  <rect x="212" y="162" width="381" height="32" rx="4" fill="#2E8B5F"/>
+  <text x="583" y="184" font-size="16" font-weight="600" text-anchor="end" fill="#FFFFFF">$599</text>
+  <rect x="593" y="162" width="39" height="32" rx="4" fill="#F7DEE2" stroke="#B4485C" stroke-width="1.5"/>
+  <text x="612" y="216" font-size="14" font-weight="600" text-anchor="middle" fill="#B4485C">$61</text>
+</svg>
