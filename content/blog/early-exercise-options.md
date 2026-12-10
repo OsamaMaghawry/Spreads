@@ -80,6 +80,8 @@ A holder who wants out entirely is better off selling the option and, if they
 still want the stock, buying it separately - at the cost of a second spread
 and, unlike exercising, a taxable disposal of the option itself.
 
+Related: [exercise vs sell to close](/blog/exercise-vs-sell-to-close), the same 50 call taken through both exits with 30 days left and on expiration day.
+
 ## When is early exercise of a call worth it? The dividend case
 
 The one case that regularly overrides the arithmetic above is a dividend. An

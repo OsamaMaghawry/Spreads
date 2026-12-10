@@ -1,0 +1,25 @@
+<svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="One hypothetical XYZ 50 call on expiration Friday afternoon, XYZ at 56.00, on a dollar scale per contract. Selling at the 5.95 bid fixes 595 dollars. Letting it be exercised is worth 600 dollars at Friday's price, but the shares arrive for Monday, and Monday's open sets the figure: 500 dollars if XYZ opens at 55, 700 dollars if it opens at 57.">
+  <rect width="720" height="300" fill="#FFFFFF"/>
+
+  <!-- scale -->
+  <line x1="60" y1="230" x2="660" y2="230" stroke="#E2E5EE" stroke-width="1.5"/>
+  <text x="210" y="256" font-size="14" text-anchor="middle" fill="#767B8E">$500</text>
+  <text x="410" y="256" font-size="14" text-anchor="middle" fill="#767B8E">$600</text>
+  <text x="610" y="256" font-size="14" text-anchor="middle" fill="#767B8E">$700</text>
+  <line x1="410" y1="60" x2="410" y2="230" stroke="#C9CEDC" stroke-width="1.5" stroke-dasharray="4 5"/>
+
+  <!-- row 1: sell at the bid, one point -->
+  <text x="40" y="96" font-size="16" font-weight="600" fill="#14151C">sell at bid</text>
+  <circle cx="400" cy="92" r="8" fill="#2E8B5F"/>
+  <text x="400" y="74" font-size="16" font-weight="600" text-anchor="middle" fill="#2E8B5F">$595</text>
+
+  <!-- row 2: exercised, Monday's open sets it -->
+  <text x="40" y="176" font-size="16" font-weight="600" fill="#14151C">exercised</text>
+  <line x1="210" y1="172" x2="610" y2="172" stroke="#B4485C" stroke-width="6" stroke-linecap="round" opacity="0.35"/>
+  <circle cx="210" cy="172" r="7" fill="#B4485C"/>
+  <circle cx="410" cy="172" r="7" fill="#14151C"/>
+  <circle cx="610" cy="172" r="7" fill="#2E8B5F"/>
+  <text x="210" y="204" font-size="14" text-anchor="middle" fill="#767B8E">opens 55</text>
+  <text x="410" y="204" font-size="14" text-anchor="middle" fill="#767B8E">opens 56</text>
+  <text x="610" y="204" font-size="14" text-anchor="middle" fill="#767B8E">opens 57</text>
+</svg>
