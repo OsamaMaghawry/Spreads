@@ -18,6 +18,8 @@ most important thing to alert on. Every rule reasons per leg.
 | `short_near_strike` | a short leg is within N% of its strike, trusted spot | 🟠 warning | `strike_proximity_pct` (1%) |
 | `price_untrusted` | a **ticker** cannot be judged because the spot fails the trust ladder | ⚪ info | — |
 | `cover_unjudged` | a short call on an **adjusted** contract, whose cover no share count can decide | ⚪ info | — |
+| `earnings_before_expiry` | the underlying reports before the contract expires, within D days | 🟠 warning | `earnings_within_days` (3) |
+| `position_oversized` | one position's market value exceeds X% of account equity | 🟠 warning | `position_max_pct` (25%) |
 
 ### What covers a short call
 
@@ -75,8 +77,6 @@ UTC in summer, 14:30–21:00 UTC in winter; on `main` still fixed at 13:30–20:
 UTC until d365b9b is released), it uses the closing price, because the live
 ladder marks everything older than thirty minutes untrusted and after the bell
 that is every price there is. See `sessionPhase` in `_shared/watchRules.ts`.
-| `earnings_before_expiry` | the underlying reports before the contract expires, within D days | 🟠 warning | `earnings_within_days` (3) |
-| `position_oversized` | one position's market value exceeds X% of account equity | 🟠 warning | `position_max_pct` (25%) |
 
 ## Principles the rules must keep
 
