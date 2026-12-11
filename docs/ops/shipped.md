@@ -3,6 +3,7 @@
 One line per change that reached `main`. What a user can now do, in plain
 English. Newest first.
 
+- 2026-12-11 · New blog post: covered call vs cash-secured put, with payoff and assignment diagrams and links from the covered-call, cash-secured-put and put-call-parity posts (`f5d9c251`, published `193be5eb`); the buying-power post gets a new search title and meta description, and the rolling and options-contract posts each gain a link to a newer post (`3ed6dc1c`, published `0ac418db`).
 - 2026-10-06 · New blog post: the diagonal spread explained, with two diagrams comparing it to a calendar spread (`4cef92c`).
 - 2026-09-28 · New blog post: the wheel strategy explained, with two diagrams, and a cross-link from the covered-call post (`9a76e9d`).
 - 2026-09-27 · The Saturday weekly digest no longer goes silent for
