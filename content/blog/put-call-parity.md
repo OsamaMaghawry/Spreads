@@ -95,6 +95,8 @@ The synthetic tracks the shares' price, but it is not the shares:
 
 Parity also explains why two familiar income positions behave the same. Long stock plus a short call, the [covered call](/blog/covered-call-explained), equals a short put plus cash, the [cash-secured put](/blog/cash-secured-put-explained). On this chain the two have the same payoff at expiration once interest on the cash is counted: the covered call's 2.13 premium against the cash-secured put's 1.80 premium plus about 0.33 of interest. That is a mechanical equivalence on invented numbers, not an income figure.
 
+Related: [covered call vs cash-secured put](/blog/covered-call-vs-cash-secured-put) takes these two positions past the payoff graph, to the dividend, the collateral, the fills and assignment.
+
 The same relationship ties spreads together: a call debit spread and a put credit spread on the same strikes add to about the width, as the [debit spread vs credit spread post](/blog/debit-spread-vs-credit-spread) shows. A record that books the call and the put of a synthetic as two unrelated trades loses the fact that together they behave as 100 shares, the same problem as [a journal that splits a spread into legs](/blog/options-journal-splits-spreads-into-legs).
 
 ## Frequently asked questions

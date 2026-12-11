@@ -149,7 +149,7 @@ was sold, and nothing in the ledger ties the rows together automatically.
 
 Related: [selling puts to buy stock](/blog/sell-puts-to-buy-stock) sets this same route into shares beside a plain limit order, including what the put does when the stock gaps below the strike.
 
-## Cash-secured put vs covered call: the same premium, opposite obligation
+## Cash-secured put and covered call: a premium each, opposite obligations
 
 A cash-secured put and a [covered call](/blog/covered-call-explained) both
 sell an option for a premium and both cap what a single stock move can
@@ -170,6 +170,8 @@ strategy](/blog/wheel-strategy-explained) follows this same 50 put past
 assignment and into a covered call on the shares it delivered.
 
 Related: [put-call parity explained with an option chain](/blog/put-call-parity) shows why a cash-secured put and a covered call on one strike have the same payoff at expiration, once interest on the cash is counted.
+
+Read next: [covered call vs cash-secured put](/blog/covered-call-vs-cash-secured-put) puts the two side by side on that strike, with the dividend, collateral, fills and assignment route the payoff graph leaves out.
 
 ## Frequently asked questions
 

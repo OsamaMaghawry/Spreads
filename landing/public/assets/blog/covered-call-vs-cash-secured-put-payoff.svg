@@ -1,0 +1,32 @@
+<svg viewBox="0 0 720 420" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Payoff at expiration for two hypothetical positions on the XYZ 50 strike, XYZ from 40 to 56. The covered call, 100 shares bought at 50.01 with the 50 call sold at 2.13, and the cash-secured put, the 50 put sold at 1.80 with about 33 dollars of interest on the reserved cash, draw almost the same line: a loss that grows as XYZ falls below about 47.88, and a flat gain above the strike of 212 dollars for the covered call and about 213 dollars for the put.">
+  <rect width="720" height="420" fill="#FFFFFF"/>
+
+  <!-- legend -->
+  <line x1="40" y1="32" x2="76" y2="32" stroke="#534AB7" stroke-width="7" stroke-linecap="round"/>
+  <text x="88" y="38" font-size="15" fill="#14151C">covered call</text>
+  <line x1="220" y1="32" x2="256" y2="32" stroke="#14151C" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <text x="268" y="38" font-size="15" fill="#14151C">cash-secured put</text>
+
+  <!-- shaded gain and loss areas -->
+  <polygon points="80,357.6 375.5,200 80,200" fill="#F7DEE2"/>
+  <polygon points="375.5,200 455,157.6 680,157.6 680,200" fill="#E3F1EA"/>
+
+  <!-- zero line and strike marker -->
+  <line x1="80" y1="200" x2="680" y2="200" stroke="#C9CEDC" stroke-width="1.5"/>
+  <line x1="455" y1="70" x2="455" y2="370" stroke="#C9CEDC" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="455" y="64" font-size="15" text-anchor="middle" fill="#767B8E">50</text>
+
+  <!-- covered call: shares at 50.01, call at 2.13 -->
+  <polyline points="80,357.6 455,157.6 680,157.6" fill="none" stroke="#534AB7" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- cash-secured put: put at 1.80 plus about 0.33 interest -->
+  <polyline points="80,357.4 455,157.4 680,157.4" fill="none" stroke="#14151C" stroke-width="2.5" stroke-dasharray="7 5" stroke-linejoin="round"/>
+
+  <!-- gain labels -->
+  <text x="672" y="138" font-size="17" font-weight="600" text-anchor="end" fill="#534AB7">$212</text>
+  <text x="672" y="188" font-size="17" font-weight="600" text-anchor="end" fill="#14151C">$213</text>
+
+  <!-- axis label -->
+  <text x="380" y="396" font-size="15" text-anchor="middle" fill="#767B8E">XYZ at expiration</text>
+  <text x="380" y="414" font-size="13" text-anchor="middle" fill="#767B8E">invented figures</text>
+</svg>
