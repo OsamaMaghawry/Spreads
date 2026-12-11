@@ -1,0 +1,27 @@
+<svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="A two by two grid for the hypothetical XYZ 50 strike at expiration. With XYZ above 50, the covered call is assigned and ends in cash, and the cash-secured put expires and ends in cash. With XYZ below 50, the covered call expires and ends in shares, and the cash-secured put is assigned and ends in shares. The assigned cells are outlined.">
+  <rect width="720" height="280" fill="#FFFFFF"/>
+
+  <!-- legend -->
+  <rect x="40" y="24" width="18" height="18" rx="3" fill="#FFFFFF" stroke="#534AB7" stroke-width="2.5"/>
+  <text x="66" y="39" font-size="15" fill="#14151C">assigned</text>
+
+  <!-- column headers -->
+  <text x="390" y="82" font-size="17" font-weight="600" text-anchor="middle" fill="#14151C">above 50</text>
+  <text x="590" y="82" font-size="17" font-weight="600" text-anchor="middle" fill="#14151C">below 50</text>
+
+  <!-- row labels -->
+  <text x="270" y="140" font-size="17" text-anchor="end" fill="#767B8E">covered call</text>
+  <text x="270" y="220" font-size="17" text-anchor="end" fill="#767B8E">cash-secured put</text>
+
+  <!-- covered call row -->
+  <rect x="300" y="106" width="180" height="54" rx="6" fill="#EEF0F5" stroke="#534AB7" stroke-width="2.5"/>
+  <text x="390" y="140" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">cash</text>
+  <rect x="500" y="106" width="180" height="54" rx="6" fill="#EEF0F5" stroke="#C9CEDC" stroke-width="1.5"/>
+  <text x="590" y="140" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">shares</text>
+
+  <!-- cash-secured put row -->
+  <rect x="300" y="186" width="180" height="54" rx="6" fill="#EEF0F5" stroke="#C9CEDC" stroke-width="1.5"/>
+  <text x="390" y="220" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">cash</text>
+  <rect x="500" y="186" width="180" height="54" rx="6" fill="#EEF0F5" stroke="#534AB7" stroke-width="2.5"/>
+  <text x="590" y="220" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">shares</text>
+</svg>

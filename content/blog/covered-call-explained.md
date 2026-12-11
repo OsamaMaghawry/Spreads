@@ -117,6 +117,8 @@ post](/blog/option-assignment-what-happens).
 
 Related: [put-call parity](/blog/put-call-parity) shows why a covered call and a cash-secured put at the same strike have the same payoff at expiration on a hypothetical chain with no dividend, once interest on the cash is counted.
 
+Read next: [covered call vs cash-secured put](/blog/covered-call-vs-cash-secured-put) puts the two side by side on that strike, with the dividend, collateral, fills and assignment route the payoff graph leaves out.
+
 ## The premium lowers the break-even, not the reported cost basis
 
 It is common to hear that a covered call's premium "lowers your cost basis."
