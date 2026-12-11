@@ -83,6 +83,8 @@ Lowering the strike turned a credit into a debit of 0.82, and it cut the total p
 
 The bottom row is a roll with the second leg left off. The loss is the same 1.01 and the account holds no put afterward. That is the cleanest way to see that the closing leg is a trade of its own.
 
+Related: [open interest vs volume in options](/blog/open-interest-vs-volume-options) shows how opening and closing trades, like the two legs of a roll, each move the counts on a chain row.
+
 ## Does rolling an option realize a loss?
 
 A roll feels like a continuation because the account still shows a short put at the same strike. It is not one:
