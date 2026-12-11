@@ -170,6 +170,8 @@ collateral requirement and no expiration date at all.
 Which exit is likely, and what each costs, are separate questions with separate
 posts. The set itself never gets longer than three.
 
+Related: for a contract you own that is in the money, the first and third exits are priced side by side in [exercise vs sell to close](/blog/exercise-vs-sell-to-close).
+
 ## Frequently asked questions
 
 - **Are all call options for 100 shares?** Calls and puts on US stocks and ETFs are standardised at 100 shares per contract. The exceptions are contracts adjusted after a split, merger or special dividend, which can deliver a different number of shares, and index options, which settle in cash with no shares at all.

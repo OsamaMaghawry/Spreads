@@ -1,9 +1,9 @@
 ---
 title: "Options buying power requirement: what a put and a spread hold"
-search_title: "Options Buying Power: What Puts, Spreads and Calls Hold"
+search_title: "What Is Options Buying Power? What Each Trade Holds"
 slug: options-buying-power-requirement
 excerpt: A short option reserves part of the account for as long as it is open, and a cash-secured put, a credit spread and a covered call each reserve something different.
-meta_description: "Options buying power is what an account can still commit to new trades. A cash-secured put holds the strike times 100, a credit spread its width less credit."
+meta_description: "Options buying power is what an account can still commit. Why selling a put or a spread usually cuts it by more than the premium, and what each trade holds."
 author: Osama Safwat Maghawry
 category: foundations
 series_order: 13
