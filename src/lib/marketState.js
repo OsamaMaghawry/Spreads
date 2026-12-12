@@ -149,23 +149,22 @@ export function marketReader(B, L) {
     if (rth0 > 30 && j >= rth0) lv.push(["overnight high", ONH, "overnight"], ["overnight low", ONL, "overnight"]);
     return lv;
   };
-  function shiftOdds(j) {
-    if (!flowSeen) return null;
-    const c15 = control(j, 15);
-    if (Math.abs(c15.raw) <= 0.2) return null;
-    const d = sign(c15.raw), p = B[j].c, c3 = control(j, 3), c60 = control(j, 60);
+  // The model's odds that the other side takes control within 15 minutes, for side d (+1 buyers, -1 sellers).
+  function shiftOdds(j, d) {
+    if (!flowSeen || !d) return null;
+    const c15 = control(j, 15), p = B[j].c, c3 = control(j, 3), c60 = control(j, 60);
     const guard = levelsAt(j).filter(([, x]) => (d > 0 ? x < p - 1 : x > p + 1)).map(([, x]) => Math.abs(p - x));
     const dlev = guard.length ? Math.min(...guard) / avgRange(j) : 6;
-    const f = [1, Math.abs(c15.raw), c3.effort * d, c3.result * d, c15.effort * d, c15.result * d, c60.raw * d, Math.log(Math.max(0.05, pressureAt(j))), Math.min(dlev, 6), dlev < 1 ? 1 : 0];
+    const f = [1, Math.max(0, c15.raw * d), c3.effort * d, c3.result * d, c15.effort * d, c15.result * d, c60.raw * d, Math.log(Math.max(0.05, pressureAt(j))), Math.min(dlev, 6), dlev < 1 ? 1 : 0];
     const w = MODEL.shift.w;
     const prob = sigmoid(dot(w, f));
     const why = [];
     if (w[3] * f[3] > 0.08) why.push("price turned against them in the last 3 min");
     if (w[2] * f[2] > 0.05) why.push("their hitting stopped in the last 3 min");
     if (w[5] * f[5] > 0.1) why.push("the 15-min move is small");
-    if (f[1] < 0.35) why.push("control is thin");
+    if (f[1] < 0.35) why.push("their lead is thin");
     if (w[7] * f[7] > 0.05) why.push("volume is drying up");
-    return { prob, side: d > 0 ? "Buyers" : "Sellers", other: d > 0 ? "sellers" : "buyers", why };
+    return { prob, why: why.slice(0, 2) };
   }
   function levelOdds(j, group, side, mins) {
     const toward = -side, c3 = control(j, 3), c15 = control(j, 15);
@@ -208,30 +207,122 @@ export function marketReader(B, L) {
     }
     return null;
   }
-  const notesAt = [];
-  // What changed at minute j, worded for what to watch next.
-  function notes(j) {
-    if (notesAt[j]) return notesAt[j];
-    const out = [], a = control(j, 15), b = j > 0 ? control(j - 1, 15) : a, x = B[j];
+  // The state minute by minute, read in order so it follows the move rather
+  // than each minute (13 Dec, the owner: "it reacts on every minute, not the
+  // over all movement"):
+  // - control changes side only once the 15-minute score clearly crosses
+  //   (in at 0.2, out under 0.05), and "full" needs 0.55 in, 0.35 out;
+  // - the shift odds are smoothed over about five minutes;
+  // - one note a minute at most, the most important, so two never contradict;
+  //   counter moves and quiet stretches get a note too ("sellers still in
+  //   control, no change", "this counter move looks too weak").
+  const st = [];
+  const mem = { out: 0, weak: 0, lastNote: -99, lastSide: { buy: -99, sell: -99 }, warned: -1, counter: -99, absorb: -99, level: new Map(), surge: -99, episode: 0, since: 0 };
+  const sideName = (d) => (d > 0 ? "Buyers" : "Sellers");
+  const otherName = (d) => (d > 0 ? "sellers" : "buyers");
+  function stepAt(j) {
+    const prev = j > 0 ? st[j - 1] : null;
+    const c = control(j, 15), sc = c.score, x = B[j];
+    // A side keeps control until the score has stayed below the exit line
+    // for 3 minutes, or the other side clearly takes over; "full" drops the same way.
+    let kind = prev?.kind || "flat";
+    const pd = kind === "buy" ? 1 : kind === "sell" ? -1 : 0;
+    if (!flowSeen) kind = "flat";
+    else if (pd) {
+      mem.out = sc * pd < 0.05 ? mem.out + 1 : 0;
+      if (sc * pd < -0.3) kind = pd > 0 ? "sell" : "buy";
+      else if (mem.out >= 3) kind = sc > 0.2 ? "buy" : sc < -0.2 ? "sell" : "flat";
+    } else kind = sc > 0.2 ? "buy" : sc < -0.2 ? "sell" : "flat";
+    if (kind !== (prev?.kind || "flat")) mem.out = 0;
+    const d = kind === "buy" ? 1 : kind === "sell" ? -1 : 0;
+    const stay = prev?.kind === kind && prev.strength === "full";
+    mem.weak = stay && sc * d <= 0.35 ? mem.weak + 1 : 0;
+    const full = d !== 0 && (sc * d > 0.55 || (stay && mem.weak < 3));
+    const strength = d ? (full ? "full" : "lean") : "";
+    if (kind !== (prev?.kind || "flat")) { mem.episode += 1; mem.since = j; }
+    const raw = shiftOdds(j, d);
+    const odds = raw ? (prev && prev.d === d && prev.odds != null ? prev.odds * 0.7 + raw.prob * 0.3 : raw.prob) : null;
+    const s = { kind, strength, d, odds, why: raw?.why || [], episode: mem.episode, since: mem.since, note: null };
+    s.note = flowSeen ? noteAt(j, s, prev, c) : null;
+    if (s.note) mem.lastNote = j;
+    return s;
+  }
+  function ensure(k) { for (let j = st.length; j <= k; j++) st.push(stepAt(j)); }
+  const pctTxt = (p) => `${Math.round(p * 100)}%`;
+  // The one note for minute j, or null.
+  function noteAt(j, s, prev, c) {
+    const x = B[j], d = s.d;
     const wl = watchList(j), sup = wl.filter((w) => w.dist < 0)[0], res = wl.filter((w) => w.dist > 0)[0];
-    const lvTxt = (w) => `${w.name} ${fmt(w.x)} (${Math.abs(w.dist).toFixed(0)} pts away${w.prob != null ? `; holds ${Math.round(w.prob * 100)}% if tested now` : ""})`;
-    if (flowSeen && label(a) !== label(b) && (a.kind !== "flat" || a.absorbed)) {
-      if (a.absorbed) {
-        const lv = a.pusher === "Buyers" ? sup : res;
-        out.push(["warn", `${label(a)} near ${fmt(x.c)}. Effort without result often comes before a turn.${lv ? ` Watch ${lvTxt(lv)}.` : ""}`]);
-      } else if (a.kind === "buy") out.push(["buy", `Buyers ${a.strength === "full" ? "took full control" : "are taking over"}: ${fmt(a.move)} pts in 15 min. ${sup ? `A pullback that holds ${lvTxt(sup)} would confirm them.` : "A shallow pullback that holds would confirm them."}`]);
-      else out.push(["sell", `Sellers ${a.strength === "full" ? "took full control" : "are taking over"}: ${fmt(a.move)} pts in 15 min. ${res ? `A bounce that fails at ${lvTxt(res)} would confirm them.` : "A weak bounce that fails would confirm them."}`]);
+    const lvTxt = (w) => `${w.name} ${fmt(w.x)} (${Math.abs(w.dist).toFixed(0)} pts away${w.prob != null ? `, holds ${pctTxt(w.prob)} if tested` : ""})`;
+    const note = (tone, text) => ({ t: x.t, tone, text });
+    const was = prev?.kind || "flat";
+    // 1. Control changed hands.
+    if (s.kind !== was) {
+      if (!d) {
+        mem.lastSide[was] = j;
+        return note("warn", `${sideName(was === "buy" ? 1 : -1)} lost control: the market is balanced now (${fmt(c.move)} pts in 15 min). Wait for one side to take over before trusting a direction.`);
+      }
+      const back = j - mem.lastSide[s.kind] <= 10;
+      mem.lastSide[s.kind] = j;
+      const lv = d > 0 ? sup : res;
+      const confirm = d > 0 ? (lv ? `A pullback that holds ${lvTxt(lv)} would confirm them.` : "A shallow pullback that holds would confirm them.")
+        : (lv ? `A bounce that fails at ${lvTxt(lv)} would confirm them.` : "A weak bounce that fails would confirm them.");
+      if (back) return note(d > 0 ? "buy" : "sell", `${sideName(d)} back in control after a short pause: ${fmt(c.move)} pts in 15 min. ${confirm}`);
+      return note(d > 0 ? "buy" : "sell", `${sideName(d)} took control${was !== "flat" ? ` from the ${otherName(d)}` : ""}: ${fmt(c.move)} pts in 15 min. ${confirm}`);
     }
-    const so = shiftOdds(j), sp = j > 0 ? shiftOdds(j - 1) : null;
-    if (so && so.prob >= 0.65 && (!sp || sp.prob < 0.65 || sp.side !== so.side)) out.push(["warn", `${so.side} may be losing grip: ${Math.round(so.prob * 100)}% chance ${so.other} take control within 15 min${so.why.length ? `, because ${so.why.join(" and ")}` : ""}.`]);
+    if (d) mem.lastSide[s.kind] = j;
+    // 2. The side in control may be losing it (once per stretch of control, on the smoothed odds).
+    if (d && s.odds != null && s.odds >= 0.65 && mem.warned !== s.episode) {
+      mem.warned = s.episode;
+      const young = j - s.since <= 5;
+      return note("warn", `${young ? `The ${sideName(d).toLowerCase()}' takeover looks shaky` : `${sideName(d)} may be losing grip`}: ${pctTxt(s.odds)} chance ${otherName(d)} take control within 15 min (usually ${pctTxt(MODEL.shift.base)})${s.why.length ? `, because ${s.why.join(" and ")}` : ""}.`);
+    }
+    if (d && s.odds != null && s.odds < 0.55 && mem.warned === s.episode) mem.warned = -1;
+    // 3. Price reached a level (once per level in 15 minutes).
     for (const w of wl) {
-      if (!w.at || w.mins !== 0 || w.prob == null) continue;
-      out.push([w.prob >= 0.55 ? "buy" : "sell", `Price reached ${w.name} ${fmt(w.x)} from ${w.side > 0 ? "above" : "below"}. In similar tests it held ${Math.round(w.prob * 100)}% of the time${w.prob < 0.45 ? ": arriving this fast usually breaks it" : w.prob >= 0.6 ? ": a calm arrival like this usually holds" : ""}.`]);
+      if (!w.at || w.mins !== 0 || w.prob == null || j - (mem.level.get(w.name) ?? -99) < 15) continue;
+      mem.level.set(w.name, j);
+      return note(w.prob >= 0.55 ? "buy" : w.prob < 0.45 ? "sell" : "warn", `Price reached ${w.name} ${fmt(w.x)} from ${w.side > 0 ? "above" : "below"}. In similar tests it held ${pctTxt(w.prob)} of the time${w.prob < 0.45 ? ": arriving this fast usually breaks it" : w.prob >= 0.6 ? ": a calm arrival like this usually holds" : ""}.`);
     }
+    // 4. Absorption starts (once in 10 minutes).
+    if (c.absorbed && !(j > 0 && control(j - 1, 15).absorbed) && j - mem.absorb >= 10) {
+      mem.absorb = j;
+      const lv = c.pusher === "Buyers" ? res : sup;
+      return note("warn", `${label(c)} near ${fmt(x.c)}: heavy ${c.pusher.toLowerCase()} but price is not following. Effort without result often comes before a turn.${lv ? ` Watch ${lvTxt(lv)}.` : ""}`);
+    }
+    // 5. A volume surge.
     const pr = pressureAt(j), pp = j > 0 ? pressureAt(j - 1) : pr;
-    if (pr > 2.5 && pp <= 2.5) out.push(["warn", `Volume surge: ${pr.toFixed(1)}× normal. Big moves start here; the first minute's close shows who won it.`]);
-    notesAt[j] = out.map(([tone, text]) => ({ t: x.t, tone, text }));
-    return notesAt[j];
+    if (pr > 2.5 && pp <= 2.5 && j - mem.surge >= 10) {
+      mem.surge = j;
+      return note("warn", `Volume surge: ${pr.toFixed(1)}× normal. Big moves start here; the next minute's close shows who won it.`);
+    }
+    // 6. A counter move against the side in control (once in 5 minutes).
+    const c3 = control(j, 3);
+    if (d && c3.result * d < -0.4 && j - mem.counter >= 5) {
+      mem.counter = j;
+      // How much of the leader's own 15-minute move the counter move took back.
+      const a = Math.max(0, j - 18), b = Math.max(0, j - 3);
+      const gain = (B[b].c - B[a].c) * d;
+      const back = (-c3.move * d) / Math.max(gain, avgRange(j));
+      // The same odds the panel shows, so a note never quotes another figure.
+      const odds = s.odds ?? MODEL.shift.base;
+      const push = `${otherName(d)} pushed ${fmt(c3.move)} pts in 3 min`;
+      if (back >= 1) return note("warn", `Strong counter move: ${push}, taking back all of the ${sideName(d).toLowerCase()}' last 15 min. Control is in question (${pctTxt(odds)} odds of a change); don't lean on the ${sideName(d).toLowerCase()} here.`);
+      if (odds < 0.55 && back < 0.5) return note(d > 0 ? "buy" : "sell", `Counter move: ${push}, taking back ${Math.round(back * 100)}% of the ${sideName(d).toLowerCase()}' move. It looks too weak to take control (${pctTxt(odds)} odds of a change, usually ${pctTxt(MODEL.shift.base)}). ${sideName(d)} still lead.`);
+      return note("warn", `Counter move worth watching: ${push}, taking back ${Math.round(back * 100)}% of the ${sideName(d).toLowerCase()}' move; ${pctTxt(odds)} odds the ${otherName(d)} take control within 15 min. ${sideName(d)} still lead for now.`);
+    }
+    // 7. Nothing new for 10 minutes: say where things stand.
+    if (j - mem.lastNote >= 10) {
+      if (!d) {
+        let hi = -Infinity, lo = Infinity;
+        for (let i = Math.max(0, j - 14); i <= j; i++) { hi = Math.max(hi, B[i].h); lo = Math.min(lo, B[i].l); }
+        return note("flat", `Still balanced, no change: price rotating between ${fmt(lo)} and ${fmt(hi)} over 15 min, no side taking over.`);
+      }
+      const odds = s.odds != null ? ` Odds of a change: ${pctTxt(s.odds)}.` : "";
+      const lv = d > 0 ? sup : res;
+      return note(d > 0 ? "buy" : "sell", `${sideName(d)} still in control, no change: ${fmt(c.move)} pts in 15 min, ${Math.abs(c.imb) < 0.005 ? "buying and selling even" : `${Math.abs(c.imb * 100).toFixed(0)}% net ${c.imb > 0 ? "buying" : "selling"}`}.${odds}${lv ? ` Their line in the sand: ${lv.name} ${fmt(lv.x)}.` : ""}`);
+    }
+    return null;
   }
 
   /** Everything the panel shows at minute k (the last whole minute by default). */
@@ -239,7 +330,10 @@ export function marketReader(B, L) {
     if (k < 0 || k >= N) return null;
     const x = B[k];
     const tf = /** @type {[string, any][]} */ ([["3 min", 3], ["15 min", 15], ["60 min", 60], ["Session", k + 1]]).map(([n, w]) => ({ name: n, ...control(k, w), label: label(control(k, w)) }));
-    const c15 = control(k, 15);
+    ensure(k);
+    const now = st[k];
+    const c15 = { ...control(k, 15), kind: now.kind, strength: now.strength };
+    tf[1] = { ...tf[1], kind: now.kind, strength: now.strength };
     let sessHi = -Infinity, sessLo = Infinity;
     for (let i = 0; i <= k; i++) { sessHi = Math.max(sessHi, B[i].h); sessLo = Math.min(sessLo, B[i].l); }
     const pr = pressureAt(k);
@@ -273,18 +367,19 @@ export function marketReader(B, L) {
     const votes = tf.map((c) => (Math.abs(c.score) > 0.2 ? sign(c.score) : 0));
     votes.push(sign(dv), !L ? 0 : x.c > L.vah ? 1 : x.c < L.val ? -1 : 0, trap ? trap.bias : 0, exh ? exh.bias : 0);
     const bulls = votes.filter((v) => v > 0).length, bears = votes.filter((v) => v < 0).length;
-    const flag = !flowSeen ? null : bears >= 5 && c15.kind === "sell" && !c15.absorbed ? "sell" : bulls >= 5 && c15.kind === "buy" && !c15.absorbed ? "buy" : null;
+    const flag = !flowSeen ? null : bears >= 5 && now.kind === "sell" && !c15.absorbed ? "sell" : bulls >= 5 && now.kind === "buy" && !c15.absorbed ? "buy" : null;
     const feed = [];
-    for (let j = k; j >= Math.max(0, k - 240) && feed.length < 6; j--) feed.push(...notes(j));
+    for (let j = k; j >= Math.max(0, k - 240) && feed.length < 6; j--) if (st[j].note) feed.push(st[j].note);
+    const shift = now.odds == null ? null : { prob: now.odds, side: sideName(now.d), other: otherName(now.d), why: now.why };
     return {
-      time: x.t, price: x.c, flowSeen, label: label(c15), c15, tf, c5,
+      time: x.t, price: x.c, flowSeen, label: shift && shift.prob >= 0.65 && !c15.absorbed ? `${shift.side} in control, but losing grip` : label(c15), c15, tf, c5, since: B[now.since].t,
       pressure: pr, prWord, exh, trap, vwap: vw, dv, value, above, below,
       phase: phase(x.m), day, bulls, bears, flag,
-      shift: shiftOdds(k), watch: watchList(k), feed: feed.slice(0, 6)
+      shift, watch: watchList(k), feed
     };
   }
   /** The 15-minute control at each minute: "buy", "sell", "absorbed" or "flat" (the ribbon). */
-  const ribbon = (k = N - 1) => B.slice(0, k + 1).map((x, j) => { const c = control(j, 15); return { time: x.t, kind: c.absorbed ? "absorbed" : c.kind }; });
+  const ribbon = (k = N - 1) => { ensure(k); return B.slice(0, k + 1).map((x, j) => ({ time: x.t, kind: control(j, 15).absorbed ? "absorbed" : st[j].kind })); };
   const levels = () => {
     const out = [];
     if (L) out.push(["Prior high", L.pdh], ["Prior low", L.pdl], ["Prior POC", L.poc], ["Prior VAH", L.vah], ["Prior VAL", L.val]);
