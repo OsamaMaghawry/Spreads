@@ -183,3 +183,18 @@ test("condition: stretched, trending, range", () => {
   const range = marketReader(session(OPEN, 40, (i) => ({ c: 100 + (i % 2), b: 50, s: 50 })), null).at(39);
   assert.equal(range.condition.name, "Range");
 });
+
+test("dots at a moment: each timeframe's candle so far, up to that moment", async () => {
+  const { dotsAt } = await import("./indicators.js");
+  // 10-second flow from 10:05:00: selling until 10:09:50, then buying from 10:10:00.
+  const t0 = ny(10, 5);
+  const flow = Array.from({ length: 33 }, (_, i) => ({ time: t0 + i * 10, delta: t0 + i * 10 < ny(10, 10) ? -5 : 4 }));
+  const at = ny(10, 10) + 20; // 10:10:20, three buying bars into the new 5- and 10-minute candles
+  const d = dotsAt(flow, at, [5, 10, 15, 30, 60]);
+  assert.deepEqual(d.map((x) => x.name), ["5m", "10m", "15m", "30m", "1h"]);
+  assert.equal(d[0].delta, 12);
+  assert.equal(d[0].side, "buy");
+  assert.equal(d[1].side, "buy");
+  assert.equal(d[2].delta, 30 * -5 + 12); // the 15-minute candle from 10:00
+  assert.equal(d[2].side, "sell");
+});

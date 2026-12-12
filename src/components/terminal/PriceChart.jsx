@@ -7,7 +7,7 @@ import { createChart, createSeriesMarkers, createTextWatermark, CandlestickSerie
 import { Settings2, MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet, Camera } from "lucide-react";
 import { invokeFunction } from "@/lib/functions";
 import { INTERVALS, applyTrade, applyMinuteBar, isFutures, marketOf, priceFormatFor, inRegularHours, sessionDay, sessionOf, px, pxFor, sizeText, legendBar, valueAt } from "@/lib/terminal";
-import { INDICATORS, LINE_COLORS, cleanIndicators, defaultParams, indicatorLabel, indicatorSeries } from "@/lib/indicators";
+import { INDICATORS, LINE_COLORS, cleanIndicators, defaultParams, dotsAt, indicatorLabel, indicatorSeries } from "@/lib/indicators";
 import { TOOLS, COLORS, pointsFor, logicalToTime, hitTest, moveDrawing, readDrawings, writeDrawings, cleanDrawings } from "@/lib/chartDrawings";
 import { EVENT_KINDS, econEvents, earningsEvent, placeEvents, cleanShown, nextOfEach, eventWhen, badgeAt } from "@/lib/marketEvents";
 import { readPrefs, savePref, settle } from "@/lib/terminalPrefs";
@@ -1655,6 +1655,18 @@ function PriceChart({
     const dva = D && D.vah > D.val ? { from: bars[0].t, top: D.vah, bottom: D.val } : null;
     return { s, levels: reader.levels(), trap: s?.trap || null, note: null, va, dva };
   }, [stateMinute, stateData, symbol, futGot, replayVersion, stateRoot]);
+  // The dots over the chart: from the same flow as the chart's delta dots, up
+  // to the replay's moment (not the state's last whole minute), with the
+  // indicator's timeframes when one is on, so the two always agree.
+  const dotsInd = indicators.find((x) => x.type === "ddots" && !x.hidden);
+  const dotMins = dotsInd ? [dotsInd.params.t1, dotsInd.params.t2, dotsInd.params.t3, dotsInd.params.t4, dotsInd.params.t5].join(",") : "5,10,15,30,60";
+  const overlayDots = useMemo(() => {
+    if (!stateHere || !replayCursor || !marketState.s?.flowSeen) return null;
+    const flow = flowAt(futFlowList(symbol), replayCursor, 60);
+    const f = isSeconds(interval) ? secondsFlow(flow) : flow;
+    return dotsAt(f?.bars || [], replayCursor, dotMins.split(",").map(Number));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stateHere, replayCursor, symbol, interval, futGot, dotMins, marketState]);
   // The prior session's levels and any trapped traders, as lines on the candles.
   const stateLinesRef = useRef({ series: null, lines: [] });
   useEffect(() => {
@@ -2503,7 +2515,7 @@ function PriceChart({
         <ChartLegend subscribe={onLegend} read={readLegend} indicators={indicators} onToggle={toggleIndicator} onRemove={removeIndicator} folded open={legendOpen} setOpen={setLegendOpen}
           onSettings={(id) => setIndWin({ startId: id })} onMenu={(x, cx, cy) => openMenu(cx, cy, { ind: x })}
           crypto={crypto} interval={interval} />
-        {stateHere && !(phone && phoneCards) && <DeltaDots dots={marketState.s?.dots} />}
+        {stateHere && !(phone && phoneCards) && <DeltaDots dots={overlayDots ?? marketState.s?.dots} />}
         {stateHere && phoneCards && phone && <MarketStateCards s={marketState.s} base={STATE_MODEL.shift.base} phone onClose={() => setPhoneCards(false)} />}
       </div>
       {stateHere && stateOpen && !phone && !compact && <MarketStateCards s={marketState.s} base={STATE_MODEL.shift.base} />}

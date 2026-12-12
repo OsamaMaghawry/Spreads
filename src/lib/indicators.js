@@ -629,6 +629,24 @@ export function deltaDots(p, bars, extra = {}) {
   });
 }
 
+/**
+ * The delta dots at one moment: for each timeframe (minutes), the delta of its
+ * candle so far, from its open on the clock grid to `now`, from the same flow
+ * the chart's delta dots read, so the dots over the chart match the
+ * indicator's last column (12 Dec, the owner, on a 10s chart: "I see in the
+ * indicator 2 greens while the one above is all red").
+ * @param {any[]} flowBars @param {number} now @param {number[]} mins
+ */
+export function dotsAt(flowBars, now, mins) {
+  return mins.map((m) => {
+    const w = Math.max(1, Number(m) || 5) * 60;
+    const from = Math.floor(now / w) * w;
+    let delta = 0;
+    for (const f of flowBars || []) if (f.time >= from && f.time <= now) delta += f.delta || 0;
+    return { name: dotName(w / 60), delta, side: delta > 0 ? "buy" : delta < 0 ? "sell" : "flat" };
+  });
+}
+
 export function indicatorLabel(x) {
   const p = x.params || {};
   switch (x.type) {
