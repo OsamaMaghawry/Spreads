@@ -55,6 +55,8 @@ can add its own on top. The figures here follow standard margin-account
 rules; a cash, retirement or portfolio-margin account can treat the same
 position differently.
 
+Related: [not enough buying power for an options trade](/blog/not-enough-buying-power-options) works one hypothetical account through five orders and shows which the broker refuses, and why.
+
 ## How much buying power does a cash-secured put use?
 
 A **cash-secured put** is a short put with enough cash set aside to buy the

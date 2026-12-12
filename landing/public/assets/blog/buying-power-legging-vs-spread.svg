@@ -1,0 +1,20 @@
+<svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Two hypothetical ways to open the same 45/43 put spread, drawn to one scale. Sent as one spread order at a 0.20 credit it holds $180, a sliver of a bar. Sent as the 45 put alone first, at 0.45, it is held like a cash-secured put, $4,455, a bar that runs past the account's $3,540 of free buying power, so the first leg is refused.">
+  <rect width="720" height="250" fill="#FFFFFF"/>
+
+  <!-- scale: 0.1 px per dollar, zero at x=200 -->
+  <line x1="200" y1="40" x2="200" y2="210" stroke="#E2E5EE" stroke-width="1.5"/>
+
+  <!-- free buying power marker at $3,540 -->
+  <line x1="554" y1="40" x2="554" y2="210" stroke="#2E8B5F" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="554" y="30" font-size="15" font-weight="600" text-anchor="middle" fill="#2E8B5F">free $3,540</text>
+
+  <!-- row 1: one spread order -->
+  <text x="24" y="92" font-size="17" font-weight="600" fill="#14151C">one spread order</text>
+  <rect x="200" y="72" width="18" height="30" fill="#B4485C"/>
+  <text x="229" y="92" font-size="15" fill="#B4485C">$180 held</text>
+
+  <!-- row 2: the short leg alone -->
+  <text x="24" y="162" font-size="17" font-weight="600" fill="#14151C">45 put alone</text>
+  <rect x="200" y="142" width="445.5" height="30" fill="#B4485C"/>
+  <text x="645.5" y="194" font-size="15" font-weight="600" text-anchor="end" fill="#B4485C">$4,455 held</text>
+</svg>
