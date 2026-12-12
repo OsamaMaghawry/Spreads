@@ -15,7 +15,7 @@ import useAccountSetting from "@/components/terminal/useAccountSetting";
 import { contractOf, replayCandles, REPLAY_INTERVALS, newTargetSize, exitOutcome, targetVsStop, stopVsTarget, runnerOf } from "@/lib/replay";
 import { flowAt, flowDays, flowOnCandles } from "@/lib/futuresFlow";
 import { MODEL as STATE_MODEL, marketReader, priorLevels, sessionBars } from "@/lib/marketState";
-import { MarketStateCards, MarketStateLine } from "./MarketStatePanel";
+import { DeltaDots, MarketStateCards, MarketStateLine } from "./MarketStatePanel";
 import { candleInHours, cutToShown, hoursText, inHours } from "@/lib/replayHours";
 import { SECOND_STEPS, isSeconds, secCandles, secFlow, secDay } from "@/lib/futuresSecs";
 import { liveStore, keepLiveTrade, withLiveTail } from "@/lib/liveFlow";
@@ -2456,6 +2456,7 @@ function PriceChart({
         <ChartLegend subscribe={onLegend} read={readLegend} indicators={indicators} onToggle={toggleIndicator} onRemove={removeIndicator} folded open={legendOpen} setOpen={setLegendOpen}
           onSettings={(id) => setIndWin({ startId: id })} onMenu={(x, cx, cy) => openMenu(cx, cy, { ind: x })}
           crypto={crypto} interval={interval} />
+        {stateHere && !(phone && phoneCards) && <DeltaDots dots={marketState.s?.dots} />}
         {stateHere && phoneCards && phone && <MarketStateCards s={marketState.s} base={STATE_MODEL.shift.base} phone onClose={() => setPhoneCards(false)} />}
       </div>
       {stateHere && stateOpen && !phone && !compact && <MarketStateCards s={marketState.s} base={STATE_MODEL.shift.base} />}

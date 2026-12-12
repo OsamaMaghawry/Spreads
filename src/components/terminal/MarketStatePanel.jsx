@@ -135,3 +135,25 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
     </div>
   );
 }
+
+/**
+ * Five dots over the chart: the delta of the 5, 10, 15, 30 and 60 minute
+ * candles still forming, green for net buying, red for net selling.
+ * @param {{ dots: { name: string, delta: number, side: string }[] }} props
+ */
+export function DeltaDots({ dots }) {
+  if (!dots?.length) return null;
+  const buy = dots.filter((d) => d.side === "buy").length, sell = dots.filter((d) => d.side === "sell").length;
+  return (
+    <div className="pointer-events-auto absolute left-1/2 top-1 z-10 flex -translate-x-1/2 items-end gap-1.5 rounded border border-slate-200 bg-white/90 px-2 py-1 shadow-sm"
+      title={`Delta of each higher timeframe's candle so far: ${buy} buying, ${sell} selling. Tested on 135 NQ sessions, all five agreeing led the next 10 points only 48-49% of the time: context, not a signal.`}>
+      {dots.map((d) => (
+        <div key={d.name} className="flex flex-col items-center leading-none">
+          <span className="h-3 w-3 rounded-full" style={{ background: TONE[d.side] }} aria-label={`${d.name} delta ${d.delta}`} />
+          <span className="mt-0.5 text-[9px] font-medium text-slate-500">{d.name}</span>
+        </div>
+      ))}
+      <span className="ml-1 self-center text-[10px] font-semibold tabular-nums" style={{ color: buy > sell ? TONE.buy : sell > buy ? TONE.sell : TONE.flat }}>{buy}–{sell}</span>
+    </div>
+  );
+}

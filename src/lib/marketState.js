@@ -18,6 +18,8 @@ export const MODEL = {
 };
 
 const TICK = 0.25;
+/** @type {[string, number][]} */
+const DOT_TFS = [["5m", 5], ["10m", 10], ["15m", 15], ["30m", 30], ["1h", 60]];
 const clamp = (x, a = -1, b = 1) => Math.max(a, Math.min(b, x));
 const sigmoid = (x) => 1 / (1 + Math.exp(-x));
 const dot = (w, f) => w.reduce((s, x, i) => s + x * f[i], 0);
@@ -325,6 +327,20 @@ export function marketReader(B, L) {
     return null;
   }
 
+  // The delta of each higher timeframe's candle still forming at minute k
+  // (13 Dec, the owner: five dots, 5, 10, 15, 30 and 60 minutes, green for
+  // buyers, red for sellers). Tested on 135 NQ sessions
+  // (market-data delta_dots.py): all five agreeing led the next 10 points
+  // only 48-49% of the time, so they are context, not a signal.
+  function dots(k) {
+    return DOT_TFS.map(([name, w]) => {
+      const open = Math.floor(B[k].t / 60) % w;
+      let d = 0;
+      for (let i = Math.max(0, k - open); i <= k; i++) d += B[i].b - B[i].s;
+      return { name, delta: d, side: d > 0 ? "buy" : d < 0 ? "sell" : "flat" };
+    });
+  }
+
   /** Everything the panel shows at minute k (the last whole minute by default). */
   function at(k = N - 1) {
     if (k < 0 || k >= N) return null;
@@ -375,7 +391,7 @@ export function marketReader(B, L) {
       time: x.t, price: x.c, flowSeen, label: shift && shift.prob >= 0.65 && !c15.absorbed ? `${shift.side} in control, but losing grip` : label(c15), c15, tf, c5, since: B[now.since].t,
       pressure: pr, prWord, exh, trap, vwap: vw, dv, value, above, below,
       phase: phase(x.m), day, bulls, bears, flag,
-      shift, watch: watchList(k), feed
+      shift, watch: watchList(k), feed, dots: flowSeen ? dots(k) : []
     };
   }
   /** The 15-minute control at each minute: "buy", "sell", "absorbed" or "flat" (the ribbon). */
