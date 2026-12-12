@@ -89,6 +89,8 @@ Recognition as a spread has conditions of its own. Brokers commonly treat a spre
 
 Retirement accounts commonly have narrower limits, because borrowing is not allowed in them. Covered calls, cash-secured puts and long options are usually available, some brokers also allow defined-risk spreads, and uncovered options are generally not allowed. Each broker sets its own rules.
 
+Related: [not enough buying power for an options trade](/blog/not-enough-buying-power-options) covers the other check an order meets at entry, and why the same refusal can read as a permissions error at one broker and a buying power error at another.
+
 DeltaMint sends the orders the trader submits to the trader's own brokerage account, so the broker's approval decides what that account will accept; DeltaMint does not grant, check or change it.
 
 ## Frequently asked questions

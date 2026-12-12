@@ -1,0 +1,26 @@
+<svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="One hypothetical margin account drawn to one scale. Of $10,140 in cash, $5,000 is held against an open cash-secured 50 put and $1,600 against a working spread order, leaving $3,540 free. A second 50 put needs $4,860, a bar longer than the free amount by $1,320, so the order is refused.">
+  <rect width="720" height="300" fill="#FFFFFF"/>
+
+  <!-- scale: $10,140 = 540px, 0.05325 px per dollar, zero at x=160 -->
+  <line x1="160" y1="40" x2="160" y2="270" stroke="#E2E5EE" stroke-width="1.5"/>
+
+  <!-- row 1: the whole account -->
+  <text x="24" y="92" font-size="17" font-weight="600" fill="#14151C">account</text>
+  <rect x="160" y="72" width="266.3" height="30" fill="#B4485C"/>
+  <rect x="426.3" y="72" width="85.2" height="30" fill="#767B8E"/>
+  <rect x="511.5" y="72" width="188.5" height="30" fill="#2E8B5F"/>
+  <text x="166" y="62" font-size="15" fill="#B4485C">50 put $5,000</text>
+  <text x="430" y="124" font-size="15" fill="#767B8E">order $1,600</text>
+  <text x="700" y="62" font-size="15" font-weight="600" text-anchor="end" fill="#2E8B5F">free $3,540</text>
+
+  <!-- row 2: free buying power, left-aligned -->
+  <text x="24" y="182" font-size="17" font-weight="600" fill="#14151C">free</text>
+  <rect x="160" y="162" width="188.5" height="30" fill="#2E8B5F"/>
+
+  <!-- row 3: what the new order needs -->
+  <text x="24" y="242" font-size="17" font-weight="600" fill="#14151C">new 50 put</text>
+  <rect x="160" y="222" width="258.8" height="30" fill="#FFFFFF" stroke="#B4485C" stroke-width="2"/>
+  <rect x="348.5" y="222" width="70.3" height="30" fill="#B4485C" opacity="0.25"/>
+  <line x1="348.5" y1="150" x2="348.5" y2="262" stroke="#14151C" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="428" y="242" font-size="15" font-weight="600" fill="#B4485C">needs $4,860, short $1,320</text>
+</svg>
