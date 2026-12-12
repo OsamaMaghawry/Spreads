@@ -59,10 +59,16 @@ export class BandLayer {
         const top = Math.min(y1, y2), h = Math.abs(y2 - y1);
         ctx.fillStyle = rgba(b.color, b.alpha ?? 0.1);
         ctx.fillRect(left, top, W - left, h);
+        // A faint edge on each side, so the band's limits read clearly.
+        ctx.strokeStyle = rgba(b.color, 0.45);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (const y of [top, top + h]) { ctx.moveTo(left, Math.round(y) + 0.5); ctx.lineTo(W, Math.round(y) + 0.5); }
+        ctx.stroke();
         if (b.name && h > 12) {
           ctx.font = "10px system-ui, sans-serif";
-          ctx.fillStyle = rgba(b.color, 0.75);
-          // At the bottom edge: the top is often above the view.
+          ctx.fillStyle = rgba(b.color, 0.8);
+          // At the bottom edge: the top is often above the view or under the legend.
           ctx.textBaseline = "bottom";
           ctx.fillText(b.name, left + 4, Math.min(top + h, mediaSize.height) - 2);
         }

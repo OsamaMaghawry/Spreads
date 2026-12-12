@@ -1635,7 +1635,10 @@ function PriceChart({
     const reader = marketReader(bars, L);
     const s = reader.at();
     const va = L && Number.isFinite(L.vah) && Number.isFinite(L.val) ? { from: bars[0].t, top: L.vah, bottom: L.val } : null;
-    return { s, levels: reader.levels(), trap: s?.trap || null, note: null, va };
+    // Today's value area so far, from the same profile (minutes already played only).
+    const D = bars.length >= 10 ? priorLevels(bars) : null;
+    const dva = D && D.vah > D.val ? { from: bars[0].t, top: D.vah, bottom: D.val } : null;
+    return { s, levels: reader.levels(), trap: s?.trap || null, note: null, va, dva };
   }, [stateMinute, stateData, symbol, futGot, replayVersion, stateRoot]);
   // The prior session's levels and any trapped traders, as lines on the candles.
   const stateLinesRef = useRef({ series: null, lines: [] });
@@ -1649,10 +1652,14 @@ function PriceChart({
     if (marketState.trap) want.push({ title: `${marketState.trap.side} trapped`, price: marketState.trap.price, color: "#d97706", lineWidth: 2, lineStyle: LineStyle.Solid });
     stateLinesRef.current = { series, lines: want.map((o) => series.createPriceLine({ ...o, axisLabelVisible: true })) };
   }, [marketState, stateHere]);
-  // Yesterday's value area, lightly shaded, so it shows at a glance whether price is inside it.
+  // Yesterday's value area (blue) and today's developing one (violet), lightly shaded,
+  // so it shows at a glance whether price is inside them.
   useEffect(() => {
-    const va = stateHere ? marketState.va : null;
-    bandRef.current?.set(va ? [{ ...va, color: "#3b82f6", alpha: 0.09, name: "Prior value area" }] : []);
+    const va = stateHere ? marketState.va : null, dva = stateHere ? marketState.dva : null;
+    bandRef.current?.set([
+      ...(va ? [{ ...va, color: "#3b82f6", alpha: 0.09, name: "Prior value area" }] : []),
+      ...(dva ? [{ ...dva, color: "#8b5cf6", alpha: 0.1, name: "Today's value area" }] : [])
+    ]);
   }, [marketState, stateHere]);
   const futGapPrice = async () => {
     const g = futGap;
