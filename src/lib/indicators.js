@@ -586,10 +586,15 @@ export function cleanParam(p, v) {
 }
 
 /** The indicator list read back from storage: unknown types dropped, periods kept within sense. */
+// How many indicators a chart keeps. It was 12, and the cleaning cut the rest
+// without a word: a 13th indicator vanished on the next timeframe change or
+// reload (12 Dec, the owner: "the dots disappears when I change the time frames").
+export const MAX_INDICATORS = 40;
+
 export function cleanIndicators(list) {
   return (Array.isArray(list) ? list : [])
     .filter((x) => x && INDICATORS[x.type] && typeof x.id === "string")
-    .slice(0, 12)
+    .slice(0, MAX_INDICATORS)
     .map((x) => {
       const params = {};
       for (const p of INDICATORS[x.type].params) params[p.key] = cleanParam(p, x.params?.[p.key]);

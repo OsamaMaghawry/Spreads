@@ -198,3 +198,12 @@ test("dots at a moment: each timeframe's candle so far, up to that moment", asyn
   assert.equal(d[2].delta, 30 * -5 + 12); // the 15-minute candle from 10:00
   assert.equal(d[2].side, "sell");
 });
+
+test("a chart keeps more than 12 indicators: the 13th is not dropped", async () => {
+  const { cleanIndicators, MAX_INDICATORS } = await import("./indicators.js");
+  const list = Array.from({ length: 13 }, (_, i) => ({ id: `i${i}`, type: i === 12 ? "ddots" : "ema", params: {} }));
+  const out = cleanIndicators(list);
+  assert.equal(out.length, 13);
+  assert.equal(out[12].type, "ddots");
+  assert.ok(MAX_INDICATORS >= 30);
+});
