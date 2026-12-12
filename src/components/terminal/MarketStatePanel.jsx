@@ -69,7 +69,7 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
         {so ? (<>
           <Big>{pct(so.prob)} chance {so.other} take over</Big>
           <Meter from={0} width={so.prob * 100} color={so.prob >= 0.65 ? TONE.warn : so.side === "Buyers" ? TONE.buy : TONE.sell} />
-          <Note>{so.side} in control now. Usual chance: {pct(base)}.{so.why.length ? ` Higher because ${so.why.join(" and ")}.` : ""}</Note>
+          <Note>{so.side} in control since {etTime(s.since)}. Usual chance: {pct(base)}.{so.why.length && so.prob > base ? ` Higher because ${so.why.join(" and ")}.` : ""} The odds follow the last few minutes, not only this one.</Note>
         </>) : (<>
           <Big>No one in control to lose it</Big>
           <Note>Odds appear once one side leads over 15 minutes.</Note>

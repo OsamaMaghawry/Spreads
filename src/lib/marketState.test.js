@@ -108,3 +108,31 @@ test("phase names the New York hours", () => {
   assert.equal(phase(60)[0], "Asia session");
   assert.equal(phase(780)[0], "Lunch");
 });
+
+test("one note a minute at most, so two notes never disagree", () => {
+  const f = (i) => ({ c: 100 + Math.sin(i / 4) * 30 + i * 0.3, b: 40 + (i % 9) * 6, s: 50, v: 100 + (i % 13) * 40 });
+  const r = marketReader(session(OPEN, 200, f), { pdh: 140, pdl: 60, poc: 100, vah: 112, val: 95 });
+  const s = r.at(199);
+  const times = s.feed.map((n) => n.t);
+  assert.equal(new Set(times).size, times.length);
+});
+
+test("a one-minute dip does not hand control over", () => {
+  // Buyers climb, one flat minute, then they climb again.
+  const B = session(OPEN, 40, (i) => ({ c: 100 + (i < 25 ? i * 2 : i === 25 ? 48 : 48 + (i - 25) * 2), b: i === 25 ? 50 : 80, s: i === 25 ? 50 : 20 }));
+  const r = marketReader(B, null);
+  for (let k = 20; k < 40; k++) assert.equal(r.at(k).c15.kind, "buy", `minute ${k}`);
+});
+
+test("a quiet stretch still gets a note: no change", () => {
+  const B = session(OPEN, 60, (i) => ({ c: 100 + i * 2, b: 80, s: 20 }));
+  const feed = marketReader(B, null).at(59).feed.map((n) => n.text);
+  assert.ok(feed.some((t) => /still in control, no change/.test(t)), feed.join(" | "));
+});
+
+test("a small counter move is called too weak to take control", () => {
+  // A steady climb, then a 3-minute dip that gives back a little.
+  const B = session(OPEN, 45, (i) => ({ c: i < 40 ? 100 + i * 3 : 217 - (i - 40) * 1.5, b: 80, s: 20 }));
+  const feed = marketReader(B, null).at(44).feed.map((n) => n.text);
+  assert.ok(feed.some((t) => /Counter move/.test(t)), feed.join(" | "));
+});
