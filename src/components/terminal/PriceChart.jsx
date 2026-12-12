@@ -25,6 +25,7 @@ import { ProfileLayer } from "./profileLayer";
 import { BubbleLayer } from "./bubbleLayer";
 import { HeatmapLayer } from "./heatmapLayer";
 import { SessionLayer } from "./sessionLayer";
+import { BandLayer } from "./bandLayer";
 import { logicalAtX } from "./chartCoords";
 import { readDepthGz, depthHours } from "@/lib/depthFile";
 import { chartGamma, gexLines as gexLineList, GEX_LINE_KINDS, anyGexLine, hedgePct } from "@/lib/gexChart";
@@ -255,6 +256,7 @@ function PriceChart({
   };
   const heatRef = useRef(null);
   const sessionLayerRef = useRef(null);
+  const bandRef = useRef(null);
   // The indicator under a point (indicatorAt, below), and the one the pointer is over.
   const indAtRef = useRef((_x, _y) => null);
   const hoverIndRef = useRef(null);
@@ -490,6 +492,10 @@ function PriceChart({
     const sessionsLayer = new SessionLayer();
     candles.attachPrimitive(/** @type {any} */ (sessionsLayer));
     sessionLayerRef.current = sessionsLayer;
+    // The Market State's value area shading (bandLayer.js).
+    const bands = new BandLayer();
+    candles.attachPrimitive(/** @type {any} */ (bands));
+    bandRef.current = bands;
     // Volume: no label on the price axis, where its number would read as a price.
     volumeRef.current = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "volume", lastValueVisible: false, priceLineVisible: false });
     chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
@@ -1625,9 +1631,11 @@ function PriceChart({
     const flow = flowAt(futFlowList(symbol), stateMinute, 60).bars;
     const { bars, prior } = sessionBars(stateData.minutes, flow, stateMinute);
     if (!bars.length) return { s: null, levels: [], trap: null, note: "the session has not started at this moment." };
-    const reader = marketReader(bars, priorLevels(prior));
+    const L = priorLevels(prior);
+    const reader = marketReader(bars, L);
     const s = reader.at();
-    return { s, levels: reader.levels(), trap: s?.trap || null, note: null };
+    const va = L && Number.isFinite(L.vah) && Number.isFinite(L.val) ? { from: bars[0].t, top: L.vah, bottom: L.val } : null;
+    return { s, levels: reader.levels(), trap: s?.trap || null, note: null, va };
   }, [stateMinute, stateData, symbol, futGot, replayVersion, stateRoot]);
   // The prior session's levels and any trapped traders, as lines on the candles.
   const stateLinesRef = useRef({ series: null, lines: [] });
@@ -1640,6 +1648,11 @@ function PriceChart({
     const want = marketState.levels.filter(([, p]) => Number.isFinite(p)).map(([title, price]) => ({ title, price, color: "#64748b", lineWidth: 1, lineStyle: LineStyle.Dashed }));
     if (marketState.trap) want.push({ title: `${marketState.trap.side} trapped`, price: marketState.trap.price, color: "#d97706", lineWidth: 2, lineStyle: LineStyle.Solid });
     stateLinesRef.current = { series, lines: want.map((o) => series.createPriceLine({ ...o, axisLabelVisible: true })) };
+  }, [marketState, stateHere]);
+  // Yesterday's value area, lightly shaded, so it shows at a glance whether price is inside it.
+  useEffect(() => {
+    const va = stateHere ? marketState.va : null;
+    bandRef.current?.set(va ? [{ ...va, color: "#3b82f6", alpha: 0.09, name: "Prior value area" }] : []);
   }, [marketState, stateHere]);
   const futGapPrice = async () => {
     const g = futGap;

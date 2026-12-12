@@ -9,10 +9,11 @@ const pct = (p) => `${Math.round(p * 100)}%`;
 const etTime = (t) => new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 const signed = (x) => `${x >= 0 ? "+" : ""}${fmt(x)}`;
 
-function Card({ title, children }) {
+/** @param {{ title: string, children: any, tip?: string }} props */
+function Card({ title, children, tip = undefined }) {
   return (
-    <div className="rounded border border-slate-200 bg-white px-2.5 py-2">
-      <h3 className="mb-1 text-[11px] font-semibold text-slate-500">{title}</h3>
+    <div className="rounded border border-slate-200 bg-white px-2.5 py-2" title={tip}>
+      <h3 className="mb-1 text-[11px] font-semibold text-slate-500">{title}{tip && <span className="ml-1 cursor-help text-slate-400">ⓘ</span>}</h3>
       {children}
     </div>
   );
@@ -36,10 +37,11 @@ export function MarketStateLine({ s, note, open, onOpen }) {
   return (
     <button type="button" onClick={onOpen} aria-expanded={open} title="Show or hide the market state readouts"
       className="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-slate-200 bg-slate-50 px-3 py-1 text-left hover:bg-slate-100">
+      {s.flowSeen && s.condition && <span title={s.condition.tip} className="rounded px-1.5 py-0.5 text-[12px] font-bold text-white" style={{ background: TONE[s.condition.tone] }}>{s.condition.name}</span>}
       <span className="text-[13px] font-semibold" style={{ color: s.flowSeen ? TONE[toneOf(s.c15)] : TONE.flat }}>{s.flowSeen ? s.label : "No order flow saved for this session"}</span>
       {s.flag && <span className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-white" style={{ background: TONE[s.flag] }}>Don't fight it: no {s.flag === "sell" ? "buys" : "sells"}</span>}
       <span className="text-[11px] text-slate-500">
-        {s.prWord} pressure · {s.dv >= 0 ? "above" : "below"} VWAP by {fmt(Math.abs(s.dv))}{s.value ? ` · ${s.value}` : ""} · readouts {s.bulls} for buyers, {s.bears} for sellers{s.lean?.side === "buy" || s.lean?.side === "sell" ? ` · next hour leans ${s.lean.side === "buy" ? "up" : "down"}` : ""}
+        {s.value ? `${s.value.replace("yesterday's value", "value")[0].toUpperCase()}${s.value.replace("yesterday's value", "value").slice(1)} · ` : ""}{s.dv >= 0 ? "above" : "below"} VWAP {fmt(Math.abs(s.dv))}{s.lean?.side === "buy" || s.lean?.side === "sell" ? ` · next hour: ${s.lean.side === "buy" ? "bounce up" : "pullback down"} likely` : ""}
       </span>
       <span className="ml-auto text-[11px] font-medium text-slate-600">{open ? "Hide" : "Details"}</span>
     </button>
@@ -65,25 +67,21 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
         </div>
       )}
       {lean}
-      <Card title="Control shift odds, next 15 min">
+      <Card title="Control shift odds, next 15 min" tip={so ? `${so.side} ahead since ${etTime(s.since)} ET. Usual chance of a change: ${pct(base)}.${so.why.length && so.prob > base ? ` Higher because ${so.why.join(" and ")}.` : ""} The odds are smoothed over the last few minutes.` : "Odds appear once one side is ahead over 15 minutes."}>
         {so ? (<>
           <Big>{pct(so.prob)} chance {so.other} take over</Big>
           <Meter from={0} width={so.prob * 100} color={so.prob >= 0.65 ? TONE.warn : so.side === "Buyers" ? TONE.buy : TONE.sell} />
-          <Note>{so.side} in control since {etTime(s.since)}. Usual chance: {pct(base)}.{so.why.length && so.prob > base ? ` Higher because ${so.why.join(" and ")}.` : ""} The odds follow the last few minutes, not only this one.</Note>
-        </>) : (<>
-          <Big>No one in control to lose it</Big>
-          <Note>Odds appear once one side leads over 15 minutes.</Note>
-        </>)}
+          <Note>Usually {pct(base)}</Note>
+        </>) : <Big>No side ahead</Big>}
       </Card>
-      <Card title="Next 30-60 min lean">
+      <Card title="Next 30-60 min" tip="Tested on NQ in New York hours. These held a little over half the time: context, not a call.">
         {s.lean?.items.length ? (<>
           <Big color={s.lean.side === "buy" ? TONE.buy : s.lean.side === "sell" ? TONE.sell : TONE.warn}>
-            {s.lean.side === "buy" ? "Leans up" : s.lean.side === "sell" ? "Leans down" : "Mixed: the reasons disagree"}</Big>
-          {s.lean.items.map((it, i) => <Note key={i}>{it.d > 0 ? "▲" : "▼"} {it.text}</Note>)}
-        </>) : <Note>{s.lean?.note || "No lean."}</Note>}
-        <Note>A lean, not a call: tested on NQ in New York hours, these held a little over half the time.</Note>
+            {s.lean.side === "buy" ? "Bounce up likely" : s.lean.side === "sell" ? "Pullback down likely" : "Mixed signals"}</Big>
+          {s.lean.items.map((it, i) => <div key={i} title={it.tip}><Note>{it.d > 0 ? "▲" : "▼"} {it.text}</Note></div>)}
+        </>) : <Note>{s.lean?.note || "Nothing unusual."}</Note>}
       </Card>
-      <Card title="Levels to watch">
+      <Card title="Levels to watch" tip="Hold = bounces 10 pts before going 10 pts through. A fast arrival lowers the odds, and so does each minute price sits on the level.">
         {watch.length ? watch.map((w) => (
           <div key={w.name} className="flex flex-wrap items-baseline justify-between gap-x-2 border-b border-slate-100 py-1 last:border-0">
             <span className="text-[12px] text-slate-800">{w.dist > 0 ? "▲" : "▼"} {w.name} <b className="tabular-nums">{fmt(w.x)}</b>
@@ -94,7 +92,6 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
             )}
           </div>
         )) : <Note>No level within 120 points.</Note>}
-        <Note>Hold = bounces 10 pts before going 10 pts through. A fast arrival lowers the odds, and so does each minute price sits on the level.</Note>
       </Card>
       <Card title="What to watch">
         {s.feed.length ? s.feed.map((n, i) => (
@@ -104,11 +101,11 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
           </div>
         )) : <Note>Notes appear as the market changes.</Note>}
       </Card>
-      <Card title="Who is in control">
+      <Card title="Who is in control" tip="Gaining control: one side ahead but the other still pushing back. In control: price moving their way faster than usual, with one-sided volume behind it.">
         <div className="grid grid-cols-4 gap-1">
           {s.tf.map((c) => (
             <div key={c.name} className="rounded px-1 py-1 text-center text-[11px] font-semibold leading-tight text-white" style={{ background: TONE[toneOf(c)] }}>
-              {c.name}<span className="block text-[10px] font-medium opacity-90">{c.absorbed ? "Absorbed" : c.kind === "flat" ? "Balanced" : `${c.kind === "buy" ? "Buyers" : "Sellers"} ${c.strength === "full" ? "full" : "lean"}`}</span>
+              {c.name}<span className="block text-[10px] font-medium opacity-90">{c.absorbed ? "Absorbed" : c.kind === "flat" ? "Balanced" : `${c.kind === "buy" ? "Buyers" : "Sellers"} ${c.strength === "full" ? "in control" : "gaining"}`}</span>
             </div>
           ))}
         </div>
@@ -139,7 +136,7 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
           <Note>{s.phase[1]}. {s.day}.</Note>
         </Card>
       </>)}
-      <Note>Every readout uses only the minutes already played. The odds are past frequencies from 135 NQ sessions (Jun–Dec 2026), not promises.</Note>
+      <div title="Every readout uses only the minutes already played. The odds are past frequencies from 135 NQ sessions (Jun–Dec 2026), not promises."><Note>Odds are past frequencies, not promises.</Note></div>
     </div>
   );
 }
