@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import TradeLines from "./TradeLines";
 import { withHeader, pngOf, shotName } from "@/lib/chartShot";
 import IndicatorWindow from "./IndicatorWindow";
@@ -12,8 +12,10 @@ import { TOOLS, COLORS, pointsFor, logicalToTime, hitTest, moveDrawing, readDraw
 import { EVENT_KINDS, econEvents, earningsEvent, placeEvents, cleanShown, nextOfEach, eventWhen, badgeAt } from "@/lib/marketEvents";
 import { readPrefs, savePref, settle } from "@/lib/terminalPrefs";
 import useAccountSetting from "@/components/terminal/useAccountSetting";
-import { replayCandles, REPLAY_INTERVALS, newTargetSize, exitOutcome, targetVsStop, stopVsTarget, runnerOf } from "@/lib/replay";
+import { contractOf, replayCandles, REPLAY_INTERVALS, newTargetSize, exitOutcome, targetVsStop, stopVsTarget, runnerOf } from "@/lib/replay";
 import { flowAt, flowDays, flowOnCandles } from "@/lib/futuresFlow";
+import { MODEL as STATE_MODEL, marketReader, priorLevels, sessionBars } from "@/lib/marketState";
+import { MarketStateCards, MarketStateLine } from "./MarketStatePanel";
 import { candleInHours, cutToShown, hoursText, inHours } from "@/lib/replayHours";
 import { SECOND_STEPS, isSeconds, secCandles, secFlow, secDay } from "@/lib/futuresSecs";
 import { liveStore, keepLiveTrade, withLiveTail } from "@/lib/liveFlow";
@@ -1519,6 +1521,18 @@ function PriceChart({
   // day and the one before, each read once (and bought once, server side);
   // drawn up to the replay's moment only (lib/futuresFlow.js).
   const futDays = replayOn && crypto === "cme" && replayCursor ? flowDays(replayCursor).join(",") : "";
+  // The market state over the futures replay (12 Dec, the owner: "go ahead,
+  // add it to the futures replay"), kept with the account; it reads the same
+  // saved CME trades as the flow indicators.
+  const [stateOn, setStateOn] = useAccountSetting("marketstate", { localKey: "dm.terminal.marketstate", initial: () => false, clean: (v) => v === true });
+  const [stateOpen, setStateOpen] = useAccountSetting("marketstateopen", { localKey: "dm.terminal.marketstateopen", initial: () => true, clean: (v) => v !== false });
+  // On a phone the readouts cover the chart, so they open only on a tap.
+  const [phoneCards, setPhoneCards] = useState(false);
+  const cardsOpen = phone ? phoneCards : stateOpen;
+  const stateRoot = contractOf(symbol)?.root || null;
+  const stateHere = !!futDays && stateOn;
+  const futWant = flowKinds.length > 0 || stateHere;
+  const [futGot, setFutGot] = useState(0);
   // Every other kept day the chart shows (8 Dec, the owner: "I don't see the
   // delta ... in all prices"): the two weeks before by the minute, further
   // back by the half hour, each with its biggest trades (functions/terminal
@@ -1564,7 +1578,7 @@ function PriceChart({
   const [futRead, setFutRead] = useState(0);
   const futTries = useRef(new Map());
   useEffect(() => {
-    if (!futDays || !flowKinds.length) { setFutGap(null); return undefined; }
+    if (!futDays || !futWant) { setFutGap(null); return undefined; }
     let alive = true;
     let retry = null;
     (async () => {
@@ -1594,10 +1608,36 @@ function PriceChart({
       setFlowNote(missing.length
         ? `${symbol}'s CME trades for ${missing.join(" and ")} are not saved: nothing is bought by itself.`
         : "CME trades, each with the side that hit · sizes in contracts · up to the replay's moment");
+      setFutGot((n) => n + 1);
       paintIndicators();
     })();
     return () => { alive = false; clearTimeout(retry); };
-  }, [futDays, flowKinds.length, symbol, paintIndicators, futRead]);
+  }, [futDays, futWant, symbol, paintIndicators, futRead]);
+  // The state at the replay's last whole minute (lib/marketState.js).
+  const stateMinute = stateHere && replayCursor ? Math.floor(replayCursor / 60) * 60 : 0;
+  const stateData = stateHere ? replay?.dataFor(symbol) : null;
+  const marketState = useMemo(() => {
+    if (stateHere && !["NQ", "MNQ"].includes(stateRoot)) return { s: null, levels: [], trap: null, note: "the readouts are fitted on NQ so far; switch to /NQ or /MNQ." };
+    if (!stateMinute || !stateData?.ready) return { s: null, levels: [], trap: null, note: stateData?.error ? "the candles could not be read." : "reading the candles…" };
+    const flow = flowAt(futFlowList(symbol), stateMinute, 60).bars;
+    const { bars, prior } = sessionBars(stateData.minutes, flow, stateMinute);
+    if (!bars.length) return { s: null, levels: [], trap: null, note: "the session has not started at this moment." };
+    const reader = marketReader(bars, priorLevels(prior));
+    const s = reader.at();
+    return { s, levels: reader.levels(), trap: s?.trap || null, note: null };
+  }, [stateMinute, stateData, symbol, futGot, replayVersion, stateRoot]);
+  // The prior session's levels and any trapped traders, as lines on the candles.
+  const stateLinesRef = useRef({ series: null, lines: [] });
+  useEffect(() => {
+    const was = stateLinesRef.current;
+    for (const l of was.lines) { try { was.series?.removePriceLine(l); } catch { /* the series is gone */ } }
+    stateLinesRef.current = { series: null, lines: [] };
+    const series = candlesRef.current;
+    if (!stateHere || !series) return;
+    const want = marketState.levels.filter(([, p]) => Number.isFinite(p)).map(([title, price]) => ({ title, price, color: "#64748b", lineWidth: 1, lineStyle: LineStyle.Dashed }));
+    if (marketState.trap) want.push({ title: `${marketState.trap.side} trapped`, price: marketState.trap.price, color: "#d97706", lineWidth: 2, lineStyle: LineStyle.Solid });
+    stateLinesRef.current = { series, lines: want.map((o) => series.createPriceLine({ ...o, axisLabelVisible: true })) };
+  }, [marketState, stateHere]);
   const futGapPrice = async () => {
     const g = futGap;
     if (!g) return;
@@ -2107,6 +2147,11 @@ function PriceChart({
             </optgroup>
           ))}
         </select>
+        {replayOn && crypto === "cme" && (
+          <button type="button" onClick={() => setStateOn(!stateOn)} aria-pressed={stateOn}
+            title="Market state: who is in control, the odds that changes, the levels to watch and what to watch next, from the saved CME trades"
+            className={`rounded px-2 py-0.5 text-xs font-medium ${stateOn ? "bg-blue-700 text-white" : "border border-slate-200 text-slate-600 hover:bg-slate-100"}`}>State</button>
+        )}
         {/* On a phone the hours switch stays in the first row (27 Nov, the owner:
             "Is the extended hours chart in the phone version, I can't get it"). */}
         {phone && !crypto && !["1Day", "1Week", "1Month"].includes(interval) && (
@@ -2312,7 +2357,7 @@ function PriceChart({
         </span>
       </div>
       {state.error && <p className="px-3 py-2 text-xs text-rose-700">{state.error}</p>}
-      {flowNote && flowKinds.length > 0 && (
+      {flowNote && (flowKinds.length > 0 || stateHere) && (
         <p className="flex flex-wrap items-center gap-2 px-3 py-1 text-[11px] text-slate-500">
           <span>Order flow: {flowNote}</span>
           {futGap && futOnRef.current && (futGap.status === "missing" || futGap.status === "pricing") && (
@@ -2351,6 +2396,7 @@ function PriceChart({
           )}
         </p>
       )}
+      {stateHere && <MarketStateLine s={marketState.s} note={marketState.note} open={cardsOpen} onOpen={() => (phone ? setPhoneCards(!phoneCards) : setStateOpen(!stateOpen))} />}
       {state.loading && replayOn && crypto === "cme" && (
         <p className="px-3 py-2 text-xs text-amber-800">Reading the saved CME candles for {symbol}…</p>
       )}
@@ -2361,7 +2407,8 @@ function PriceChart({
       )}
       {/* Shrinks to the room left, so the time axis is never cut off below
           the replay bar (it was, at a fixed 260 pixels). */}
-      <div className={`relative flex-1 ${compact ? "min-h-[90px]" : "min-h-[160px]"}`}
+      <div className="flex min-h-0 flex-1">
+      <div className={`relative min-w-0 flex-1 ${compact ? "min-h-[90px]" : "min-h-[160px]"}`}
         onContextMenu={(e) => { e.preventDefault(); openMenu(e.clientX, e.clientY); }} {...(TOUCH ? pressHold : {})}>
         <ContextMenu at={menuAt} items={menuItems()} onClose={closeMenu} />
         <div ref={boxRef} className={`absolute inset-0 ${tool !== "cursor" ? "cursor-crosshair" : ""}`} />
@@ -2409,6 +2456,9 @@ function PriceChart({
         <ChartLegend subscribe={onLegend} read={readLegend} indicators={indicators} onToggle={toggleIndicator} onRemove={removeIndicator} folded open={legendOpen} setOpen={setLegendOpen}
           onSettings={(id) => setIndWin({ startId: id })} onMenu={(x, cx, cy) => openMenu(cx, cy, { ind: x })}
           crypto={crypto} interval={interval} />
+        {stateHere && phoneCards && phone && <MarketStateCards s={marketState.s} base={STATE_MODEL.shift.base} phone onClose={() => setPhoneCards(false)} />}
+      </div>
+      {stateHere && stateOpen && !phone && !compact && <MarketStateCards s={marketState.s} base={STATE_MODEL.shift.base} />}
       </div>
     </div>
   );

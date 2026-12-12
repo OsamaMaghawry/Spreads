@@ -1,0 +1,110 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { marketReader, phase, priorLevels, sessionBars } from "./marketState.js";
+
+// 18 Nov 2026 09:30 New York (EST) = 14:30 UTC.
+const OPEN = Date.UTC(2026, 10, 18, 14, 30) / 1000;
+const ny = (h, m) => Date.UTC(2026, 10, 18, h + 5, m) / 1000;
+
+// A session of n minutes from `from`, each built by f(i) -> { c, b, s, v }.
+function session(from, n, f) {
+  const out = [];
+  let prev = 100;
+  for (let i = 0; i < n; i++) {
+    const x = f(i);
+    const t = from + i * 60;
+    const o = prev;
+    out.push({ t, o, h: Math.max(o, x.c) + 0.5, l: Math.min(o, x.c) - 0.5, c: x.c, v: x.v ?? 100, b: x.b ?? 50, s: x.s ?? 50, m: Math.round(((t - Date.UTC(2026, 10, 18, 5)) / 60) % 1440) });
+    prev = x.c;
+  }
+  return out;
+}
+
+test("sessionBars: the cursor's CME session and the one before, joined with flow, whole minutes only", () => {
+  const minutes = [];
+  // 17 Nov 17:00 to 18 Nov 10:00 New York, by the minute, with the 17:00-18:00 break.
+  for (let t = ny(-7, 0) - 3600; t < ny(10, 0); t += 60) {
+    const h = new Date((t - 5 * 3600) * 1000).getUTCHours();
+    if (h === 17) continue;
+    minutes.push({ time: t, open: 1, high: 2, low: 0.5, close: 1.5, volume: 10 });
+  }
+  const flow = [{ time: OPEN, buy: 7, sell: 3 }];
+  const cursor = OPEN + 90; // mid 9:31
+  const { bars, prior } = sessionBars(minutes, flow, cursor);
+  assert.equal(bars[0].t, ny(-6, 0)); // 18:00 on 17 Nov
+  assert.equal(bars.at(-1).t, OPEN); // 9:31 is not over
+  assert.equal(bars.at(-1).b, 7);
+  assert.equal(bars.at(-1).m, 570);
+  assert.equal(bars[0].b, 0);
+  assert.ok(prior.length > 0 && prior.at(-1).t < ny(-7, 0));
+});
+
+test("priorLevels: high, low, and the value area around the busiest close", () => {
+  const prior = [
+    { h: 101, l: 99, c: 100, v: 10 }, { h: 103, l: 100, c: 102, v: 50 }, { h: 104, l: 101, c: 102, v: 50 },
+    { h: 103, l: 101, c: 101, v: 20 }, { h: 105, l: 102, c: 104, v: 5 }
+  ];
+  const L = priorLevels(prior);
+  assert.equal(L.pdh, 105);
+  assert.equal(L.pdl, 99);
+  assert.equal(L.poc, 102);
+  // 100 of 135 at 102 already holds 70%.
+  assert.equal(L.val, 102);
+  assert.equal(L.vah, 102);
+  const wide = priorLevels([...prior, { h: 101, l: 100, c: 101, v: 80 }]);
+  assert.equal(wide.val, 101);
+  assert.equal(wide.vah, 102);
+  assert.equal(priorLevels([]), null);
+});
+
+test("a steady climb on buying reads as buyers in full control", () => {
+  const B = session(OPEN, 40, (i) => ({ c: 100 + i * 2, b: 80, s: 20 }));
+  const s = marketReader(B, null).at();
+  assert.equal(s.label, "Buyers in full control");
+  assert.equal(s.c15.kind, "buy");
+  assert.ok(s.bulls >= 4);
+});
+
+test("heavy buying that goes nowhere reads as absorption", () => {
+  const B = session(OPEN, 40, (i) => ({ c: 100 + (i % 2 ? 0.25 : 0), b: i >= 20 ? 90 : 50, s: i >= 20 ? 10 : 50 }));
+  const s = marketReader(B, null).at();
+  assert.equal(s.c15.absorbed, true);
+  assert.equal(s.label, "Buyers pushing, sellers absorbing");
+});
+
+test("shift odds are a probability for the side in control; none when balanced", () => {
+  const up = marketReader(session(OPEN, 40, (i) => ({ c: 100 + i * 2, b: 80, s: 20 })), null).at();
+  assert.equal(up.shift.side, "Buyers");
+  assert.ok(up.shift.prob > 0 && up.shift.prob < 1);
+  const flat = marketReader(session(OPEN, 40, () => ({ c: 100 })), null).at();
+  assert.equal(flat.shift, null);
+});
+
+test("without saved flow there are no odds and no control from effort", () => {
+  const s = marketReader(session(OPEN, 40, (i) => ({ c: 100 + i, b: 0, s: 0 })), null).at();
+  assert.equal(s.flowSeen, false);
+  assert.equal(s.shift, null);
+  assert.ok(s.watch.every((w) => w.prob === null));
+});
+
+test("a reading never uses minutes after it", () => {
+  const f = (i) => ({ c: 100 + Math.sin(i / 5) * 20, b: 40 + (i % 7) * 5, s: 50 });
+  const short = marketReader(session(OPEN, 60, f), { pdh: 125, pdl: 80, poc: 100, vah: 110, val: 90 }).at(59);
+  const long = marketReader(session(OPEN, 120, f), { pdh: 125, pdl: 80, poc: 100, vah: 110, val: 90 }).at(59);
+  assert.deepEqual(JSON.parse(JSON.stringify(short)), JSON.parse(JSON.stringify(long)));
+});
+
+test("levels near price get hold odds, and the watch list is the nearest four", () => {
+  const L = { pdh: 140, pdl: 60, poc: 100, vah: 112, val: 95 };
+  const s = marketReader(session(OPEN, 40, (i) => ({ c: 120 - i * 0.5, b: 45, s: 55 })), L).at();
+  assert.equal(s.watch.length, 4);
+  assert.ok(s.watch.every((w) => w.prob > 0 && w.prob < 1));
+  const d = s.watch.map((w) => Math.abs(w.dist));
+  assert.deepEqual(d, [...d].sort((a, b) => a - b));
+});
+
+test("phase names the New York hours", () => {
+  assert.equal(phase(575)[0], "New York open");
+  assert.equal(phase(60)[0], "Asia session");
+  assert.equal(phase(780)[0], "Lunch");
+});
