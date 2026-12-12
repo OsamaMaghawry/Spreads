@@ -207,3 +207,36 @@ test("a chart keeps more than 12 indicators: the 13th is not dropped", async () 
   assert.equal(out[12].type, "ddots");
   assert.ok(MAX_INDICATORS >= 30);
 });
+
+test("delta dots timeframes: 4 hours from the session open, daily and weekly by the trading session", async () => {
+  const { dotBucket, dotName, cleanIndicators } = await import("./indicators.js");
+  // 18 Nov 2026 (EST, UTC-5). The futures day starts at 18:00 New York the evening before.
+  const at = (d, h, m = 0) => Date.UTC(2026, 10, d, h + 5, m) / 1000;
+  assert.equal(dotBucket(at(17, 18), "D"), dotBucket(at(18, 15), "D")); // 17 Nov 6 pm and 18 Nov 3 pm: the same trading day
+  assert.notEqual(dotBucket(at(17, 17, 59), "D"), dotBucket(at(17, 18), "D")); // 5:59 pm and 6 pm: a new day
+  assert.equal(dotBucket(at(18, 9, 30), "D", false), dotBucket(at(18, 23), "D", false)); // shares: the calendar day
+  // 4 hours from 6 pm: 18-22, 22-02, 02-06, 06-10, 10-14, 14-18.
+  assert.equal(dotBucket(at(18, 10), "240"), dotBucket(at(18, 13, 59), "240"));
+  assert.notEqual(dotBucket(at(18, 9, 59), "240"), dotBucket(at(18, 10), "240"));
+  // The week: Sunday 15 Nov 6 pm to Friday 20 Nov; Sunday 22 Nov 6 pm starts the next.
+  assert.equal(dotBucket(at(15, 18), "W"), dotBucket(at(20, 16), "W"));
+  assert.notEqual(dotBucket(at(20, 16), "W"), dotBucket(at(22, 18), "W"));
+  assert.notEqual(dotBucket(at(15, 17), "W"), dotBucket(at(15, 18), "W"));
+  assert.deepEqual(["5", "60", "240", "D", "W", "off"].map(dotName), ["5m", "1h", "4h", "D", "W", ""]);
+  // Older settings kept as numbers come back as the same choice; unknown ones take the default.
+  const [x] = cleanIndicators([{ id: "a", type: "ddots", params: { t1: 60, t2: "240", t3: "W", t4: 7, t5: "off" } }]);
+  assert.deepEqual([x.params.t1, x.params.t2, x.params.t3, x.params.t4, x.params.t5], ["60", "240", "W", "240", "off"]);
+});
+
+test("a weekly dots row on a seconds chart counts the week's earlier days", async () => {
+  const { deltaDots } = await import("./indicators.js");
+  const at = (d, h, m = 0, s = 0) => Date.UTC(2026, 10, d, h + 5, m, s) / 1000;
+  // Monday and Tuesday: heavy selling, a minute at a time. Wednesday 10:00: six 10-second candles of light buying.
+  const minutes = [];
+  for (const d of [16, 17]) for (let m = 0; m < 60; m++) minutes.push({ time: at(d, 10, m), delta: -50 });
+  const secs = Array.from({ length: 6 }, (_, i) => ({ time: at(18, 10, 0, i * 10), delta: 5 }));
+  const bars = secs.map((x) => ({ time: x.time, open: 1, high: 1, low: 1, close: 1, volume: 1 }));
+  const [, , , d, w] = deltaDots({ t1: "5", t2: "15", t3: "60", t4: "D", t5: "W", cup: "g", cdown: "r" }, bars, { flowRaw: [...minutes, ...secs], step: 10, futures: true });
+  assert.equal(d.data.map((x) => x.color).join(""), "gggggg"); // today: only the buying
+  assert.equal(w.data.map((x) => x.color).join(""), "rrrrrr"); // the week: Monday's and Tuesday's selling too
+});

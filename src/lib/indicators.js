@@ -380,6 +380,12 @@ const lineStyle = (width = 2) => [
   { key: "color", label: "Line", type: "color", value: null, tab: "Style" },
   { key: "width", label: "Width", type: "range", value: width, min: 1, max: 4, unit: "px", tab: "Style" }
 ];
+// The delta dots' timeframes, each row picked from these (12 Dec, the owner:
+// "When I put 60 minutes or 240 minutes ... it doesn't allow. And I wanted the
+// daily, I want the weekly").
+const DOT_TF_OPTIONS = [["1", "1m"], ["2", "2m"], ["3", "3m"], ["5", "5m"], ["10", "10m"], ["15", "15m"], ["30", "30m"], ["45", "45m"],
+  ["60", "1h"], ["120", "2h"], ["180", "3h"], ["240", "4h"], ["D", "Daily"], ["W", "Weekly"], ["off", "Off"]];
+
 export const INDICATORS = {
   sma: { label: "Moving average (SMA)", group: "Trend", pane: "price", params: [
     { key: "period", label: "Length", value: 50, min: 1, max: 500, unit: "candles" },
@@ -471,13 +477,13 @@ export const INDICATORS = {
   // 13 Dec, the owner: "Add the multiple time frame dots": five rows under
   // the candles, one dot per candle, green when that timeframe's candle so far
   // has more buying than selling, red when more selling.
-  ddots: { label: "Delta dots (higher timeframes)", group: "Volume & order flow", pane: "own", flow: true, params: [
-    { key: "t1", label: "Row 1", value: 5, min: 1, max: 1440, unit: "minutes" },
-    { key: "t2", label: "Row 2", value: 10, min: 1, max: 1440, unit: "minutes" },
-    { key: "t3", label: "Row 3", value: 15, min: 1, max: 1440, unit: "minutes" },
-    { key: "t4", label: "Row 4", value: 30, min: 1, max: 1440, unit: "minutes" },
-    { key: "t5", label: "Row 5", value: 60, min: 1, max: 1440, unit: "minutes",
-      hint: "Each row: the delta of that timeframe's candle so far, at every candle of this chart. A row shorter than this chart's candles stays empty." },
+  ddots: { label: "Delta dots", group: "Volume & order flow", pane: "own", flow: true, params: [
+    { key: "t1", label: "Row 1", type: "select", options: DOT_TF_OPTIONS, value: "5" },
+    { key: "t2", label: "Row 2", type: "select", options: DOT_TF_OPTIONS, value: "15" },
+    { key: "t3", label: "Row 3", type: "select", options: DOT_TF_OPTIONS, value: "60" },
+    { key: "t4", label: "Row 4", type: "select", options: DOT_TF_OPTIONS, value: "240" },
+    { key: "t5", label: "Row 5", type: "select", options: DOT_TF_OPTIONS, value: "D",
+      hint: "Each row: green when that timeframe's candle so far has more buying than selling, red when more selling. Hours count from the session's open; Daily and Weekly follow the trading session (futures: from 6 pm New York). A row shorter than this chart's candles stays empty." },
     { key: "cup", label: "Buyers ahead", type: "color", value: "#059669", tab: "Style" },
     { key: "cdown", label: "Sellers ahead", type: "color", value: "#e11d48", tab: "Style" }] },
   bubbles: { label: "Big trades (bubbles)", group: "Volume & order flow", pane: "price", flow: true, params: [
@@ -574,6 +580,8 @@ const clampNum = (v, lo, hi, fallback) => {
 export function cleanParam(p, v) {
   const t = paramType(p);
   if (t === "seg") return paramOptions(p).some(([o]) => o === v) ? v : p.value;
+  // A list of choices; an older number kept as its text when it is one of them.
+  if (t === "select") return paramOptions(p).some(([o]) => o === String(v)) ? String(v) : p.value;
   if (t === "tog") return typeof v === "boolean" ? v : p.value;
   if (t === "color") return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : p.value;
   if (t === "multi") return Array.isArray(v) ? v.filter((o) => paramOptions(p).some(([k]) => k === o)) : p.value;
@@ -604,51 +612,111 @@ export function cleanIndicators(list) {
     });
 }
 
-const dotName = (m) => (m >= 60 && m % 60 === 0 ? `${m / 60}h` : `${m}m`);
+/** A delta dots row's name: "5m", "4h", "D", "W", or "" when off. */
+export const dotName = (tf) => {
+  const v = String(tf);
+  if (v === "D" || v === "W") return v;
+  const m = Number(v);
+  if (!(m > 0)) return "";
+  return m >= 60 && m % 60 === 0 ? `${m / 60}h` : `${m}m`;
+};
+
+// New York's offset from UTC at moment t, read once an hour.
+const nyFmt = typeof Intl !== "undefined" ? new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" }) : null;
+const nyCache = new Map();
+function nyOffset(t) {
+  const h = Math.floor(t / 3600);
+  let x = nyCache.get(h);
+  if (x === undefined) {
+    const p = Object.fromEntries(nyFmt.formatToParts(new Date(h * 3600 * 1000)).map((q) => [q.type, q.value]));
+    x = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) / 1000 - h * 3600;
+    if (nyCache.size > 20000) nyCache.clear();
+    nyCache.set(h, x);
+  }
+  return x;
+}
 
 /**
- * The delta dots: for each timeframe, at each candle, the delta of that
- * timeframe's candle so far (from its open on the clock grid to this candle's
- * end), as a dot on its own row (row 1 at the top), green or red.
- * Candles longer than a timeframe leave its row empty.
+ * Which candle of timeframe `tf` moment t falls in, as a number. Minutes under
+ * an hour go by the clock; hours count from the session's open (futures 6 pm
+ * New York, shares 9:30); Daily is the trading day (futures from 6 pm New
+ * York), Weekly the trading week (from Monday's, futures Sunday 6 pm).
+ * @param {number} t @param {string|number} tf @param {boolean} futures
+ */
+export function dotBucket(t, tf, futures = true) {
+  const v = String(tf);
+  const w = Number(v) * 60;
+  if (w > 0 && w < 3600) return Math.floor(t / w);
+  // New York wall-clock seconds, moved so a futures session's 6 pm counts as its day's start.
+  const local = t + nyOffset(t) + (futures ? 6 * 3600 : 0);
+  const day = Math.floor(local / 86400);
+  if (v === "D") return day;
+  // 1 Jan 1970 was a Thursday, so day + 3 is a whole number of weeks after a Monday.
+  if (v === "W") return Math.floor((day + 3) / 7);
+  const open = futures ? 0 : 9.5 * 3600;
+  return day * 1000 + Math.floor((local - day * 86400 - open) / w);
+}
+
+/** How long a delta dots row's candle is, in seconds (0 when off). */
+export const dotSeconds = (tf) => (String(tf) === "D" ? 86400 : String(tf) === "W" ? 604800 : Number(tf) > 0 ? Number(tf) * 60 : 0);
+
+/**
+ * The delta dots: for each row's timeframe, at each candle, the delta of that
+ * timeframe's candle so far (from its open to this candle's end), as a dot on
+ * its own row (row 1 at the top), green or red. A row that is off, or shorter
+ * than this chart's candles, stays empty.
  * @param {any} p @param {any[]} bars @param {any} extra
  */
 export function deltaDots(p, bars, extra = {}) {
-  const by = new Map((extra.flow?.bars || []).map((f) => [f.time, f]));
+  // The flow itself, oldest first (extra.flowRaw), else what was put on the chart's candles.
+  const F = (extra.flowRaw && extra.flowRaw.length ? extra.flowRaw : extra.flow?.bars || []).slice().sort((a, b) => a.time - b.time);
   const step = Number(extra.step) || 60;
+  const fut = extra.futures !== false;
   const up = p.cup || "#059669", down = p.cdown || "#e11d48";
-  return [p.t1, p.t2, p.t3, p.t4, p.t5].map((t, row) => {
-    const w = Math.max(1, Number(t) || 5) * 60;
+  return [p.t1, p.t2, p.t3, p.t4, p.t5].map((tf, row) => {
     const y = 5 - row;
-    let bucket = null, sum = 0;
     const data = [];
-    for (const b of bars) {
-      const f = by.get(b.time);
-      const k = Math.floor(b.time / w);
-      if (k !== bucket) { bucket = k; sum = 0; }
-      if (!f || step > w) continue;
-      sum += f.delta;
-      data.push({ time: b.time, value: y, color: sum > 0 ? up : sum < 0 ? down : "#94a3b8" });
+    if (dotSeconds(tf) >= step) {
+      let i = 0, bucket = null, sum = 0;
+      for (const b of bars) {
+        // Every trade up to this candle's end, each row's candle summed from its own open.
+        let seen = false;
+        while (i < F.length && F[i].time < b.time + step) {
+          const k = dotBucket(F[i].time, tf, fut);
+          if (k !== bucket) { bucket = k; sum = 0; }
+          sum += F[i].delta || 0;
+          if (F[i].time >= b.time) seen = true;
+          i++;
+        }
+        if (!seen || bucket !== dotBucket(b.time, tf, fut)) continue;
+        data.push({ time: b.time, value: y, color: sum > 0 ? up : sum < 0 ? down : "#94a3b8" });
+      }
     }
-    return { key: dotName(w / 60), color: up, kind: "dots", data };
+    return { key: dotName(tf), color: up, kind: "dots", data };
   });
 }
 
 /**
- * The delta dots at one moment: for each timeframe (minutes), the delta of its
- * candle so far, from its open on the clock grid to `now`, from the same flow
- * the chart's delta dots read, so the dots over the chart match the
- * indicator's last column (12 Dec, the owner, on a 10s chart: "I see in the
- * indicator 2 greens while the one above is all red").
- * @param {any[]} flowBars @param {number} now @param {number[]} mins
+ * The delta dots at one moment: for each timeframe, the delta of its candle so
+ * far, up to `now`, from the same flow the chart's delta dots read, so the
+ * dots over the chart match the indicator's last column (12 Dec, the owner, on
+ * a 10s chart: "I see in the indicator 2 greens while the one above is all red").
+ * Rows that are off are left out.
+ * @param {any[]} flowBars @param {number} now @param {(string|number)[]} tfs @param {boolean} [futures]
  */
-export function dotsAt(flowBars, now, mins) {
-  return mins.map((m) => {
-    const w = Math.max(1, Number(m) || 5) * 60;
-    const from = Math.floor(now / w) * w;
+export function dotsAt(flowBars, now, tfs, futures = true) {
+  return tfs.filter((tf) => dotName(tf)).map((tf) => {
+    const k = dotBucket(now, tf, futures);
     let delta = 0;
-    for (const f of flowBars || []) if (f.time >= from && f.time <= now) delta += f.delta || 0;
-    return { name: dotName(w / 60), delta, side: delta > 0 ? "buy" : delta < 0 ? "sell" : "flat" };
+    // Oldest first: back from the end, through this candle only.
+    const bars = flowBars || [];
+    for (let i = bars.length - 1; i >= 0; i--) {
+      const f = bars[i];
+      if (f.time > now) continue;
+      if (dotBucket(f.time, tf, futures) !== k) break;
+      delta += f.delta || 0;
+    }
+    return { name: dotName(tf), delta, side: delta > 0 ? "buy" : delta < 0 ? "sell" : "flat" };
   });
 }
 
@@ -664,7 +732,7 @@ export function indicatorLabel(x) {
     case "sessions": return "Sessions";
     case "delta": return "Delta";
     case "cvd": return "Cum. delta";
-    case "ddots": return `Delta dots ${[p.t1, p.t2, p.t3, p.t4, p.t5].map((t) => dotName(Number(t))).join(" ")}`;
+    case "ddots": return `Delta dots ${[p.t1, p.t2, p.t3, p.t4, p.t5].map(dotName).filter(Boolean).join(" ")}`;
     case "bubbles": return `Big trades ${p.auto && p.auto !== "off" ? { top1: "top 1%", top5: "top 5%", x5: "5× avg" }[p.auto] : `${Number(p.min).toLocaleString("en-US")}${p.max ? ` to ${Number(p.max).toLocaleString("en-US")}` : "+"}${p.measure === "dollars" ? " $" : p.measure === "pctbar" ? "%" : ""}`}`;
     case "bb": return `BB ${p.period}, ${p.mult}`;
     case "rsi": return `RSI ${p.period}`;
