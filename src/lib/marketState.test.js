@@ -136,3 +136,14 @@ test("a small counter move is called too weak to take control", () => {
   const feed = marketReader(B, null).at(44).feed.map((n) => n.text);
   assert.ok(feed.some((t) => /Counter move/.test(t)), feed.join(" | "));
 });
+
+test("delta dots: the delta of each higher timeframe's forming candle", () => {
+  // 70 minutes from 9:30; the 5-minute candle forming at 10:39 began at 10:35.
+  const B = session(OPEN, 70, (i) => ({ c: 100, b: i >= 65 ? 90 : 40, s: 50 }));
+  const d = marketReader(B, null).at(69).dots;
+  assert.deepEqual(d.map((x) => x.name), ["5m", "10m", "15m", "30m", "1h"]);
+  assert.equal(d[0].delta, 5 * 40); // 10:35-10:39, all buying
+  assert.equal(d[0].side, "buy");
+  assert.equal(d[1].delta, 5 * 40 - 5 * 10); // 10:30-10:39
+  assert.equal(d[4].side, "sell"); // the hour from 10:00
+});
