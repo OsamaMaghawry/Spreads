@@ -330,6 +330,16 @@ function PriceChart({
   const indicatorsRef = useRef(indicators);
   indicatorsRef.current = indicators;
   const indSeriesRef = useRef([]);
+  // Fit every axis to what it shows again: the candles' and each indicator
+  // pane's. A drag on an axis turns its fitting off, and it stayed off on a new
+  // timeframe, so a 1-minute delta's range left a 10-second delta off screen
+  // (12 Dec, the owner: "it gets blank, so I have to resize the scale").
+  const fitScales = () => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    chart.priceScale("right").applyOptions({ autoScale: true });
+    for (const { series } of indSeriesRef.current) for (const x of series || []) { try { x.priceScale().applyOptions({ autoScale: true }); } catch { /* gone */ } }
+  };
   // Each indicator's lines as last drawn, by id, for the legend's values.
   const indDataRef = useRef({});
   const legendAt = useRef(null);
@@ -1042,7 +1052,7 @@ function PriceChart({
     // drag on the axis turns its fitting off, and it stayed off, so a $30
     // stock's axis kept SPY's 700 off screen (1 Nov, the owner: "I have to
     // scroll over and over ... until I get the 700 mark on the right axis").
-    chartRef.current?.priceScale("right").applyOptions({ autoScale: true });
+    fitScales();
     setFitted(true);
     if (cursorRef.current !== null) {
       // Another interval or symbol in a replay: built again, with the replay's moment at the right edge.
@@ -1301,7 +1311,7 @@ function PriceChart({
     if (!replayOn) return;
     readyFor.current = null;
     const was = seenCursor.current;
-    if (was === null || replayCursor === null || Math.abs(replayCursor - was) > Math.max(86400, 3 * (stepRef.current || 60))) chartRef.current?.priceScale("right").applyOptions({ autoScale: true });
+    if (was === null || replayCursor === null || Math.abs(replayCursor - was) > Math.max(86400, 3 * (stepRef.current || 60))) fitScales();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replayOn, replayMove]);
   // Each move of the clock, and each arrival of candles: built again.
@@ -1318,7 +1328,7 @@ function PriceChart({
     if (!replayOn) return;
     renderReplay(cursorRef.current);
     chartRef.current?.timeScale().scrollToRealTime();
-    chartRef.current?.priceScale("right").applyOptions({ autoScale: true });
+    fitScales();
   }, [hoursKey, replayOn, renderReplay]);
   // The replay over: its date goes from behind the candles.
   useEffect(() => {
@@ -2119,7 +2129,7 @@ function PriceChart({
       "-",
       { label: "Add indicator…", run: () => setIndWin({ startId: null }) },
       ...indicatorList(),
-      { label: "Reset chart", run: () => { chartRef.current?.priceScale("right").applyOptions({ autoScale: true }); chartRef.current?.timeScale().scrollToRealTime(); setFitted(true); } },
+      { label: "Reset chart", run: () => { fitScales(); chartRef.current?.timeScale().scrollToRealTime(); setFitted(true); } },
       { label: `Copy price ${at}`, run: () => { navigator.clipboard?.writeText(at).catch(() => {}); } }
     ];
   };
@@ -2479,7 +2489,7 @@ function PriceChart({
           <button type="button" onClick={() => zoomStep(1.25)} title="Zoom in: fewer, wider candles" aria-label="Zoom in" className="border-l border-slate-300 px-2 py-0.5 text-sm font-semibold leading-none hover:bg-slate-100">+</button>
         </div>
         {!fitted && (
-          <button type="button" onClick={() => { chartRef.current?.priceScale("right").applyOptions({ autoScale: true }); setFitted(true); }}
+          <button type="button" onClick={() => { fitScales(); setFitted(true); }}
             title="Fit the price scale to the candles again" className="absolute bottom-8 right-1 z-10 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Auto</button>
         )}
         {older === "loading" && (
