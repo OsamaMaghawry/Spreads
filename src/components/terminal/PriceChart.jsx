@@ -7,7 +7,7 @@ import { createChart, createSeriesMarkers, createTextWatermark, CandlestickSerie
 import { Settings2, MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet, Camera } from "lucide-react";
 import { invokeFunction } from "@/lib/functions";
 import { INTERVALS, applyTrade, applyMinuteBar, isFutures, marketOf, priceFormatFor, inRegularHours, sessionDay, sessionOf, px, pxFor, sizeText, legendBar, valueAt } from "@/lib/terminal";
-import { INDICATORS, LINE_COLORS, cleanIndicators, defaultParams, dotsAt, indicatorLabel, indicatorSeries } from "@/lib/indicators";
+import { INDICATORS, LINE_COLORS, MAX_INDICATORS, cleanIndicators, defaultParams, dotsAt, indicatorLabel, indicatorSeries } from "@/lib/indicators";
 import { TOOLS, COLORS, pointsFor, logicalToTime, hitTest, moveDrawing, readDrawings, writeDrawings, cleanDrawings } from "@/lib/chartDrawings";
 import { EVENT_KINDS, econEvents, earningsEvent, placeEvents, cleanShown, nextOfEach, eventWhen, badgeAt } from "@/lib/marketEvents";
 import { readPrefs, savePref, settle } from "@/lib/terminalPrefs";
@@ -1949,6 +1949,8 @@ function PriceChart({
     const id = newId();
     const [made] = cleanIndicators([{ id, type, color, params: params || { ...defaultParams(type), ...(indDefaults[type] || {}) } }]);
     if (!made) return null;
+    // At the limit nothing is added, rather than kept on screen and dropped on the next read.
+    if (indicators.length >= MAX_INDICATORS) { window.alert(`A chart holds up to ${MAX_INDICATORS} indicators. Delete one to add another.`); return null; }
     setIndicators((list) => [...list, made]);
     return id;
   };
