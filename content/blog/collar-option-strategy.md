@@ -36,6 +36,8 @@ Three choices give the position its shape:
 
 Neither strike is correct in general, and the net premium falls out of the two quotes.
 
+Related: when the put and the call share one strike, the three lines (long stock, long put, short call) are a conversion, the textbook test of [put-call parity](/blog/put-call-parity).
+
 ## Collar option example: 100 XYZ shares, a 46 put and a 54 call
 
 A hypothetical trader holds 100 shares of XYZ bought at $48.00, so $4,800 went out for them. XYZ trades at $50.00. On the 30-day chain from the [option chain post](/blog/how-to-read-an-option-chain), the 46 put is quoted 0.71 bid and 0.79 ask, and the 54 call is quoted 0.85 bid and 0.93 ask. The quotes are model estimates at 40% implied volatility, with no interest rate and no dividend, not market data.

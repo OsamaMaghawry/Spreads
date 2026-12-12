@@ -69,6 +69,8 @@ Take the same-strike roll above and compare the new total premium of 3.32 with t
 
 The two lines are parallel. Below 50 each loses a dollar for each dollar the stock falls; above it each keeps its premium. The rolled line is higher by exactly the ticket's 1.03 credit, and the extra 1.03 is what the market pays for the extra 30 days of the same obligation.
 
+Related: [premium capture on credit spreads](/blog/credit-spread-premium-capture) shows how booking a roll's net credit as a fresh credit leaves the closing debit out of the old spread's capture.
+
 ## What if the roll changes the strike too?
 
 A roll can move the strike as well as the date. Lowering a short put's strike costs premium, so the new put brings in less. Here, with XYZ at 47 and 40 days to run:
