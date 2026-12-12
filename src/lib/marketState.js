@@ -332,6 +332,36 @@ export function marketReader(B, L) {
   // buyers, red for sellers). Tested on 135 NQ sessions
   // (market-data delta_dots.py): all five agreeing led the next 10 points
   // only 48-49% of the time, so they are context, not a signal.
+  // The next 30-60 minutes' lean (13 Dec, the owner: "a piece of information
+  // traders can use or not ... based on logic"): each reason with the odds it
+  // earned in New York hours (market-data bias_next.py, delta_fade.py).
+  //   heavy one-sided delta over the last hour or half hour tends to turn back;
+  //   a run of over 1.5x a normal hour's move tends to pull back.
+  function lean(k) {
+    const x = B[k];
+    if (x.m < 570 || x.m >= 960) return { side: null, items: [], note: "The lean is read in New York hours, where it was tested." };
+    const items = [];
+    const imb = (n) => {
+      let b = 0, s = 0, v = 0;
+      for (let i = Math.max(0, k - n + 1); i <= k; i++) { b += B[i].b; s += B[i].s; v += B[i].v; }
+      return (b - s) / Math.max(1, v);
+    };
+    if (flowSeen && k >= 59 && Math.abs(imb(60)) > 0.03) {
+      const i = imb(60);
+      items.push({ d: -sign(i), odds: 0.55, text: `Net ${i > 0 ? "buying" : "selling"} was ${Math.abs(i * 100).toFixed(0)}% of volume over the last hour. After that, price moved the other way over the next hour about 55% of the time.` });
+    } else if (flowSeen && k >= 29 && Math.abs(imb(30)) > 0.05) {
+      const i = imb(30);
+      items.push({ d: -sign(i), odds: 0.55, text: `Net ${i > 0 ? "buying" : "selling"} was ${Math.abs(i * 100).toFixed(0)}% of volume over the last 30 min. After that, price moved the other way over the next 30-60 min 54-56% of the time.` });
+    }
+    if (k >= 60) {
+      const mv = x.c - B[k - 60].c;
+      if (Math.abs(mv) > 1.5 * avgRange(k) * Math.sqrt(60)) items.push({ d: -sign(mv), odds: 0.6, text: `Price ran ${fmt(Math.abs(mv))} pts ${mv > 0 ? "up" : "down"} in the last hour, over 1.5x a normal hour. After runs like this it pulled back over the next hour about 60% of the time (a rare case).` });
+    }
+    const sum = items.reduce((a, it) => a + it.d, 0);
+    const side = !items.length ? null : sum > 0 ? "buy" : sum < 0 ? "sell" : "mixed";
+    return { side, items, note: items.length ? null : "No lean: the last hour's flow and move are within normal bounds." };
+  }
+
   function dots(k) {
     return DOT_TFS.map(([name, w]) => {
       const open = Math.floor(B[k].t / 60) % w;
@@ -391,7 +421,7 @@ export function marketReader(B, L) {
       time: x.t, price: x.c, flowSeen, label: shift && shift.prob >= 0.65 && !c15.absorbed ? `${shift.side} in control, but losing grip` : label(c15), c15, tf, c5, since: B[now.since].t,
       pressure: pr, prWord, exh, trap, vwap: vw, dv, value, above, below,
       phase: phase(x.m), day, bulls, bears, flag,
-      shift, watch: watchList(k), feed, dots: flowSeen ? dots(k) : []
+      shift, watch: watchList(k), feed, dots: flowSeen ? dots(k) : [], lean: lean(k)
     };
   }
   /** The 15-minute control at each minute: "buy", "sell", "absorbed" or "flat" (the ribbon). */

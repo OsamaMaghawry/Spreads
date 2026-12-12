@@ -14,7 +14,7 @@ function session(from, n, f) {
     const x = f(i);
     const t = from + i * 60;
     const o = prev;
-    out.push({ t, o, h: Math.max(o, x.c) + 0.5, l: Math.min(o, x.c) - 0.5, c: x.c, v: x.v ?? 100, b: x.b ?? 50, s: x.s ?? 50, m: Math.round(((t - Date.UTC(2026, 10, 18, 5)) / 60) % 1440) });
+    out.push({ t, o, h: Math.max(o, x.c) + 0.5, l: Math.min(o, x.c) - 0.5, c: x.c, v: x.v ?? 100, b: x.b ?? 50, s: x.s ?? 50, m: Math.round(((t - Date.UTC(2026, 10, 18, 5) / 1000) / 60) % 1440) });
     prev = x.c;
   }
   return out;
@@ -162,4 +162,15 @@ test("delta dots indicator: each row the delta of its timeframe's candle so far"
   assert.equal(rows[4].data[0].value, 1);
   // A 5-minute chart leaves the shorter rows empty.
   assert.equal(deltaDots({ t1: 1, t2: 10, t3: 15, t4: 30, t5: 60 }, bars, { flow, step: 300 })[0].data.length, 0);
+});
+
+test("next-hour lean: heavy one-sided delta and a stretched run lean the other way", () => {
+  // An hour of steady climbing on heavy buying: both reasons lean down.
+  const B = session(OPEN, 90, (i) => ({ c: 100 + i * 4, b: 80, s: 20, v: 100 }));
+  const s = marketReader(B, null).at(89);
+  assert.equal(s.lean.side, "sell");
+  assert.equal(s.lean.items.length, 2);
+  // Even flow, a flat hour: no lean.
+  const flat = marketReader(session(OPEN, 90, (i) => ({ c: 100 + (i % 2), b: 50, s: 50 })), null).at(89);
+  assert.equal(flat.lean.side, null);
 });

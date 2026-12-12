@@ -39,7 +39,7 @@ export function MarketStateLine({ s, note, open, onOpen }) {
       <span className="text-[13px] font-semibold" style={{ color: s.flowSeen ? TONE[toneOf(s.c15)] : TONE.flat }}>{s.flowSeen ? s.label : "No order flow saved for this session"}</span>
       {s.flag && <span className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-white" style={{ background: TONE[s.flag] }}>Don't fight it: no {s.flag === "sell" ? "buys" : "sells"}</span>}
       <span className="text-[11px] text-slate-500">
-        {s.prWord} pressure · {s.dv >= 0 ? "above" : "below"} VWAP by {fmt(Math.abs(s.dv))}{s.value ? ` · ${s.value}` : ""} · readouts {s.bulls} for buyers, {s.bears} for sellers
+        {s.prWord} pressure · {s.dv >= 0 ? "above" : "below"} VWAP by {fmt(Math.abs(s.dv))}{s.value ? ` · ${s.value}` : ""} · readouts {s.bulls} for buyers, {s.bears} for sellers{s.lean?.side === "buy" || s.lean?.side === "sell" ? ` · next hour leans ${s.lean.side === "buy" ? "up" : "down"}` : ""}
       </span>
       <span className="ml-auto text-[11px] font-medium text-slate-600">{open ? "Hide" : "Details"}</span>
     </button>
@@ -74,6 +74,14 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
           <Big>No one in control to lose it</Big>
           <Note>Odds appear once one side leads over 15 minutes.</Note>
         </>)}
+      </Card>
+      <Card title="Next 30-60 min lean">
+        {s.lean?.items.length ? (<>
+          <Big color={s.lean.side === "buy" ? TONE.buy : s.lean.side === "sell" ? TONE.sell : TONE.warn}>
+            {s.lean.side === "buy" ? "Leans up" : s.lean.side === "sell" ? "Leans down" : "Mixed: the reasons disagree"}</Big>
+          {s.lean.items.map((it, i) => <Note key={i}>{it.d > 0 ? "▲" : "▼"} {it.text}</Note>)}
+        </>) : <Note>{s.lean?.note || "No lean."}</Note>}
+        <Note>A lean, not a call: tested on NQ in New York hours, these held a little over half the time.</Note>
       </Card>
       <Card title="Levels to watch">
         {watch.length ? watch.map((w) => (
