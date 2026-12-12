@@ -468,6 +468,18 @@ export const INDICATORS = {
     { key: "matype", label: "Kind", type: "seg", options: [["ema", "Exponential"], ["sma", "Simple"]], value: "ema", tab: "Moving average" },
     { key: "macolor", label: "Colour", type: "color", value: "#d97706", tab: "Moving average" },
     ...lineStyle()] },
+  // 13 Dec, the owner: "Add the multiple time frame dots": five rows under
+  // the candles, one dot per candle, green when that timeframe's candle so far
+  // has more buying than selling, red when more selling.
+  ddots: { label: "Delta dots (higher timeframes)", group: "Volume & order flow", pane: "own", flow: true, params: [
+    { key: "t1", label: "Row 1", value: 5, min: 1, max: 1440, unit: "minutes" },
+    { key: "t2", label: "Row 2", value: 10, min: 1, max: 1440, unit: "minutes" },
+    { key: "t3", label: "Row 3", value: 15, min: 1, max: 1440, unit: "minutes" },
+    { key: "t4", label: "Row 4", value: 30, min: 1, max: 1440, unit: "minutes" },
+    { key: "t5", label: "Row 5", value: 60, min: 1, max: 1440, unit: "minutes",
+      hint: "Each row: the delta of that timeframe's candle so far, at every candle of this chart. A row shorter than this chart's candles stays empty." },
+    { key: "cup", label: "Buyers ahead", type: "color", value: "#059669", tab: "Style" },
+    { key: "cdown", label: "Sellers ahead", type: "color", value: "#e11d48", tab: "Style" }] },
   bubbles: { label: "Big trades (bubbles)", group: "Volume & order flow", pane: "price", flow: true, params: [
     { key: "measure", label: "Size in", type: "seg", options: [["shares", "Shares"], ["dollars", "Dollars"], ["pctbar", "% of candle volume"], ["count", "Number of trades"]], value: "shares", tab: "Filters",
       hint: "Number of trades: how many prints made the order, joined as one under Aggregation (a sweep across exchanges, or one futures order filling many). With Each print, every bubble is one trade." },
@@ -587,6 +599,36 @@ export function cleanIndicators(list) {
     });
 }
 
+const dotName = (m) => (m >= 60 && m % 60 === 0 ? `${m / 60}h` : `${m}m`);
+
+/**
+ * The delta dots: for each timeframe, at each candle, the delta of that
+ * timeframe's candle so far (from its open on the clock grid to this candle's
+ * end), as a dot on its own row (row 1 at the top), green or red.
+ * Candles longer than a timeframe leave its row empty.
+ * @param {any} p @param {any[]} bars @param {any} extra
+ */
+export function deltaDots(p, bars, extra = {}) {
+  const by = new Map((extra.flow?.bars || []).map((f) => [f.time, f]));
+  const step = Number(extra.step) || 60;
+  const up = p.cup || "#059669", down = p.cdown || "#e11d48";
+  return [p.t1, p.t2, p.t3, p.t4, p.t5].map((t, row) => {
+    const w = Math.max(1, Number(t) || 5) * 60;
+    const y = 5 - row;
+    let bucket = null, sum = 0;
+    const data = [];
+    for (const b of bars) {
+      const f = by.get(b.time);
+      const k = Math.floor(b.time / w);
+      if (k !== bucket) { bucket = k; sum = 0; }
+      if (!f || step > w) continue;
+      sum += f.delta;
+      data.push({ time: b.time, value: y, color: sum > 0 ? up : sum < 0 ? down : "#94a3b8" });
+    }
+    return { key: dotName(w / 60), color: up, kind: "dots", data };
+  });
+}
+
 export function indicatorLabel(x) {
   const p = x.params || {};
   switch (x.type) {
@@ -599,6 +641,7 @@ export function indicatorLabel(x) {
     case "sessions": return "Sessions";
     case "delta": return "Delta";
     case "cvd": return "Cum. delta";
+    case "ddots": return `Delta dots ${[p.t1, p.t2, p.t3, p.t4, p.t5].map((t) => dotName(Number(t))).join(" ")}`;
     case "bubbles": return `Big trades ${p.auto && p.auto !== "off" ? { top1: "top 1%", top5: "top 5%", x5: "5× avg" }[p.auto] : `${Number(p.min).toLocaleString("en-US")}${p.max ? ` to ${Number(p.max).toLocaleString("en-US")}` : "+"}${p.measure === "dollars" ? " $" : p.measure === "pctbar" ? "%" : ""}`}`;
     case "bb": return `BB ${p.period}, ${p.mult}`;
     case "rsi": return `RSI ${p.period}`;
@@ -826,6 +869,7 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
       return { lines: [{ ...line("delta", vals, "#64748b"), kind: "histogram", data: vals.map((value, i) => (value === null ? null : { time: bars[i].time, value, color: value >= 0 ? up : down })).filter(Boolean) }], levels: [0] };
     }
     case "bubbles": return { lines: [], bubbles: bubblesFor(p, bars, extra) };
+    case "ddots": return { lines: deltaDots(p, bars, extra), range: [0.4, 5.6] };
     case "sessions": {
       // Intraday only: a daily candle holds every session.
       const step = Number(extra.step) || 60;

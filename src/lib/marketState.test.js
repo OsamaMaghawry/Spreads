@@ -147,3 +147,19 @@ test("delta dots: the delta of each higher timeframe's forming candle", () => {
   assert.equal(d[1].delta, 5 * 40 - 5 * 10); // 10:30-10:39
   assert.equal(d[4].side, "sell"); // the hour from 10:00
 });
+
+test("delta dots indicator: each row the delta of its timeframe's candle so far", async () => {
+  const { deltaDots } = await import("./indicators.js");
+  // Ten one-minute candles from 10:00: buying in the first five, heavier selling after.
+  const t0 = ny(10, 0);
+  const bars = Array.from({ length: 10 }, (_, i) => ({ time: t0 + i * 60, open: 1, high: 1, low: 1, close: 1, volume: 1 }));
+  const flow = { bars: bars.map((b, i) => ({ time: b.time, delta: i < 5 ? 10 : -20 })) };
+  const rows = deltaDots({ t1: 5, t2: 10, t3: 15, t4: 30, t5: 60, cup: "g", cdown: "r" }, bars, { flow, step: 60 });
+  assert.deepEqual(rows.map((r) => r.key), ["5m", "10m", "15m", "30m", "1h"]);
+  assert.deepEqual(rows[0].data.map((d) => d.color).join(""), "gggggrrrrr"); // 10:05 starts a new 5-minute candle
+  assert.deepEqual(rows[1].data.map((d) => d.color).join(""), "gggggggrrr"); // +50 then -20 each: below zero from 10:07
+  assert.equal(rows[0].data[0].value, 5);
+  assert.equal(rows[4].data[0].value, 1);
+  // A 5-minute chart leaves the shorter rows empty.
+  assert.equal(deltaDots({ t1: 1, t2: 10, t3: 15, t4: 30, t5: 60 }, bars, { flow, step: 300 })[0].data.length, 0);
+});
