@@ -121,6 +121,8 @@ const saveDrawings = (symbol, drawings, space = "live") => {
   const k = SPACE[space].draw;
   try { localStorage.setItem(k, writeDrawings(localStorage.getItem(k), symbol, drawings)); } catch { /* private window */ }
 };
+// Sent when a chart's indicators change, for the other charts on the page.
+const IND_EVENT = "dm:indicators";
 const loadIndicators = (space) => {
   const raw = read(SPACE[space].ind, null);
   if (raw === null) return null;
@@ -834,16 +836,29 @@ function PriceChart({
   useEffect(() => {
     if (space === "replay" && indSynced && indBy.replay == null) setIndBy((b) => (b.replay == null ? { ...b, replay: b.live } : b));
   }, [space, indSynced, indBy.replay]);
-  // Each space's list kept in this browser and with the account.
+  // Each space's list kept in this browser and with the account, and passed to
+  // the other charts open on the page (panes, the phone's and full view), so
+  // one doesn't hold an older list and save it over the newer one.
   useEffect(() => {
     write(IND_KEY, JSON.stringify(indBy.live));
     if (indSynced) savePref("indicators", indBy.live);
+    window.dispatchEvent(new CustomEvent(IND_EVENT, { detail: { sp: "live", list: indBy.live } }));
   }, [indBy.live, indSynced]);
   useEffect(() => {
     if (indBy.replay == null) return;
     write(SPACE.replay.ind, JSON.stringify(indBy.replay));
     if (indSynced) savePref("rpindicators", indBy.replay);
+    window.dispatchEvent(new CustomEvent(IND_EVENT, { detail: { sp: "replay", list: indBy.replay } }));
   }, [indBy.replay, indSynced]);
+  useEffect(() => {
+    const on = (e) => {
+      const { sp, list } = e.detail || {};
+      if (sp !== "live" && sp !== "replay") return;
+      setIndBy((b) => (JSON.stringify(b[sp]) === JSON.stringify(list) ? b : { ...b, [sp]: list }));
+    };
+    window.addEventListener(IND_EVENT, on);
+    return () => window.removeEventListener(IND_EVENT, on);
+  }, []);
   useEffect(() => {
     let alive = true;
     readPrefs(["indicators", "rpindicators", "events", "trades"]).then((p) => {

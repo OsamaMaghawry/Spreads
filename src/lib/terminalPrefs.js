@@ -17,6 +17,12 @@ export { settle } from "@/lib/terminal";
 const DELAY = 700;
 const pending = new Map();
 let timer = null;
+// The latest value this page saved for each key. A read answers with it over
+// the account's copy, which can still be the one before (the save waits a
+// moment, then takes a moment to arrive): otherwise a chart opened again in
+// that window read the old list and put it back (12 Dec, the owner: "the delta
+// dots ... when I change the time frame or something, it disappears").
+const mine = new Map();
 
 function flush() {
   clearTimeout(timer);
@@ -38,6 +44,7 @@ if (typeof document !== "undefined") {
 /** Save a setting to the account, shortly. */
 export function savePref(key, value) {
   pending.set(key, value);
+  mine.set(key, value);
   clearTimeout(timer);
   timer = setTimeout(flush, DELAY);
 }
@@ -46,7 +53,9 @@ export function savePref(key, value) {
 export async function readPrefs(keys) {
   const r = await invokeFunction("terminal", { action: "prefs", op: "get", keys });
   if (r?.data?.error || !r?.data?.prefs) throw new Error(r?.data?.error || "Settings could not be read.");
-  return Object.fromEntries(Object.entries(r.data.prefs).map(([k, v]) => [k, v.value]));
+  const out = Object.fromEntries(Object.entries(r.data.prefs).map(([k, v]) => [k, v.value]));
+  for (const k of keys) if (mine.has(k)) out[k] = mine.get(k);
+  return out;
 }
 
 export const flushPrefs = flush;
