@@ -57,10 +57,10 @@ test("priorLevels: high, low, and the value area around the busiest close", () =
   assert.equal(priorLevels([]), null);
 });
 
-test("a steady climb on buying reads as buyers in full control", () => {
+test("a steady climb on buying reads as buyers in control", () => {
   const B = session(OPEN, 40, (i) => ({ c: 100 + i * 2, b: 80, s: 20 }));
   const s = marketReader(B, null).at();
-  assert.equal(s.label, "Buyers in full control");
+  assert.equal(s.label, "Buyers in control");
   assert.equal(s.c15.kind, "buy");
   assert.ok(s.bulls >= 4);
 });
@@ -127,14 +127,14 @@ test("a one-minute dip does not hand control over", () => {
 test("a quiet stretch still gets a note: no change", () => {
   const B = session(OPEN, 60, (i) => ({ c: 100 + i * 2, b: 80, s: 20 }));
   const feed = marketReader(B, null).at(59).feed.map((n) => n.text);
-  assert.ok(feed.some((t) => /still in control, no change/.test(t)), feed.join(" | "));
+  assert.ok(feed.some((t) => /No change: buyers in control/.test(t)), feed.join(" | "));
 });
 
 test("a small counter move is called too weak to take control", () => {
   // A steady climb, then a 3-minute dip that gives back a little.
   const B = session(OPEN, 45, (i) => ({ c: i < 40 ? 100 + i * 3 : 217 - (i - 40) * 1.5, b: 80, s: 20 }));
   const feed = marketReader(B, null).at(44).feed.map((n) => n.text);
-  assert.ok(feed.some((t) => /Counter move/.test(t)), feed.join(" | "));
+  assert.ok(feed.some((t) => /Pullback .*weak/.test(t)), feed.join(" | "));
 });
 
 test("delta dots: the delta of each higher timeframe's forming candle", () => {
@@ -173,4 +173,13 @@ test("next-hour lean: heavy one-sided delta and a stretched run lean the other w
   // Even flow, a flat hour: no lean.
   const flat = marketReader(session(OPEN, 90, (i) => ({ c: 100 + (i % 2), b: 50, s: 50 })), null).at(89);
   assert.equal(flat.lean.side, null);
+});
+
+test("condition: stretched, trending, range", () => {
+  const up = marketReader(session(OPEN, 90, (i) => ({ c: 100 + i * 4, b: 80, s: 20, v: 100 })), null).at(89);
+  assert.equal(up.condition.name, "Stretched up");
+  const trend = marketReader(session(OPEN, 40, (i) => ({ c: 100 + i * 2, b: 80, s: 20 })), null).at(39);
+  assert.equal(trend.condition.name, "Trending up");
+  const range = marketReader(session(OPEN, 40, (i) => ({ c: 100 + (i % 2), b: 50, s: 50 })), null).at(39);
+  assert.equal(range.condition.name, "Range");
 });
