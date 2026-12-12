@@ -151,7 +151,7 @@ function momentText(t, crypto, interval) {
 }
 
 // An indicator's value: a price on the candles, two places (four when small) in a pane of its own.
-const indicatorValue = (type, v) => (v === null || v === undefined ? "—" : type === "rvol" ? `${v.toFixed(2)}×` : INDICATORS[type].pane === "price" ? px(v) : v.toFixed(Math.abs(v) < 1 ? 4 : 2));
+const indicatorValue = (type, v) => (v === null || v === undefined ? "—" : typeof v === "string" ? v : type === "rvol" ? `${v.toFixed(2)}×` : INDICATORS[type].pane === "price" ? px(v) : v.toFixed(Math.abs(v) < 1 ? 4 : 2));
 
 /**
  * Top left of the chart: the candle under the pointer (the latest without
@@ -1197,6 +1197,9 @@ function PriceChart({
         if (l.kind === "histogram") return chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, at);
         // Cumulative delta as candles: each one coloured by itself.
         if (l.kind === "candles") return chart.addSeries(CandlestickSeries, { priceLineVisible: false, lastValueVisible: true, borderVisible: true }, at);
+        // The delta dots: a row of coloured dots, no line.
+        if (l.kind === "dots") return chart.addSeries(LineSeries, { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 3, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, color: l.color,
+          autoscaleInfoProvider: () => ({ priceRange: { minValue: 0.4, maxValue: 5.6 } }), priceFormat: { type: "custom", formatter: (v) => sample.lines[5 - Math.round(v)]?.key || "" } }, at);
         return chart.addSeries(LineSeries, {
           color: l.color, lineWidth: l.width || 1.5, lineStyle: l.dashed ? LineStyle.Dashed : LineStyle.Solid,
           priceLineVisible: false, crosshairMarkerVisible: false, lastValueVisible: true,
@@ -1216,7 +1219,7 @@ function PriceChart({
         }));
         series[0].attachPrimitive(layer);
       }
-      return { ind, series, layer, widths: sample.lines.map((l) => (l.kind === "histogram" || l.kind === "candles" ? 0 : l.width || 1.5)), colors: (sample.lines.length ? sample.lines : sample.legend || []).map((l) => l.color || "#94a3b8") };
+      return { ind, series, layer, widths: sample.lines.map((l) => (l.kind === "histogram" || l.kind === "candles" || l.kind === "dots" ? 0 : l.width || 1.5)), colors: (sample.lines.length ? sample.lines : sample.legend || []).map((l) => l.color || "#94a3b8") };
     });
     // On a phone the price gets more of the height.
     chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? (phone ? 5 : 3) : 1));
@@ -2080,6 +2083,15 @@ function PriceChart({
     if (!got) return null;
     const values = {};
     for (const { ind, colors } of indSeriesRef.current) {
+      // The delta dots: each row's timeframe, in its dot's colour at that candle.
+      if (ind.type === "ddots") {
+        const names = [ind.params?.t1, ind.params?.t2, ind.params?.t3, ind.params?.t4, ind.params?.t5].map((m) => (Number(m) >= 60 && Number(m) % 60 === 0 ? `${Number(m) / 60}h` : `${Number(m)}m`));
+        values[ind.id] = (indDataRef.current[ind.id] || []).map((points, i) => {
+          const pt = points.find((q) => q.time === got.bar.time);
+          return { value: pt ? names[i] : null, color: pt?.color || colors[i] };
+        });
+        continue;
+      }
       values[ind.id] = (indDataRef.current[ind.id] || []).map((points, i) => ({ value: valueAt(points, got.bar.time), color: colors[i] }));
     }
     return { ...got, values };
