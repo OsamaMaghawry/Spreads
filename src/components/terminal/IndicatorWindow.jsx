@@ -41,6 +41,13 @@ function Field({ p, x, onSet }) {
         ))}
       </div>
     );
+  } else if (t === "select") {
+    input = (
+      <select value={String(v ?? p.value)} onChange={(e) => onSet(p.key, e.target.value)}
+        className="h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-[15px] focus:border-indigo-500 focus:outline-none">
+        {paramOptions(p).map(([o, l]) => <option key={o} value={o}>{l}</option>)}
+      </select>
+    );
   } else if (t === "multi") {
     const list = Array.isArray(v) ? v : [];
     input = (

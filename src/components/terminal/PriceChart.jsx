@@ -7,7 +7,7 @@ import { createChart, createSeriesMarkers, createTextWatermark, CandlestickSerie
 import { Settings2, MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet, Camera } from "lucide-react";
 import { invokeFunction } from "@/lib/functions";
 import { INTERVALS, applyTrade, applyMinuteBar, isFutures, marketOf, priceFormatFor, inRegularHours, sessionDay, sessionOf, px, pxFor, sizeText, legendBar, valueAt } from "@/lib/terminal";
-import { INDICATORS, LINE_COLORS, MAX_INDICATORS, cleanIndicators, defaultParams, dotsAt, indicatorLabel, indicatorSeries } from "@/lib/indicators";
+import { INDICATORS, LINE_COLORS, MAX_INDICATORS, cleanIndicators, defaultParams, dotName, dotsAt, indicatorLabel, indicatorSeries } from "@/lib/indicators";
 import { TOOLS, COLORS, pointsFor, logicalToTime, hitTest, moveDrawing, readDrawings, writeDrawings, cleanDrawings } from "@/lib/chartDrawings";
 import { EVENT_KINDS, econEvents, earningsEvent, placeEvents, cleanShown, nextOfEach, eventWhen, badgeAt } from "@/lib/marketEvents";
 import { readPrefs, savePref, settle } from "@/lib/terminalPrefs";
@@ -921,6 +921,15 @@ function PriceChart({
     if (!d?.secs?.length || !flow) return flow;
     return { ...flow, bars: secFlow(d.secs, cursorRef.current) };
   };
+  // The delta dots' flow: every minute read before the seconds loaded, then the
+  // seconds, so a daily or weekly row on a seconds chart counts its whole candle.
+  const dotsFlow = (cursor) => {
+    const flow = flowAt(futFlowList(symbolRef.current), cursor, 60);
+    const d = isSeconds(intervalRef.current) ? replayRef.current?.dataFor(symbolRef.current) : null;
+    if (!d?.secs?.length || !flow) return flow?.bars || [];
+    const first = d.secs[0].time - (d.secs[0].time % 60);
+    return [...(flow.bars || []).filter((b) => b.time < first), ...secFlow(d.secs, cursor)];
+  };
   const paintIndicators = useCallback(() => {
     indTimer.current = null;
     // With chosen hours, worked out on every candle and cut to those drawn after.
@@ -942,6 +951,8 @@ function PriceChart({
       flow: flowOnCandles(futOnRef.current && cursorRef.current
         ? secondsFlow(flowAt(futFlowList(symbolRef.current), cursorRef.current, 60))
         : flowRef.current, calcTimes, stepRef.current),
+      // The delta dots read the flow itself, not put on candles: a row's candle starts before the chart's first.
+      flowRaw: futOnRef.current && cursorRef.current ? dotsFlow(cursorRef.current) : flowRef.current?.bars || [],
       interval: intervalRef.current, step: stepRef.current, futures: cryptoRef.current === "cme",
       isExt: (t) => !cryptoRef.current && sessionOf(t) !== "regular",
       visibleFrom: range ? Number(range.from) : null, visibleTo: range ? Number(range.to) : null,
@@ -1669,12 +1680,10 @@ function PriceChart({
   // to the replay's moment (not the state's last whole minute), with the
   // indicator's timeframes when one is on, so the two always agree.
   const dotsInd = indicators.find((x) => x.type === "ddots" && !x.hidden);
-  const dotMins = dotsInd ? [dotsInd.params.t1, dotsInd.params.t2, dotsInd.params.t3, dotsInd.params.t4, dotsInd.params.t5].join(",") : "5,10,15,30,60";
+  const dotMins = dotsInd ? [dotsInd.params.t1, dotsInd.params.t2, dotsInd.params.t3, dotsInd.params.t4, dotsInd.params.t5].join(",") : "5,15,60,240,D";
   const overlayDots = useMemo(() => {
     if (!stateHere || !replayCursor || !marketState.s?.flowSeen) return null;
-    const flow = flowAt(futFlowList(symbol), replayCursor, 60);
-    const f = isSeconds(interval) ? secondsFlow(flow) : flow;
-    return dotsAt(f?.bars || [], replayCursor, dotMins.split(",").map(Number));
+    return dotsAt(dotsFlow(replayCursor), replayCursor, dotMins.split(","), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stateHere, replayCursor, symbol, interval, futGot, dotMins, marketState]);
   // The prior session's levels and any trapped traders, as lines on the candles.
@@ -2144,7 +2153,7 @@ function PriceChart({
     for (const { ind, colors } of indSeriesRef.current) {
       // The delta dots: each row's timeframe, in its dot's colour at that candle.
       if (ind.type === "ddots") {
-        const names = [ind.params?.t1, ind.params?.t2, ind.params?.t3, ind.params?.t4, ind.params?.t5].map((m) => (Number(m) >= 60 && Number(m) % 60 === 0 ? `${Number(m) / 60}h` : `${Number(m)}m`));
+        const names = [ind.params?.t1, ind.params?.t2, ind.params?.t3, ind.params?.t4, ind.params?.t5].map(dotName);
         values[ind.id] = (indDataRef.current[ind.id] || []).map((points, i) => {
           const pt = points.find((q) => q.time === got.bar.time);
           return { value: pt ? names[i] : null, color: pt?.color || colors[i] };
