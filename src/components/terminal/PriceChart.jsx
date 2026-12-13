@@ -4,7 +4,7 @@ import { withHeader, pngOf, shotName } from "@/lib/chartShot";
 import IndicatorWindow from "./IndicatorWindow";
 import ContextMenu, { longPress } from "./ContextMenu";
 import { createChart, createSeriesMarkers, createTextWatermark, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, CrosshairMode } from "lightweight-charts";
-import { Settings2, MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet, Camera } from "lucide-react";
+import { Settings2, MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet, Camera, Maximize2, Minimize2 } from "lucide-react";
 import { invokeFunction } from "@/lib/functions";
 import { INTERVALS, applyTrade, applyMinuteBar, isFutures, marketOf, priceFormatFor, inRegularHours, sessionDay, sessionOf, px, pxFor, sizeText, legendBar, valueAt } from "@/lib/terminal";
 import { INDICATORS, LINE_COLORS, MAX_INDICATORS, cleanIndicators, defaultParams, dotName, dotsAt, indicatorLabel, indicatorSeries } from "@/lib/indicators";
@@ -331,6 +331,14 @@ function PriceChart({
   const indicatorsRef = useRef(indicators);
   indicatorsRef.current = indicators;
   const indSeriesRef = useRef([]);
+  // One pane filling the chart: "price", an indicator's id, or null for all
+  // (13 Dec, the owner: "Maximize the panel itself whether the price panel
+  // area or the indicators panel").
+  const [maxPane, setMaxPane] = useState(null);
+  const maxPaneRef = useRef(null);
+  maxPaneRef.current = maxPane;
+  // Each pane's top and height on screen, for its maximize button.
+  const [paneBoxes, setPaneBoxes] = useState([]);
   // Fit every axis to what it shows again: the candles' and each indicator
   // pane's. A drag on an axis turns its fitting off, and it stayed off on a new
   // timeframe, so a 1-minute delta's range left a 10-second delta off screen
@@ -1253,7 +1261,8 @@ function PriceChart({
         series[0]?.createPriceLine({ price: level, color: "#94a3b8", lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false });
       }
       // Its pane's name and settings at the top left (paneLabel.js).
-      if (own && series[0]) series[0].attachPrimitive(/** @type {any} */ (new PaneLabel(indicatorLabel(ind))));
+      const label = own && series[0] ? new PaneLabel(indicatorLabel(ind)) : null;
+      if (label) series[0].attachPrimitive(/** @type {any} */ (label));
       // Its pane's drawings, on its first series' scale (drawingLayer.js).
       let layer = null;
       if (own && series[0]) {
@@ -1264,12 +1273,61 @@ function PriceChart({
         }));
         series[0].attachPrimitive(layer);
       }
-      return { ind, series, layer, widths: sample.lines.map((l) => (l.kind === "histogram" || l.kind === "candles" || l.kind === "dots" ? 0 : l.width || 1.5)), colors: (sample.lines.length ? sample.lines : sample.legend || []).map((l) => l.color || "#94a3b8") };
+      return { ind, series, layer, label, widths: sample.lines.map((l) => (l.kind === "histogram" || l.kind === "candles" || l.kind === "dots" ? 0 : l.width || 1.5)), colors: (sample.lines.length ? sample.lines : sample.legend || []).map((l) => l.color || "#94a3b8") };
     });
-    // On a phone the price gets more of the height.
-    chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? (phone ? 5 : 3) : 1));
+    sizePanes();
     paintIndicators();
   }, [indicators, paintIndicators, phone]);
+  // Which pane each is: 0 the price, then each indicator with a pane of its own, in order.
+  const paneKeys = () => ["price", ...indSeriesRef.current.filter(({ ind }) => INDICATORS[ind.type].pane === "own").map(({ ind }) => ind.id)];
+  // The panes' heights: one maximized takes the chart, the rest all but vanish;
+  // otherwise the price gets more of it (more still on a phone).
+  function sizePanes() {
+    const chart = chartRef.current;
+    if (!chart) return;
+    const keys = paneKeys();
+    const at = maxPaneRef.current ? keys.indexOf(maxPaneRef.current) : -1;
+    chart.panes().forEach((p, i) => p.setStretchFactor(at >= 0 ? (i === at ? 1 : 0.0001) : i === 0 ? (phone ? 5 : 3) : 1));
+    // A maximized indicator pane is at the chart's top, under the legend: its name goes below it.
+    for (const { ind, label } of indSeriesRef.current) label?.setTop(ind.id === maxPaneRef.current ? 54 : 3);
+  }
+  useEffect(() => {
+    // An indicator maximized and then removed: back to all panes.
+    if (maxPane && !paneKeys().includes(maxPane)) { setMaxPane(null); return; }
+    sizePanes();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [maxPane, indicators]);
+  useEffect(() => {
+    if (!maxPane) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setMaxPane(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [maxPane]);
+  // Where each pane is, read a few times a second: panes move when one is
+  // dragged taller, the window resizes or an indicator comes and goes.
+  useEffect(() => {
+    const read = () => {
+      const chart = chartRef.current;
+      if (!chart) return;
+      const keys = paneKeys();
+      let top = 0;
+      const out = chart.panes().map((p, i) => {
+        const h = p.getHeight();
+        const box = { key: keys[i] || `p${i}`, top, height: h };
+        top += h + 1;
+        return box;
+      });
+      const axis = chart.priceScale("right").width();
+      setPaneBoxes((was) => {
+        const next = out.map((b) => ({ ...b, axis }));
+        return JSON.stringify(was) === JSON.stringify(next) ? was : next;
+      });
+    };
+    read();
+    const timer = setInterval(read, 400);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // The account's fills on this symbol, as arrows on the candle each fell in:
   // up under the bar for a buy, down over it for a sell.
@@ -2495,6 +2553,16 @@ function PriceChart({
         onContextMenu={(e) => { e.preventDefault(); openMenu(e.clientX, e.clientY); }} {...(TOUCH ? pressHold : {})}>
         <ContextMenu at={menuAt} items={menuItems()} onClose={closeMenu} />
         <div ref={boxRef} className={`absolute inset-0 ${tool !== "cursor" ? "cursor-crosshair" : ""}`} />
+        {/* Each pane's maximize button, at its top right by the price axis; with one maximized, its restore. */}
+        {paneBoxes.length > 1 && paneBoxes.filter((b) => b.height >= 24 && (!maxPane || b.key === maxPane)).map((b) => (
+          <button key={b.key} type="button" onClick={() => setMaxPane(maxPane ? null : b.key)}
+            title={maxPane ? "Restore all panes (Esc)" : b.key === "price" ? "Maximize the price pane" : "Maximize this pane"}
+            aria-label={maxPane ? "Restore all panes" : b.key === "price" ? "Maximize the price pane" : "Maximize this pane"}
+            className="absolute z-10 flex h-6 w-6 items-center justify-center rounded border border-slate-200 bg-white/90 text-slate-500 shadow-sm hover:bg-slate-100 hover:text-slate-800"
+            style={{ top: b.top + (b.key === "price" ? 30 : 4), right: (b.axis || 0) + 6 }}>
+            {maxPane ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          </button>
+        ))}
         {/* The phone's position, exits and orders, with handles to drag them (TradeLines.jsx). */}
         {tradeLines && !replayOn && onLineMove && <TradeLines series={candlesRef} box={boxRef} lines={tradeLines} onMove={onLineMove} />}
         {replayOn && replayHandles && <TradeLines series={candlesRef} box={boxRef} lines={replayHandles} onMove={moveReplayLine} menuFor={targetMenu} openNow={tpOpen} />}
