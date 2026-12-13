@@ -1,0 +1,50 @@
+<svg viewBox="0 0 720 330" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Two panels for the hypothetical XYZ double calendar. Left, at the open: four legs on a grid of strikes and expirations, the 30-day 54 call sold for 0.89 and the 60-day 54 call bought for 1.73, the 30-day 46 put sold for 0.75 and the 60-day 46 put bought for 1.50, a net debit of 1.59. Right, at the near expiration with XYZ at 50: both short legs expire worthless and only the two long options remain, a 54 call and a 46 put with 30 days left, worth 0.89 and 0.75, which together are a long strangle worth 1.64.">
+  <rect width="720" height="330" fill="#FFFFFF"/>
+
+  <!-- left panel -->
+  <text x="190" y="34" font-size="17" font-weight="600" text-anchor="middle" fill="#14151C">At the open</text>
+  <text x="140" y="68" font-size="14" text-anchor="middle" fill="#767B8E">30 days</text>
+  <text x="270" y="68" font-size="14" text-anchor="middle" fill="#767B8E">60 days</text>
+  <text x="40" y="128" font-size="16" font-weight="600" fill="#14151C">54C</text>
+  <text x="40" y="228" font-size="16" font-weight="600" fill="#14151C">46P</text>
+
+  <rect x="85" y="88" width="110" height="64" rx="8" fill="#2E8B5F" fill-opacity="0.12" stroke="#2E8B5F" stroke-width="2"/>
+  <text x="140" y="116" font-size="15" font-weight="600" text-anchor="middle" fill="#2E8B5F">sell</text>
+  <text x="140" y="138" font-size="15" text-anchor="middle" fill="#14151C">+0.89</text>
+  <rect x="215" y="88" width="110" height="64" rx="8" fill="#B4485C" fill-opacity="0.10" stroke="#B4485C" stroke-width="2"/>
+  <text x="270" y="116" font-size="15" font-weight="600" text-anchor="middle" fill="#B4485C">buy</text>
+  <text x="270" y="138" font-size="15" text-anchor="middle" fill="#14151C">−1.73</text>
+
+  <rect x="85" y="188" width="110" height="64" rx="8" fill="#2E8B5F" fill-opacity="0.12" stroke="#2E8B5F" stroke-width="2"/>
+  <text x="140" y="216" font-size="15" font-weight="600" text-anchor="middle" fill="#2E8B5F">sell</text>
+  <text x="140" y="238" font-size="15" text-anchor="middle" fill="#14151C">+0.75</text>
+  <rect x="215" y="188" width="110" height="64" rx="8" fill="#B4485C" fill-opacity="0.10" stroke="#B4485C" stroke-width="2"/>
+  <text x="270" y="216" font-size="15" font-weight="600" text-anchor="middle" fill="#B4485C">buy</text>
+  <text x="270" y="238" font-size="15" text-anchor="middle" fill="#14151C">−1.50</text>
+
+  <text x="205" y="300" font-size="16" font-weight="600" text-anchor="middle" fill="#B4485C">net debit 1.59</text>
+
+  <!-- arrow -->
+  <line x1="352" y1="170" x2="392" y2="170" stroke="#767B8E" stroke-width="2"/>
+  <polygon points="392,163 404,170 392,177" fill="#767B8E"/>
+
+  <!-- right panel -->
+  <text x="555" y="34" font-size="17" font-weight="600" text-anchor="middle" fill="#14151C">30 days later, XYZ 50</text>
+  <text x="490" y="68" font-size="14" text-anchor="middle" fill="#767B8E">expired</text>
+  <text x="620" y="68" font-size="14" text-anchor="middle" fill="#767B8E">30 days left</text>
+
+  <rect x="435" y="88" width="110" height="64" rx="8" fill="#FFFFFF" stroke="#C9CEDC" stroke-width="2" stroke-dasharray="5 5"/>
+  <text x="490" y="126" font-size="15" text-anchor="middle" fill="#767B8E">0.00</text>
+  <rect x="565" y="88" width="110" height="64" rx="8" fill="#FFFFFF" stroke="#14151C" stroke-width="2.5"/>
+  <text x="620" y="116" font-size="15" font-weight="600" text-anchor="middle" fill="#14151C">long 54C</text>
+  <text x="620" y="138" font-size="15" text-anchor="middle" fill="#14151C">0.89</text>
+
+  <rect x="435" y="188" width="110" height="64" rx="8" fill="#FFFFFF" stroke="#C9CEDC" stroke-width="2" stroke-dasharray="5 5"/>
+  <text x="490" y="226" font-size="15" text-anchor="middle" fill="#767B8E">0.00</text>
+  <rect x="565" y="188" width="110" height="64" rx="8" fill="#FFFFFF" stroke="#14151C" stroke-width="2.5"/>
+  <text x="620" y="216" font-size="15" font-weight="600" text-anchor="middle" fill="#14151C">long 46P</text>
+  <text x="620" y="238" font-size="15" text-anchor="middle" fill="#14151C">0.75</text>
+
+  <text x="555" y="300" font-size="16" font-weight="600" text-anchor="middle" fill="#14151C">long strangle 1.64</text>
+
+</svg>
