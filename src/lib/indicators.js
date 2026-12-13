@@ -200,6 +200,63 @@ export function volumeProfile(bars, rows = 60, va = 70) {
   };
 }
 
+// The developing value area's sessions, New York time (13 Dec, the owner,
+// after the London tests: "put this indicator on the chart. Make it as an
+// indicator, so I can try to train myself on it manually").
+export const DVA_SESSIONS = { london: ["03:00", "09:30"], ny: ["09:30", "16:00"], asia: ["18:00", "03:00"], day: ["18:00", "17:00"] };
+const hmMinutes = (s) => { const [h, m] = String(s).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+
+/**
+ * The value area as it builds through a session, candle by candle, from only
+ * the candles so far: each candle's volume spread evenly over its range in
+ * `step`-point rows; the point of control is the busiest row (the lowest on a
+ * tie), and the value area grows from it a row at a time toward the busier
+ * side until it holds `va` percent of the volume. The same arithmetic as the
+ * research tests (market-data: deltamint/research/london_va_trades.py).
+ * Outside the session every value is null, so each session draws apart.
+ * @param {any[]} bars @param {{ start?: string, end?: string, va?: number, step?: number }} [o]
+ */
+export function developingValueArea(bars, { start = "03:00", end = "09:30", va = 70, step = 1 } = {}) {
+  const n = bars.length;
+  const val = new Array(n).fill(null), vah = new Array(n).fill(null), poc = new Array(n).fill(null);
+  const S = hmMinutes(start);
+  const len = ((hmMinutes(end) - S + 1440) % 1440) || 1440;
+  const st = Number(step) > 0 ? Number(step) : 1;
+  const share = Math.min(100, Math.max(1, Number(va) || 70)) / 100;
+  let key = null, bins = new Map(), lo = Infinity, hi = -Infinity, total = 0;
+  for (let i = 0; i < n; i++) {
+    const b = bars[i];
+    const local = b.time + nyOffset(b.time);
+    const mins = ((Math.floor(local / 60) % 1440) + 1440) % 1440;
+    if ((mins - S + 1440) % 1440 >= len) continue;
+    const k = Math.floor((local - S * 60) / 86400);
+    if (k !== key) { key = k; bins = new Map(); lo = Infinity; hi = -Infinity; total = 0; }
+    const v = Number(b.volume) || 0;
+    if (v > 0 && Number.isFinite(b.low) && Number.isFinite(b.high)) {
+      const a = Math.floor(b.low / st + 1e-9);
+      const z = Math.max(a, Math.floor(b.high / st + 1e-9));
+      if (z - a <= 20000) {
+        const per = v / (z - a + 1);
+        for (let q = a; q <= z; q++) bins.set(q, (bins.get(q) || 0) + per);
+        lo = Math.min(lo, a); hi = Math.max(hi, z); total += v;
+      }
+    }
+    if (!(total > 0)) continue;
+    const at = (q) => bins.get(q) || 0;
+    let p = lo;
+    for (let q = lo + 1; q <= hi; q++) if (at(q) > at(p)) p = q;
+    let A = p, Z = p, got = at(p);
+    while (got < share * total) {
+      const up = Z + 1 <= hi ? at(Z + 1) : -1;
+      const dn = A - 1 >= lo ? at(A - 1) : -1;
+      if (up < 0 && dn < 0) break;
+      if (up >= dn) { Z += 1; got += up; } else { A -= 1; got += dn; }
+    }
+    val[i] = A * st; vah[i] = (Z + 1) * st; poc[i] = p * st;
+  }
+  return { val, vah, poc };
+}
+
 /**
  * VWAP from an anchor: the day's (or week's) first candle, the highest high
  * or the lowest low among the candles; a null until the anchor.
@@ -451,6 +508,21 @@ export const INDICATORS = {
     // 3 Dec, the owner: "I need to know the next session which is not on the chart".
     { key: "ahead", label: "The coming sessions, past the last candle", type: "tog", value: true, tab: "Show" },
     { key: "clock", label: "Now and next, with the time to each (top right)", type: "tog", value: true, tab: "Show" }] },
+  // 13 Dec, the owner: the London tests' value area as an indicator, to trade it by eye.
+  dva: { label: "Developing value area", group: "Volume & order flow", pane: "price", params: [
+    { key: "sess", label: "Session", type: "seg", options: [["london", "London"], ["ny", "New York"], ["asia", "Asia"], ["day", "Whole day"], ["custom", "Custom"]], value: "london",
+      hint: "New York time. London 3:00-9:30, New York 9:30-16:00, Asia 18:00-3:00, whole day from 18:00. The value area starts again with each session." },
+    { key: "from", label: "From", type: "time", value: "03:00", tab: "Custom hours", hint: "New York time. Used when Session is Custom." },
+    { key: "to", label: "To", type: "time", value: "09:30", tab: "Custom hours" },
+    { key: "va", label: "Value area", type: "range", value: 70, min: 50, max: 95, unit: "%" },
+    { key: "step", label: "Price step", value: 1, min: 0.01, max: 100, step: 0.01, unit: "points", hint: "Each row of the profile. 1 for NQ and ES; about 0.05 for a share." },
+    { key: "poc", label: "Point of control", type: "tog", value: true },
+    { key: "half", label: "Projected box", value: 65, blank: true, min: 1, max: 5000, unit: "points", tab: "Box",
+      hint: "The middle of the value area plus and minus this many points, or the value area's own edges when it is wider. 65 is about half of London's usual value area on NQ. Blank: off." },
+    { key: "cva", label: "Value area high and low", type: "color", value: "#2563eb", tab: "Style" },
+    { key: "cpoc", label: "Point of control", type: "color", value: "#d97706", tab: "Style" },
+    { key: "cbox", label: "Projected box", type: "color", value: "#7c3aed", tab: "Style" },
+    { key: "width", label: "Width", type: "range", value: 2, min: 1, max: 4, unit: "px", tab: "Style" }] },
   rvol: { label: "Relative volume", group: "Volume & order flow", pane: "own", params: [
     { key: "days", label: "Compared with", value: 10, min: 1, max: 30, unit: "days" },
     { key: "hi", label: "Highlight from", value: 2, min: 1, max: 20, step: 0.5, unit: "× normal" }] },
@@ -765,6 +837,7 @@ export function indicatorLabel(x) {
     case "vwap": return "VWAP";
     case "avwap": return `AVWAP ${{ session: "day", week: "week", month: "month", high: "high", low: "low", pick: "picked" }[p.anchor] || p.anchor}`;
     case "vp": return `Volume profile ${{ day: "each day", today: "today", visible: "on screen", days: `${p.ndays} days` }[p.range] || p.range}`;
+    case "dva": return `Value area ${p.sess === "custom" ? `${p.from}-${p.to}` : { london: "London", ny: "New York", asia: "Asia", day: "day" }[p.sess] || p.sess}${p.half ? ` ± ${p.half}` : ""}`;
     case "rvol": return `RVOL ${p.days}`;
     case "sessions": return "Sessions";
     case "delta": return "Delta";
@@ -987,9 +1060,11 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
   const p = x.params || defaultParams(x.type);
   const color = p.color || x.color;
   const width = Number(p.width) || 2;
+  // `gaps`: an empty point where there is no value, so the line breaks there
+  // instead of joining one session's end to the next one's start.
   const line = (key, values, color, extra = {}) => ({
     key, color, kind: "line", ...extra,
-    data: values.map((value, i) => (value === null || !Number.isFinite(value) ? null : { time: bars[i].time, value })).filter(Boolean)
+    data: values.map((value, i) => (value === null || !Number.isFinite(value) ? (extra.gaps && bars[i] ? { time: bars[i].time } : null) : { time: bars[i].time, value })).filter(Boolean)
   });
   switch (x.type) {
     case "sma": case "ema": {
@@ -1089,6 +1164,24 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
             ahead: p.ahead !== false, clock: p.clock !== false, last: bars.at(-1).time, count: bars.length, step
           } : {})
         }
+      };
+    }
+    case "dva": {
+      const [start, end] = p.sess === "custom" ? [p.from || "03:00", p.to || "09:30"] : DVA_SESSIONS[p.sess] || DVA_SESSIONS.london;
+      const d = developingValueArea(bars, { start, end, va: p.va, step: p.step });
+      const half = Number(p.half) > 0 ? Number(p.half) : 0;
+      const mid = d.val.map((v, i) => (v === null ? null : (v + d.vah[i]) / 2));
+      const w = Number(p.width) || 2;
+      const none = bars.map(() => null);
+      // Always five lines, so the chart's series stay the same as settings change.
+      return {
+        lines: [
+          line("VAH", d.vah, p.cva || "#2563eb", { width: w, gaps: true, step: true }),
+          line("VAL", d.val, p.cva || "#2563eb", { width: w, gaps: true, step: true }),
+          line("POC", p.poc === false ? none : d.poc, p.cpoc || "#d97706", { width: Math.max(1, w - 0.5), dashed: true, gaps: true, step: true }),
+          line("Box top", half ? mid.map((m, i) => (m === null ? null : Math.max(d.vah[i], m + half))) : none, p.cbox || "#7c3aed", { width: 1, dotted: true, gaps: true, step: true }),
+          line("Box bottom", half ? mid.map((m, i) => (m === null ? null : Math.min(d.val[i], m - half))) : none, p.cbox || "#7c3aed", { width: 1, dotted: true, gaps: true, step: true })
+        ]
       };
     }
     case "rvol": {
