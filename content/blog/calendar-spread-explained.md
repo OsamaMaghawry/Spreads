@@ -80,6 +80,8 @@ Related: an [iron butterfly](/blog/iron-butterfly-explained) also does best with
 
 Related: a [long call butterfly](/blog/long-call-butterfly) is also opened for a debit that is its maximum loss and does best at one strike, but held to expiration its peak is fixed by the strikes: the wing width less the debit.
 
+Related: a [double calendar spread](/blog/double-calendar-spread) replaces the one at-the-money calendar with a put calendar below the stock and a call calendar above it on this chain, so the one hill becomes two, with wider break-evens for a larger debit.
+
 ## How does implied volatility change a calendar spread?
 
 The far call has more time left, so it carries more vega, the price change per point of implied volatility, than the near call. At the start the far leg's vega is about 0.081 per point and the near leg's about 0.057, so the spread is net long about 0.0235 per share, roughly $2.35 per spread for each point. A credit spread keeps both legs on one date, so their vega largely offsets.
