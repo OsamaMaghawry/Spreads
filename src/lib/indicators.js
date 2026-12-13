@@ -523,6 +523,32 @@ export const INDICATORS = {
   rsi: { label: "RSI", group: "Oscillators", pane: "own", params: [
     { key: "period", label: "Length", value: 14, min: 2, max: 200 }, { key: "ob", label: "Overbought", value: 70, min: 50, max: 100 }, { key: "os", label: "Oversold", value: 30, min: 0, max: 50 },
     { key: "color", label: "Line", type: "color", value: "#7c3aed", tab: "Style" }] },
+  // 13 Dec, the owner: "Hurst Exponent, Auto Correlation ... with the
+  // corresponding setups inside each one as per the best practice". Both read
+  // the market's regime: moves that carry on (trending) or turn back
+  // (mean-reverting). Context for which playbook fits, not entry signals.
+  hurst: { label: "Hurst exponent", group: "Market regime", pane: "own", params: [
+    { key: "period", label: "Length", value: 100, min: 32, max: 1000, unit: "candles",
+      hint: "How many candles each reading looks back over. Under about 100 the estimate gets noisy; 100-200 is the usual range." },
+    { key: "maxlag", label: "Max lag", value: 20, min: 4, max: 200, unit: "candles",
+      hint: "The longest span compared (2 candles up to this). Keep it under a quarter of the length." },
+    { key: "smooth", label: "Smoothing", value: 1, min: 1, max: 50, unit: "candles", hint: "An average over this many readings; 1 for none." },
+    { key: "trend", label: "Trending above", value: 0.55, min: 0.5, max: 0.9, step: 0.01,
+      hint: "H above 0.5: moves tend to carry on. The estimate is noisy, so the usual practice is a dead zone around 0.5." },
+    { key: "revert", label: "Mean-reverting below", value: 0.45, min: 0.1, max: 0.5, step: 0.01, hint: "H below 0.5: moves tend to turn back." },
+    { key: "cup", label: "Trending", type: "color", value: "#059669", tab: "Style" },
+    { key: "cmid", label: "Random", type: "color", value: "#94a3b8", tab: "Style" },
+    { key: "cdown", label: "Mean-reverting", type: "color", value: "#e11d48", tab: "Style" }] },
+  acf: { label: "Autocorrelation", group: "Market regime", pane: "own", params: [
+    { key: "lag", label: "Lag", value: 1, min: 1, max: 100, unit: "candles",
+      hint: "Each candle's return against the one this many candles before. Lag 1 is the usual: does the last move carry on or turn back?" },
+    { key: "period", label: "Window", value: 60, min: 20, max: 1000, unit: "candles",
+      hint: "How many pairs of returns each reading uses. More is steadier and slower; the noise bands narrow as it grows." },
+    { key: "conf", label: "Noise bands", type: "seg", options: [["90", "90%"], ["95", "95%"], ["99", "99%"]], value: "95",
+      hint: "Inside the bands the value is what pure noise gives (±z/√window). Only outside them does it mean something." },
+    { key: "cup", label: "Momentum", type: "color", value: "#059669", tab: "Style" },
+    { key: "cmid", label: "Within noise", type: "color", value: "#94a3b8", tab: "Style" },
+    { key: "cdown", label: "Mean-reverting", type: "color", value: "#e11d48", tab: "Style" }] },
   macd: { label: "MACD", group: "Oscillators", pane: "own", params: [{ key: "fast", label: "Fast", value: 12, min: 1, max: 200 }, { key: "slow", label: "Slow", value: 26, min: 2, max: 400 }, { key: "signal", label: "Signal", value: 9, min: 1, max: 200 }] },
   stoch: { label: "Stochastic", group: "Oscillators", pane: "own", params: [{ key: "period", label: "%K", value: 14, min: 1, max: 200 }, { key: "smooth", label: "Smooth", value: 3, min: 1, max: 50 }, { key: "d", label: "%D", value: 3, min: 1, max: 50 }] },
   atr: { label: "ATR", group: "Oscillators", pane: "own", params: [
@@ -736,6 +762,8 @@ export function indicatorLabel(x) {
     case "bubbles": return `Big trades ${p.auto && p.auto !== "off" ? { top1: "top 1%", top5: "top 5%", x5: "5× avg" }[p.auto] : `${Number(p.min).toLocaleString("en-US")}${p.max ? ` to ${Number(p.max).toLocaleString("en-US")}` : "+"}${p.measure === "dollars" ? " $" : p.measure === "pctbar" ? "%" : ""}`}`;
     case "bb": return `BB ${p.period}, ${p.mult}`;
     case "rsi": return `RSI ${p.period}`;
+    case "hurst": return `Hurst ${p.period}, lags 2-${p.maxlag}${Number(p.smooth) > 1 ? `, avg ${p.smooth}` : ""}`;
+    case "acf": return `Autocorrelation lag ${p.lag}, ${p.period}`;
     case "macd": return `MACD ${p.fast}, ${p.slow}, ${p.signal}`;
     case "stoch": return `Stoch ${p.period}, ${p.smooth}, ${p.d}`;
     case "atr": return `ATR ${p.period}`;
@@ -870,6 +898,79 @@ function maOver(vals, n, kind) {
   return ma;
 }
 
+/**
+ * The Hurst exponent over a rolling window of log prices: how the spread of
+ * moves grows with the span (std of x[t+k] - x[t] ~ k^H), the slope of
+ * log spread on log span over lags 2..maxLag (spaced evenly in log). H > 0.5:
+ * moves carry on; 0.5: a random walk; < 0.5: moves turn back. Null until a
+ * full window. @param {number[]} closes @param {number} n @param {number} maxLag
+ */
+export function hurst(closes, n, maxLag) {
+  const out = new Array(closes.length).fill(null);
+  const x = closes.map((c) => (c > 0 ? Math.log(c) : NaN));
+  const top = Math.max(4, Math.min(maxLag, Math.floor(n / 4)));
+  const lags = [...new Set(Array.from({ length: 10 }, (_, i) => Math.round(2 * Math.pow(top / 2, i / 9))))].filter((k) => k >= 2);
+  const lx = lags.map(Math.log);
+  const mx = lx.reduce((a, v) => a + v, 0) / lx.length;
+  const sxx = lx.reduce((a, v) => a + (v - mx) ** 2, 0);
+  for (let end = n - 1; end < x.length; end++) {
+    const from = end - n + 1;
+    const ly = [];
+    let ok = true;
+    for (const k of lags) {
+      let s = 0, s2 = 0, m = 0;
+      for (let t = from; t + k <= end; t++) {
+        const d = x[t + k] - x[t];
+        if (!Number.isFinite(d)) { ok = false; break; }
+        s += d; s2 += d * d; m++;
+      }
+      if (!ok || m < 2) { ok = false; break; }
+      const v = s2 / m - (s / m) ** 2;
+      if (!(v > 0)) { ok = false; break; }
+      ly.push(0.5 * Math.log(v));
+    }
+    if (!ok) continue;
+    const my = ly.reduce((a, v) => a + v, 0) / ly.length;
+    let sxy = 0;
+    for (let i = 0; i < lx.length; i++) sxy += (lx[i] - mx) * (ly[i] - my);
+    out[end] = sxy / sxx;
+  }
+  return out;
+}
+
+/**
+ * Autocorrelation of log returns at `lag` over a rolling window of `n` pairs:
+ * the correlation of each return with the one `lag` candles before. Null
+ * until a full window. @param {number[]} closes @param {number} lag @param {number} n
+ */
+export function autocorr(closes, lag, n) {
+  const r = closes.map((c, i) => (i > 0 && c > 0 && closes[i - 1] > 0 ? Math.log(c / closes[i - 1]) : null));
+  const out = new Array(closes.length).fill(null);
+  for (let end = lag + n; end < closes.length; end++) {
+    let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, m = 0;
+    for (let t = end - n + 1; t <= end; t++) {
+      const a = r[t], b = r[t - lag];
+      if (a === null || b === null) continue;
+      sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b; m++;
+    }
+    if (m < Math.max(10, n * 0.8)) continue;
+    const cov = sab / m - (sa / m) * (sb / m);
+    const va = saa / m - (sa / m) ** 2, vb = sbb / m - (sb / m) ** 2;
+    if (va > 0 && vb > 0) out[end] = cov / Math.sqrt(va * vb);
+  }
+  return out;
+}
+
+// A simple average that skips the gaps before a line starts.
+function smaNullable(xs, n) {
+  return xs.map((_, i) => {
+    if (i < n - 1) return null;
+    let s = 0;
+    for (let j = i - n + 1; j <= i; j++) { if (xs[j] === null) return null; s += xs[j]; }
+    return s / n;
+  });
+}
+
 export function indicatorSeries(x, bars, sessionOf, extra = {}) {
   const closes = bars.map((b) => b.close);
   const p = x.params || defaultParams(x.type);
@@ -991,6 +1092,27 @@ export function indicatorSeries(x, bars, sessionOf, extra = {}) {
       return { lines: [line("upper", b.upper, color), line("mid", b.mid, color, { dashed: true }), line("lower", b.lower, color)] };
     }
     case "rsi": return { lines: [line("rsi", rsi(closes, p.period), p.color || "#7c3aed")], levels: [Number(p.ob) || 70, Number(p.os) || 30], range: [0, 100] };
+    case "hurst": {
+      let h = hurst(closes, Number(p.period) || 100, Number(p.maxlag) || 20);
+      if (Number(p.smooth) > 1) h = smaNullable(h, Number(p.smooth));
+      const hi = Number(p.trend) || 0.55, lo = Number(p.revert) || 0.45;
+      const tint = (v) => (v > hi ? p.cup || "#059669" : v < lo ? p.cdown || "#e11d48" : p.cmid || "#94a3b8");
+      return {
+        lines: [{ key: "H", color: p.cmid || "#94a3b8", kind: "line", width: 2, data: h.map((value, i) => (value === null ? null : { time: bars[i].time, value, color: tint(value) })).filter(Boolean) }],
+        levels: [hi, 0.5, lo], range: [0.2, 0.8]
+      };
+    }
+    case "acf": {
+      const n = Number(p.period) || 60;
+      const a = autocorr(closes, Number(p.lag) || 1, n);
+      const z = { 90: 1.645, 95: 1.96, 99: 2.576 }[p.conf] || 1.96;
+      const band = z / Math.sqrt(n);
+      const tint = (v) => (v > band ? p.cup || "#059669" : v < -band ? p.cdown || "#e11d48" : p.cmid || "#94a3b8");
+      return {
+        lines: [{ key: "ρ", color: p.cmid || "#94a3b8", kind: "histogram", data: a.map((value, i) => (value === null ? null : { time: bars[i].time, value, color: tint(value) })).filter(Boolean) }],
+        levels: [band, 0, -band], range: [-Math.max(0.3, band * 1.6), Math.max(0.3, band * 1.6)]
+      };
+    }
     case "macd": {
       const m = macd(closes, p.fast, p.slow, p.signal);
       return {
