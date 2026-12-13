@@ -1,9 +1,9 @@
 ---
 title: "Collar option strategy: the floor, the cap and the day after expiry"
-search_title: "Collar Option Strategy: Floor, Cap and the Zero Cost Collar"
+search_title: "Collar Option Strategy: How It Works, With an Example"
 slug: collar-option-strategy
 excerpt: A collar is 100 shares held with a put bought below the stock and a call sold above it, so the position has a floor and a cap until the options expire.
-meta_description: "Collar option strategy: a covered call plus a protective put on 100 shares. Worked example: the floor, the cap, the break-even, the day after expiry."
+meta_description: "A collar option is 100 shares with a put bought below the price and a call sold above it. How it works, one worked example, and what is left after expiration."
 author: Osama Safwat Maghawry
 category: hedging
 series_order: 32

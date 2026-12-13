@@ -3,7 +3,7 @@ title: "Diagonal spread explained: a calendar with a tilt"
 slug: diagonal-spread-explained
 search_title: "Diagonal Spread: How It Works vs a Calendar Spread"
 excerpt: A diagonal spread sells a near expiration and buys a later one at a different strike, which keeps a calendar's time decay but tilts its payoff toward one side of the stock price.
-meta_description: "A diagonal spread sells a near option and buys a later one at another strike. One hypothetical call diagonal priced: the debit, the tilt, the break-even."
+meta_description: "Diagonal spreads, priced on one call example: sell a near call, buy a later one at a lower strike. How it works, the break-even, vs a calendar spread."
 author: Osama Safwat Maghawry
 category: income
 series_order: 26
