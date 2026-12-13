@@ -74,6 +74,8 @@ assignment would cost; "cash-secured" is the version where the two match.
 The [cash-secured put post](/blog/cash-secured-put-explained) follows one
 through to assignment.
 
+Related: [covered call vs cash-secured put](/blog/covered-call-vs-cash-secured-put) sets this put beside a covered call at the same strike: nearly the same payoff at expiration, with shares as the collateral instead of cash.
+
 ## How much buying power does a credit spread use?
 
 A **credit spread** sells one option and buys another further from the
