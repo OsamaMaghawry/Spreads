@@ -469,10 +469,15 @@ function PriceChart({
       autoSize: true,
       layout: { background: { color: "#ffffff" }, textColor: "#475569", attributionLogo: true },
       grid: { vertLines: { color: "#f1f5f9" }, horzLines: { color: "#f1f5f9" } },
-      // No tags on the axes under the pointer (10 Nov, the owner: "No need for
-      // these black ... boxes"): the legend top left gives the candle's moment
-      // and prices.
-      crosshair: { mode: CrosshairMode.Normal, vertLine: { labelVisible: false }, horzLine: { labelVisible: false } },
+      // The pointer's price on the right axis and its time on the bottom one
+      // (13 Dec, the owner: "when I hover to see price and time to the area
+      // am standing at"), in indigo rather than the black boxes taken off on
+      // 10 Nov. The library draws them over every other tag on the axis.
+      crosshair: {
+        mode: CrosshairMode.Normal,
+        vertLine: { labelVisible: true, labelBackgroundColor: "#4f46e5" },
+        horzLine: { labelVisible: true, labelBackgroundColor: "#4f46e5" }
+      },
       rightPriceScale: { borderColor: "#e2e8f0" },
       timeScale: { borderColor: "#e2e8f0", timeVisible: true, secondsVisible: false, rightOffset: 8 },
       handleScroll: SCROLL,
