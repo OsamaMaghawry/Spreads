@@ -542,8 +542,8 @@ export const INDICATORS = {
   acf: { label: "Autocorrelation", group: "Market regime", pane: "own", params: [
     { key: "lag", label: "Lag", value: 1, min: 1, max: 100, unit: "candles",
       hint: "Each candle's return against the one this many candles before. Lag 1 is the usual: does the last move carry on or turn back?" },
-    { key: "period", label: "Window", value: 60, min: 20, max: 1000, unit: "candles",
-      hint: "How many pairs of returns each reading uses. More is steadier and slower; the noise bands narrow as it grows." },
+    { key: "period", label: "Window", value: 60, min: 5, max: 1000, unit: "candles",
+      hint: "How many pairs of returns each reading uses. Short (5-20): catches a pullback inside a move, but jumpy, with wide noise bands. Long (60+): steadier, reads the move's character." },
     { key: "conf", label: "Noise bands", type: "seg", options: [["90", "90%"], ["95", "95%"], ["99", "99%"]], value: "95",
       hint: "Inside the bands the value is what pure noise gives (±z/√window). Only outside them does it mean something." },
     { key: "cup", label: "Momentum", type: "color", value: "#059669", tab: "Style" },
@@ -953,7 +953,7 @@ export function autocorr(closes, lag, n) {
       if (a === null || b === null) continue;
       sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b; m++;
     }
-    if (m < Math.max(10, n * 0.8)) continue;
+    if (m < Math.max(3, n * 0.8)) continue;
     const cov = sab / m - (sa / m) * (sb / m);
     const va = saa / m - (sa / m) ** 2, vb = sbb / m - (sb / m) ** 2;
     if (va > 0 && vb > 0) out[end] = cov / Math.sqrt(va * vb);
