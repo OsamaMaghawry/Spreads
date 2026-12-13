@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sma, ema, bollinger, rsi, macd, stochastic, atr, vwap, cleanIndicators, indicatorSeries, indicatorLabel, regressionChannel, sourceValue, volumeProfile, anchoredVwap, relativeVolume, INDICATORS, bubblesFor, cleanParam, paramRange } from "./indicators.js";
+import { sma, ema, bollinger, rsi, macd, stochastic, atr, vwap, cleanIndicators, indicatorSeries, indicatorLabel, regressionChannel, sourceValue, volumeProfile, anchoredVwap, relativeVolume, INDICATORS, bubblesFor, cleanParam, paramRange, developingValueArea } from "./indicators.js";
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
@@ -249,4 +249,54 @@ test("bubbles on a futures contract: the shares default reads as 25 contracts; a
   assert.equal(bubblesFor(base, bars, { flow: { big }, futures: true }).length, 1);
   assert.equal(bubblesFor(base, bars, { flow: { big } }).length, 0);
   assert.equal(bubblesFor({ ...base, min: 10 }, bars, { flow: { big }, futures: true }).length, 2);
+});
+
+// 15 Jan 2026: New York is UTC-5, so 08:00 UTC is 03:00 New York, London's open.
+const LON = Date.UTC(2026, 0, 15, 8, 0) / 1000;
+test("developing value area: volume spread over each candle's range, POC the busiest row, grown to 70%", () => {
+  const bars = [
+    { time: LON - 60, open: 99, high: 99, low: 98, close: 99, volume: 500 }, // 02:59, before London
+    { time: LON, open: 100, high: 102, low: 100, close: 101, volume: 30 }, // rows 100, 101, 102: 10 each
+    { time: LON + 60, open: 101, high: 101, low: 101, close: 101, volume: 40 } // row 101: +40
+  ];
+  const d = developingValueArea(bars, { start: "03:00", end: "09:30", va: 70, step: 1 });
+  assert.deepEqual([d.val[0], d.vah[0], d.poc[0]], [null, null, null]);
+  // One candle: every row level, so the lowest is the POC and the area grows up to 100-103.
+  assert.deepEqual([d.val[1], d.vah[1], d.poc[1]], [100, 103, 100]);
+  // Row 101 now holds 50 of 70: POC 101; 70% is 49, already there.
+  assert.deepEqual([d.val[2], d.vah[2], d.poc[2]], [101, 102, 101]);
+});
+
+test("developing value area: starts again each session, nothing outside it", () => {
+  const day = 86400;
+  const bars = [
+    { time: LON, open: 100, high: 100, low: 100, close: 100, volume: 10 },
+    { time: LON + 7 * 3600, open: 200, high: 200, low: 200, close: 200, volume: 10 }, // 10:00 New York: after London
+    { time: LON + day, open: 300, high: 300, low: 300, close: 300, volume: 10 } // next day's 03:00
+  ];
+  const d = developingValueArea(bars, { start: "03:00", end: "09:30" });
+  assert.equal(d.poc[0], 100);
+  assert.equal(d.poc[1], null);
+  assert.equal(d.poc[2], 300);
+  assert.equal(d.val[2], 300);
+});
+
+test("developing value area indicator: five lines that break between sessions; the box at the middle ± half, or the area's own edges when wider", () => {
+  const bars = [
+    { time: LON, open: 100, high: 110, low: 100, close: 105, volume: 110 },
+    { time: LON + 7 * 3600, open: 200, high: 200, low: 200, close: 200, volume: 10 }
+  ];
+  const x = { id: "v", type: "dva", params: { ...Object.fromEntries(INDICATORS.dva.params.map((q) => [q.key, q.value])), half: 3 } };
+  const out = indicatorSeries(x, bars, () => 0);
+  assert.deepEqual(out.lines.map((l) => l.key), ["VAH", "VAL", "POC", "Box top", "Box bottom"]);
+  // The second candle is after London: an empty point, not a value.
+  assert.deepEqual(out.lines[0].data[1], { time: LON + 7 * 3600 });
+  const [vah, val] = [out.lines[0].data[0].value, out.lines[1].data[0].value];
+  // Wider than 6 points: the box is the value area itself.
+  assert.equal(out.lines[3].data[0].value, vah);
+  assert.equal(out.lines[4].data[0].value, val);
+  const wide = indicatorSeries({ ...x, params: { ...x.params, half: 65 } }, bars, () => 0);
+  assert.equal(wide.lines[3].data[0].value, (vah + val) / 2 + 65);
+  assert.equal(wide.lines[4].data[0].value, (vah + val) / 2 - 65);
+  assert.equal(indicatorSeries({ ...x, params: { ...x.params, half: "" } }, bars, () => 0).lines[3].data.filter((q) => "value" in q).length, 0);
 });

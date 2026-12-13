@@ -3,7 +3,7 @@ import TradeLines from "./TradeLines";
 import { withHeader, pngOf, shotName } from "@/lib/chartShot";
 import IndicatorWindow from "./IndicatorWindow";
 import ContextMenu, { longPress } from "./ContextMenu";
-import { createChart, createSeriesMarkers, createTextWatermark, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, CrosshairMode } from "lightweight-charts";
+import { createChart, createSeriesMarkers, createTextWatermark, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, LineType, CrosshairMode } from "lightweight-charts";
 import { Settings2, MousePointer2, Slash, MoveUpRight, Minus, SeparatorVertical, RectangleHorizontal, Rows3, Ruler, Trash2, Eraser, Activity, X, Type, CalendarDays, History, Pencil, ArrowUpDown, Eye, EyeOff, Magnet, Camera, Maximize2, Minimize2 } from "lucide-react";
 import { invokeFunction } from "@/lib/functions";
 import { INTERVALS, applyTrade, applyMinuteBar, isFutures, marketOf, priceFormatFor, inRegularHours, sessionDay, sessionOf, px, pxFor, sizeText, legendBar, valueAt } from "@/lib/terminal";
@@ -1257,7 +1257,9 @@ function PriceChart({
         if (l.kind === "dots") return chart.addSeries(LineSeries, { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 3, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, color: l.color,
           autoscaleInfoProvider: () => ({ priceRange: { minValue: 0.4, maxValue: 6.4 } }), priceFormat: { type: "custom", formatter: (v) => sample.lines[5 - Math.round(v)]?.key || "" } }, at);
         return chart.addSeries(LineSeries, {
-          color: l.color, lineWidth: l.width || 1.5, lineStyle: l.dashed ? LineStyle.Dashed : LineStyle.Solid,
+          color: l.color, lineWidth: l.width || 1.5, lineStyle: l.dotted ? LineStyle.Dotted : l.dashed ? LineStyle.Dashed : LineStyle.Solid,
+          // A level that moves in steps (the developing value area), drawn as steps.
+          ...(l.step ? { lineType: LineType.WithSteps } : {}),
           priceLineVisible: false, crosshairMarkerVisible: false, lastValueVisible: true,
           ...(sample.range ? { autoscaleInfoProvider: () => ({ priceRange: { minValue: sample.range[0], maxValue: sample.range[1] } }) } : {})
         }, at);
