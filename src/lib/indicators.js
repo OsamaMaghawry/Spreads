@@ -388,10 +388,10 @@ const DOT_TF_OPTIONS = [["1", "1m"], ["2", "2m"], ["3", "3m"], ["5", "5m"], ["10
 
 export const INDICATORS = {
   sma: { label: "Moving average (SMA)", group: "Trend", pane: "price", params: [
-    { key: "period", label: "Length", value: 50, min: 1, max: 500, unit: "candles" },
+    { key: "period", label: "Length", value: 50, min: 1, max: 2000, unit: "candles" },
     { key: "src", label: "Price", type: "seg", options: SRC, value: "close" }, ...lineStyle()] },
   ema: { label: "Exponential MA (EMA)", group: "Trend", pane: "price", params: [
-    { key: "period", label: "Length", value: 21, min: 1, max: 500, unit: "candles" },
+    { key: "period", label: "Length", value: 21, min: 1, max: 2000, unit: "candles" },
     { key: "src", label: "Price", type: "seg", options: SRC, value: "close" }, ...lineStyle()] },
   vwap: { label: "VWAP", group: "Volume & order flow", pane: "price", params: [
     { key: "src", label: "Price", type: "seg", options: [["hlc3", "(H+L+C)/3"], ["close", "Close"], ["ohlc4", "OHLC/4"]], value: "hlc3" },
@@ -518,19 +518,19 @@ export const INDICATORS = {
     { key: "place", label: "Place at", type: "seg", options: [["time", "When it printed"], ["mid", "Candle centre"]], value: "time", tab: "Style" },
     { key: "tf", label: "Timeframes", type: "multi", options: ["1Min", "2Min", "3Min", "5Min", "10Min", "15Min", "30Min", "1Hour"], value: ["1Min", "2Min", "3Min", "5Min", "10Min", "15Min"], tab: "Show on" }] },
   bb: { label: "Bollinger Bands", group: "Trend", pane: "price", params: [
-    { key: "period", label: "Length", value: 20, min: 2, max: 500 }, { key: "mult", label: "Std dev", value: 2, min: 0.5, max: 5, step: 0.5 },
+    { key: "period", label: "Length", value: 20, min: 2, max: 2000 }, { key: "mult", label: "Std dev", value: 2, min: 0.5, max: 5, step: 0.5 },
     { key: "color", label: "Lines", type: "color", value: null, tab: "Style" }] },
   rsi: { label: "RSI", group: "Oscillators", pane: "own", params: [
-    { key: "period", label: "Length", value: 14, min: 2, max: 200 }, { key: "ob", label: "Overbought", value: 70, min: 50, max: 100 }, { key: "os", label: "Oversold", value: 30, min: 0, max: 50 },
+    { key: "period", label: "Length", value: 14, min: 2, max: 1000 }, { key: "ob", label: "Overbought", value: 70, min: 50, max: 100 }, { key: "os", label: "Oversold", value: 30, min: 0, max: 50 },
     { key: "color", label: "Line", type: "color", value: "#7c3aed", tab: "Style" }] },
   // 13 Dec, the owner: "Hurst Exponent, Auto Correlation ... with the
   // corresponding setups inside each one as per the best practice". Both read
   // the market's regime: moves that carry on (trending) or turn back
   // (mean-reverting). Context for which playbook fits, not entry signals.
   hurst: { label: "Hurst exponent", group: "Market regime", pane: "own", params: [
-    { key: "period", label: "Length", value: 100, min: 32, max: 1000, unit: "candles",
+    { key: "period", label: "Length", value: 100, min: 16, max: 2000, unit: "candles",
       hint: "How many candles each reading looks back over. Under about 100 the estimate gets noisy; 100-200 is the usual range." },
-    { key: "maxlag", label: "Max lag", value: 20, min: 4, max: 200, unit: "candles",
+    { key: "maxlag", label: "Max lag", value: 20, min: 4, max: 500, unit: "candles",
       hint: "The longest span compared (2 candles up to this). Keep it under a quarter of the length." },
     { key: "smooth", label: "Smoothing", value: 1, min: 1, max: 50, unit: "candles", hint: "An average over this many readings; 1 for none." },
     { key: "trend", label: "Trending above", value: 0.55, min: 0.5, max: 0.9, step: 0.01,
@@ -540,19 +540,19 @@ export const INDICATORS = {
     { key: "cmid", label: "Random", type: "color", value: "#94a3b8", tab: "Style" },
     { key: "cdown", label: "Mean-reverting", type: "color", value: "#e11d48", tab: "Style" }] },
   acf: { label: "Autocorrelation", group: "Market regime", pane: "own", params: [
-    { key: "lag", label: "Lag", value: 1, min: 1, max: 100, unit: "candles",
+    { key: "lag", label: "Lag", value: 1, min: 1, max: 500, unit: "candles",
       hint: "Each candle's return against the one this many candles before. Lag 1 is the usual: does the last move carry on or turn back?" },
-    { key: "period", label: "Window", value: 60, min: 5, max: 1000, unit: "candles",
+    { key: "period", label: "Window", value: 60, min: 5, max: 2000, unit: "candles",
       hint: "How many pairs of returns each reading uses. Short (5-20): catches a pullback inside a move, but jumpy, with wide noise bands. Long (60+): steadier, reads the move's character." },
     { key: "conf", label: "Noise bands", type: "seg", options: [["90", "90%"], ["95", "95%"], ["99", "99%"]], value: "95",
       hint: "Inside the bands the value is what pure noise gives (±z/√window). Only outside them does it mean something." },
     { key: "cup", label: "Momentum", type: "color", value: "#059669", tab: "Style" },
     { key: "cmid", label: "Within noise", type: "color", value: "#94a3b8", tab: "Style" },
     { key: "cdown", label: "Mean-reverting", type: "color", value: "#e11d48", tab: "Style" }] },
-  macd: { label: "MACD", group: "Oscillators", pane: "own", params: [{ key: "fast", label: "Fast", value: 12, min: 1, max: 200 }, { key: "slow", label: "Slow", value: 26, min: 2, max: 400 }, { key: "signal", label: "Signal", value: 9, min: 1, max: 200 }] },
-  stoch: { label: "Stochastic", group: "Oscillators", pane: "own", params: [{ key: "period", label: "%K", value: 14, min: 1, max: 200 }, { key: "smooth", label: "Smooth", value: 3, min: 1, max: 50 }, { key: "d", label: "%D", value: 3, min: 1, max: 50 }] },
+  macd: { label: "MACD", group: "Oscillators", pane: "own", params: [{ key: "fast", label: "Fast", value: 12, min: 1, max: 1000 }, { key: "slow", label: "Slow", value: 26, min: 2, max: 2000 }, { key: "signal", label: "Signal", value: 9, min: 1, max: 1000 }] },
+  stoch: { label: "Stochastic", group: "Oscillators", pane: "own", params: [{ key: "period", label: "%K", value: 14, min: 1, max: 1000 }, { key: "smooth", label: "Smooth", value: 3, min: 1, max: 50 }, { key: "d", label: "%D", value: 3, min: 1, max: 50 }] },
   atr: { label: "ATR", group: "Oscillators", pane: "own", params: [
-    { key: "period", label: "Length", value: 14, min: 1, max: 200 },
+    { key: "period", label: "Length", value: 14, min: 1, max: 1000 },
     // 3 Dec, the owner: "I need the ATR to be candles and to add MA same as the Cumulative Delta".
     { key: "style", label: "Draw as", type: "seg", options: [["line", "Line"], ["candles", "Candles"]], value: "line", tab: "Style",
       hint: "Candles: each opens at the ATR before it and closes at its own (up: the range widening, down: narrowing); its wick reaches the candle's own true range." },
@@ -592,17 +592,28 @@ export function defaultParams(type) {
   return Object.fromEntries((INDICATORS[type]?.params || []).map((p) => [p.key, p.value]));
 }
 
+// A number outside the range goes to the nearest end of it, not back to the
+// default (13 Dec: typing 10 for Hurst's length put it back to 100).
 const clampInt = (v, lo, hi, fallback) => {
-  const n = Math.round(Number(v));
-  return Number.isFinite(n) && n >= lo && n <= hi ? n : fallback;
+  const n = v === null || v === undefined || v === "" ? NaN : Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
 };
 // A setting that may be a fraction or zero (a band's deviations; 0 turns it off).
 const clampNum = (v, lo, hi, fallback) => {
   const n = v === null || v === undefined || v === "" ? NaN : Number(v);
-  return Number.isFinite(n) && n >= lo && n <= hi ? n : fallback;
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
 };
 
 /** One setting as stored: within its limits, else its default. */
+/** A number setting's allowed range, [lowest, highest], or null for other kinds. */
+export function paramRange(p) {
+  const t = paramType(p);
+  if (["seg", "select", "tog", "color", "multi", "hidden", "time"].includes(t)) return null;
+  if (p.key === "mult") return [0.5, 5];
+  if ((p.step && p.step < 1) || t === "range") return [p.min ?? 0, p.max ?? 10];
+  return [p.min ?? 1, p.max ?? 500];
+}
+
 export function cleanParam(p, v) {
   const t = paramType(p);
   if (t === "seg") return paramOptions(p).some(([o]) => o === v) ? v : p.value;

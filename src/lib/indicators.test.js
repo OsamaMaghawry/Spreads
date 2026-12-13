@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sma, ema, bollinger, rsi, macd, stochastic, atr, vwap, cleanIndicators, indicatorSeries, indicatorLabel, regressionChannel, sourceValue, volumeProfile, anchoredVwap, relativeVolume, INDICATORS, bubblesFor } from "./indicators.js";
+import { sma, ema, bollinger, rsi, macd, stochastic, atr, vwap, cleanIndicators, indicatorSeries, indicatorLabel, regressionChannel, sourceValue, volumeProfile, anchoredVwap, relativeVolume, INDICATORS, bubblesFor, cleanParam, paramRange } from "./indicators.js";
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
@@ -58,7 +58,8 @@ test("VWAP: volume-weighted typical price, restarting each session", () => {
 
 test("the indicator list: unknown types dropped, periods kept sensible; series leave out warm-up", () => {
   const list = cleanIndicators([{ id: "a", type: "ema", params: { period: "9" } }, { id: "b", type: "laser" }, { id: "c", type: "rsi", params: { period: -4 } }]);
-  assert.deepEqual(list.map((x) => [x.type, x.params.period]), [["ema", 9], ["rsi", 14]]);
+  // Out of range goes to the nearest end (RSI's lowest is 2), not the default.
+  assert.deepEqual(list.map((x) => [x.type, x.params.period]), [["ema", 9], ["rsi", 2]]);
   assert.equal(indicatorLabel(list[0]), "EMA 9");
   const bars = Array.from({ length: 30 }, (_, i) => ({ time: 1000 + i * 60, open: i, high: i + 1, low: i - 1, close: i, volume: 10 }));
   const s = indicatorSeries(list[0], bars, () => 1);
@@ -129,11 +130,24 @@ test("a channel's settings kept within sense: choices from their list, bands may
   const [kept] = cleanIndicators([{ id: "s1", type: "sdc", color: "#d97706", params: { length: 5000, src: "hlc3", up1: 1.5, up2: 0, dn1: 3, dn2: 4, extend: "both" } }]);
   assert.deepEqual(kept.params, { length: 5000, src: "hlc3", up1: 1.5, up2: 0, dn1: 3, dn2: 4, extend: "both" });
   const [fixed] = cleanIndicators([{ id: "s2", type: "sdc", params: { length: 9000, src: "vwap", up1: -1, extend: "up" } }]);
-  assert.deepEqual(fixed.params, { length: 500, src: "close", up1: 1, up2: 2, dn1: 1, dn2: 2, extend: "right" });
+  assert.deepEqual(fixed.params, { length: 5000, src: "close", up1: 0, up2: 2, dn1: 1, dn2: 2, extend: "right" });
   assert.equal(indicatorLabel(kept), "Std dev 5000 hlc3");
   // The others as before.
   const [bb] = cleanIndicators([{ id: "b", type: "bb", params: { period: 20, mult: 2 } }]);
   assert.deepEqual(bb.params, { period: 20, mult: 2, color: null });
+});
+
+test("a number outside its range goes to the nearest end; text that is not a number keeps the default", () => {
+  const p = INDICATORS.hurst.params.find((q) => q.key === "period");
+  assert.deepEqual(paramRange(p), [16, 2000]);
+  assert.equal(cleanParam(p, 10), 16);
+  assert.equal(cleanParam(p, 50), 50);
+  assert.equal(cleanParam(p, 9999), 2000);
+  assert.equal(cleanParam(p, "abc"), 100);
+  assert.equal(cleanParam(p, null), 100);
+  const t = INDICATORS.hurst.params.find((q) => q.key === "trend");
+  assert.equal(cleanParam(t, 0.99), 0.9);
+  assert.equal(paramRange(INDICATORS.hurst.params.find((q) => q.key === "cup")), null);
 });
 
 test("volume profile: volume spread over each candle's range, the point of control and a 70% value area", () => {
