@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import usePortalRoot from "./usePortalRoot";
 import { Eye, EyeOff, Settings2, X, Copy } from "lucide-react";
-import { INDICATORS, paramType, paramOptions, cleanParam, indicatorLabel, defaultParams } from "@/lib/indicators";
+import { INDICATORS, paramType, paramOptions, paramRange, cleanParam, indicatorLabel, defaultParams } from "@/lib/indicators";
 
 // The chart's indicators in a window of their own (1 Dec, the owner's
 // approved design: "The indicators setting gets buried below the end of
@@ -21,6 +21,7 @@ function Field({ p, x, onSet }) {
   const v = x.params?.[p.key];
   const unit = typeof p.unit === "string" && UNIT[p.unit] ? UNIT[p.unit](x) : p.unit;
   const [text, setText] = useState(v ?? "");
+  const [warn, setWarn] = useState("");
   useEffect(() => { setText(v ?? ""); }, [v]);
   if (t === "hidden") return null;
   if (t === "tog") {
@@ -78,23 +79,52 @@ function Field({ p, x, onSet }) {
       </div>
     );
   } else {
-    const commit = () => {
-      const raw = String(text).replace(/,/g, "").trim();
-      onSet(p.key, raw === "" && p.blank ? "" : Number(raw));
+    // Never change a number without saying so (13 Dec, the owner: "I can't
+    // change the 100 you did with the Hurst!!!"): the range is shown, and a
+    // value outside it, or not a number, says what it was set to instead.
+    const range = paramRange(p);
+    const fmt = (n) => (Number.isInteger(n) ? n.toLocaleString("en-US") : String(n));
+    const put = (raw) => {
+      if (raw === "" && p.blank) { setWarn(""); onSet(p.key, ""); return; }
+      const n = Number(raw);
+      if (!Number.isFinite(n) || raw === "") { setText(v ?? ""); setWarn(`Not a number; kept ${fmt(Number(v))}.`); return; }
+      const kept = cleanParam(p, n);
+      setText(kept);
+      if (range && n < range[0]) setWarn(`The lowest is ${fmt(range[0])}; set to ${fmt(kept)}.`);
+      else if (range && n > range[1]) setWarn(`The highest is ${fmt(range[1])}; set to ${fmt(kept)}.`);
+      else if (kept !== n) setWarn(`Set to ${fmt(kept)} (whole numbers only).`);
+      else setWarn("");
+      onSet(p.key, kept);
+    };
+    const commit = () => put(String(text).replace(/,/g, "").trim());
+    const step = (dir) => {
+      const cur = Number(String(text).replace(/,/g, "")) || Number(v) || 0;
+      const s = p.step || 1;
+      put(String(Math.round((cur + dir * s) / s) * s));
     };
     input = (
       <div className="flex items-center gap-2">
         <input type="text" inputMode="decimal" value={text} placeholder={p.blank ? "—" : ""} onChange={(e) => setText(e.target.value)} onBlur={commit}
-          onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-          className="h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-[15px] tabular-nums focus:border-indigo-500 focus:outline-none" />
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+            else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); step(e.key === "ArrowUp" ? 1 : -1); }
+          }}
+          aria-label={p.label}
+          className={`h-10 w-full min-w-0 rounded-lg border bg-white px-2.5 font-mono text-[15px] tabular-nums focus:outline-none ${warn ? "border-amber-400 focus:border-amber-500" : "border-slate-200 focus:border-indigo-500"}`} />
+        <div className="flex shrink-0 flex-col">
+          <button type="button" tabIndex={-1} aria-label={`More ${p.label}`} onMouseDown={(e) => e.preventDefault()} onClick={() => step(1)} className="flex h-5 w-6 items-center justify-center rounded-t border border-slate-200 text-[10px] text-slate-500 hover:bg-slate-50">▲</button>
+          <button type="button" tabIndex={-1} aria-label={`Less ${p.label}`} onMouseDown={(e) => e.preventDefault()} onClick={() => step(-1)} className="flex h-5 w-6 items-center justify-center rounded-b border border-t-0 border-slate-200 text-[10px] text-slate-500 hover:bg-slate-50">▼</button>
+        </div>
         {unit && <span className="shrink-0 text-xs text-slate-500">{unit}</span>}
       </div>
     );
   }
+  const range = t === "range" ? null : paramRange(p);
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-[13px] font-semibold text-slate-800">{p.label}</span>
+      <span className="text-[13px] font-semibold text-slate-800">{p.label}{range && <span className="ml-1.5 font-normal text-slate-400">{range[0].toLocaleString("en-US")} to {range[1].toLocaleString("en-US")}</span>}</span>
       {input}
+      {warn && <span className="text-xs font-medium leading-snug text-amber-700">{warn}</span>}
       {p.hint && <span className="text-xs leading-snug text-slate-500">{p.hint}</span>}
     </div>
   );
@@ -205,7 +235,7 @@ export default function IndicatorWindow({ open, onClose, indicators, onChange, o
                   ))}
                 </div>
                 <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-1 gap-4 overflow-y-auto p-4 sm:grid-cols-2">
-                  {def.params.filter((p) => (p.tab || "Inputs") === curTab).map((p) => <Field key={p.key} p={p} x={picked} onSet={setParam} />)}
+                  {def.params.filter((p) => (p.tab || "Inputs") === curTab).map((p) => <Field key={`${picked.id}:${p.key}`} p={p} x={picked} onSet={setParam} />)}
                   {!def.params.some((p) => (p.tab || "Inputs") === curTab) && <p className="text-sm text-slate-500">Nothing to set here.</p>}
                 </div>
                 <div className="flex items-center gap-1.5 border-t border-slate-200 px-3 py-3">
