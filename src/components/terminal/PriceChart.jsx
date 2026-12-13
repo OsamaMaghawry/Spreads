@@ -26,6 +26,7 @@ import { BubbleLayer } from "./bubbleLayer";
 import { HeatmapLayer } from "./heatmapLayer";
 import { SessionLayer } from "./sessionLayer";
 import { BandLayer } from "./bandLayer";
+import { PaneLabel } from "./paneLabel";
 import { logicalAtX } from "./chartCoords";
 import { readDepthGz, depthHours } from "@/lib/depthFile";
 import { chartGamma, gexLines as gexLineList, GEX_LINE_KINDS, anyGexLine, hedgePct } from "@/lib/gexChart";
@@ -1241,7 +1242,7 @@ function PriceChart({
         if (l.kind === "candles") return chart.addSeries(CandlestickSeries, { priceLineVisible: false, lastValueVisible: true, borderVisible: true }, at);
         // The delta dots: a row of coloured dots, no line.
         if (l.kind === "dots") return chart.addSeries(LineSeries, { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 3, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, color: l.color,
-          autoscaleInfoProvider: () => ({ priceRange: { minValue: 0.4, maxValue: 5.6 } }), priceFormat: { type: "custom", formatter: (v) => sample.lines[5 - Math.round(v)]?.key || "" } }, at);
+          autoscaleInfoProvider: () => ({ priceRange: { minValue: 0.4, maxValue: 6.4 } }), priceFormat: { type: "custom", formatter: (v) => sample.lines[5 - Math.round(v)]?.key || "" } }, at);
         return chart.addSeries(LineSeries, {
           color: l.color, lineWidth: l.width || 1.5, lineStyle: l.dashed ? LineStyle.Dashed : LineStyle.Solid,
           priceLineVisible: false, crosshairMarkerVisible: false, lastValueVisible: true,
@@ -1251,6 +1252,8 @@ function PriceChart({
       for (const level of sample.levels || []) {
         series[0]?.createPriceLine({ price: level, color: "#94a3b8", lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false });
       }
+      // Its pane's name and settings at the top left (paneLabel.js).
+      if (own && series[0]) series[0].attachPrimitive(/** @type {any} */ (new PaneLabel(indicatorLabel(ind))));
       // Its pane's drawings, on its first series' scale (drawingLayer.js).
       let layer = null;
       if (own && series[0]) {
