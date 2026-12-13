@@ -240,3 +240,32 @@ test("a weekly dots row on a seconds chart counts the week's earlier days", asyn
   assert.equal(d.data.map((x) => x.color).join(""), "gggggg"); // today: only the buying
   assert.equal(w.data.map((x) => x.color).join(""), "rrrrrr"); // the week: Monday's and Tuesday's selling too
 });
+
+test("Hurst exponent and autocorrelation read the regime of known series", async () => {
+  const { hurst, autocorr } = await import("./indicators.js");
+  // A seeded random walk, one that keeps its direction, and one that keeps turning back.
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+  const walk = [100], trend = [100], revert = [100];
+  let mom = 0, dev = 0;
+  for (let i = 1; i < 3000; i++) {
+    const e = rnd();
+    walk.push(walk[i - 1] * Math.exp(e * 0.002));
+    mom = 0.6 * mom + e; // returns that carry on
+    trend.push(trend[i - 1] * Math.exp(mom * 0.002));
+    dev = -0.6 * dev + e; // returns that flip
+    revert.push(revert[i - 1] * Math.exp(dev * 0.002));
+  }
+  const avg = (xs) => { const v = xs.filter((x) => x !== null); return v.reduce((a, x) => a + x, 0) / v.length; };
+  const hw = avg(hurst(walk, 200, 20)), ht = avg(hurst(trend, 200, 20)), hr = avg(hurst(revert, 200, 20));
+  assert.ok(Math.abs(hw - 0.5) < 0.06, `random walk ${hw}`);
+  assert.ok(ht > 0.58, `trending ${ht}`);
+  assert.ok(hr < 0.42, `mean-reverting ${hr}`);
+  const aw = avg(autocorr(walk, 1, 100)), at = avg(autocorr(trend, 1, 100)), ar = avg(autocorr(revert, 1, 100));
+  assert.ok(Math.abs(aw) < 0.05, `random walk ${aw}`);
+  assert.ok(at > 0.45, `trending ${at}`);
+  assert.ok(ar < -0.45, `mean-reverting ${ar}`);
+  // Nothing before a full window.
+  assert.equal(hurst(walk, 200, 20)[198], null);
+  assert.equal(autocorr(walk, 1, 100)[100], null);
+});
