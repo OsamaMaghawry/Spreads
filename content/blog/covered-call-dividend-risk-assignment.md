@@ -3,7 +3,7 @@ title: "Covered call dividend risk: when a short call is assigned early"
 slug: covered-call-dividend-risk-assignment
 search_title: "Will a Covered Call Be Assigned Before the Ex Dividend Date?"
 excerpt: A short call is most likely to be assigned early the evening before an ex-dividend date, when the dividend is larger than the extrinsic value left in the call.
-meta_description: "Covered call dividend risk: when a dividend beats a short call's extrinsic value, assignment is likely the day before the ex-date. Who loses it, who owes it."
+meta_description: "An in-the-money covered call can be assigned the trading day before the ex-dividend date if the dividend beats its extrinsic value. Who keeps it, who owes it."
 author: Osama Safwat Maghawry
 category: investing
 series_order: 46

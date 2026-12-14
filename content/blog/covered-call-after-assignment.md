@@ -34,6 +34,8 @@ Combining them is arithmetic the trader does, and it is how the [cash-secured pu
 
 The morning after, the account holds shares and nothing sold against them. A covered call is one of several things it could do next, and the others are to leave the shares alone or to sell them. This post covers only the first, because it is the one that turns on a number, the strike, that is easy to choose without seeing what it trades away.
 
+Related: [selling puts to buy stock](/blog/sell-puts-to-buy-stock) sets a short put like this one beside a limit order to buy the same shares, and shows what each does on a gap.
+
 ## What does a covered call add, and what does it leave alone?
 
 A call sold against the shares adds premium and a cap. It leaves the shares' price, their downside and the $48.60 exactly where they were. Everything about the choice of strike is a trade between those two additions.
