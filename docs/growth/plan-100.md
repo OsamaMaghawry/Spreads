@@ -41,6 +41,31 @@ switch. The arithmetic is shown so the replacement is one edit.
 | ← Signups connecting a live account | 25 % (the rest stay on paper, at least at first) | **~2,700 signups** |
 | ← Visitors signing up | 3 % (intent-matched educational traffic) | **~90,000 visitors** over 17 weeks ≈ **5,300 a week** ≈ **760 a day** |
 
+### Measured, Mon 14 Dec 2026 (W51): source `docs/growth/metrics/2026-12-14.json` on `main`
+
+The daily snapshot commits to `main` only, and `staging` stops at 2026-10-21,
+so read snapshots from `origin/main`. This section supersedes the W49 and W50
+sections, which sit on the unmerged `claude/growth-2026-W49`/`-W50` branches.
+
+| Step | Benchmark | Measured | n | Use for planning |
+| --- | --- | --- | --- | --- |
+| Signups → live account traded | 25 % | **50 %** (2 of 4; second live trader 9 Dec) | 4 | **Keep 25 %.** n = 4, and per `compliance.md` the accounts are the founder's and one acquaintance's; anecdote, not a rate |
+| Signups → any account connected | — | 100 % (4 of 4) | 4 | Recorded only |
+| Live → paid | 15 % | **not measurable**: billing does not exist (`pricing.md`), 0 paying | 0 | Keep the benchmark |
+| Visitors → signup | 3 % | **not measurable**: GA4 not configured | — | Keep the benchmark |
+| Organic search clicks a day | plan: 100–300 by December | **0.036** (1 click in 28 days, to the homepage; blog/tools clicks = 0) | 28 days | **Replace.** Flat against W50 |
+| Search impressions, 28 days | — | **121** (W50: 355); CTR 0.83 %; average position 51.6 | 28 days | Falling. Ranking, not indexing, is the constraint |
+| Pages indexed | — | 77 of 107 sitemap URLs | 107 | New posts are queued for indexing; not the constraint |
+| Signups a week | ~160 needed | **0** in every snapshot since 3 Sep (15 weeks); 4 in total, all source `unknown` | 15 weeks | — |
+| Reply channel | 5 replies/week | **0** posted in 15 weeks (`growth/log.md`). W50's kill fired 14 Dec | — | Off Monday plays until the owner reopens it |
+
+**What the measured rates say.** At the measured rates, 100 paying by 31 Dec
+is unreachable: there is no billing, and signups have run at 0 a week for 15
+weeks. Re-dating the target is the owner's decision (Friday pack). Until
+then, each play is measured against **search clicks to blog/tools pages** and
+**signups with a known source** (`funnel.bySource`), not against the
+760-a-day line.
+
 Two levers change this by more than any channel does:
 
 - **Signup → live**: if the product's own paper experience pushes the rate
