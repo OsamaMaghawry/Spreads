@@ -3,6 +3,7 @@
 One line per change that reached `main`. What a user can now do, in plain
 English. Newest first.
 
+- 2026-12-14 · New blog post: option vega explained — one hypothetical 50 call priced at 30%, 40% and 50% implied volatility across seven expirations, showing vega as dollars per contract per IV point and why it shrinks near expiration; reviewed by seo-editor, desk-editor and compliance-gate first (`093607d0`, published `2f9cd39d`). Same day, search titles and meta descriptions on existing posts were tuned by seo-editor (`bfc5bf3a`, published `741f0992`).
 - 2026-10-06 · New blog post: the diagonal spread explained, with two diagrams comparing it to a calendar spread (`4cef92c`).
 - 2026-09-28 · New blog post: the wheel strategy explained, with two diagrams, and a cross-link from the covered-call post (`9a76e9d`).
 - 2026-09-27 · The Saturday weekly digest no longer goes silent for
