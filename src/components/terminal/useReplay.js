@@ -5,6 +5,7 @@ import { marketOf, nyClock, pxFor, sizeText } from "@/lib/terminal";
 import { playFutures, futuresFigures, noteFill, rebuildChallenge } from "@/lib/futuresPlay";
 import { canOrder, heldContracts, newChallenge } from "@/lib/propRules";
 import { hotkeyOrder } from "@/lib/hotkeys";
+import { STRATEGIES, STRATEGY_IDS, pickedSignals, nextSignal, flowMap } from "@/lib/replayStrategies";
 import { nextDrawn, prevDrawn, nextOpen, candleInHours } from "@/lib/replayHours";
 import { SECOND_STEPS, isSeconds, secDay, secsFromFile, secsBefore, secCandles, nextSecCursor, prevSecCursor, secsBetween } from "@/lib/futuresSecs";
 import {
@@ -287,6 +288,29 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
         if (upTo <= from) break;
       }
       return d;
+    };
+
+    // The minute buyers and sellers the strategies read (the Box fade's
+    // delta): the saved CME trades, a UTC day at a time, read once; never
+    // bought (8 Dec, "No automatic buying"). `missing`: days not saved.
+    const flowCache = new Map();
+    const strategyFlow = async (symbol, from, to) => {
+      const days = [];
+      for (let t = Math.floor(from / DAY) * DAY; t < to; t += DAY) days.push(new Date(t * 1000).toISOString().slice(0, 10));
+      const kept = [];
+      let missing = 0;
+      for (const day of days) {
+        const key = `${symbol}|${day}`;
+        if (!flowCache.has(key)) {
+          const r = await invokeFunction("terminal", { action: "futuresFlow", symbol, day }).catch(() => null);
+          const f = r?.data;
+          if (f && !f.error && f.status !== "later") flowCache.set(key, f.status === "missing" ? null : f);
+          else if (!f || f.error) continue;
+        }
+        const f = flowCache.get(key);
+        if (f) kept.push(f); else if (f === null) missing += 1;
+      }
+      return { flow: flowMap(kept), missing };
     };
 
     const lastPrice = (symbol, cursor = ref.current?.cursor) => {
@@ -786,6 +810,61 @@ export default function useReplay({ accountId, notify, futuresRef = null }) {
             patch({ note: `${dayWords(date)} is before 2016 or not yet in the data: at ${replayClock(t, coin)}.` });
           }
         } catch (e) { if (token === moveSeq) patch({ loading: false, note: e.message }); }
+      },
+
+      // Forward to the next signal of the ticked strategies (14 Dec, the
+      // owner: "whenever the signal shows up, it stops"): the minutes ahead
+      // are read and searched, and the replay goes to the close of the
+      // signal's minute, the first moment it could be seen live. Practice
+      // stops and take-profits fill on the way. Returns the signal, or null.
+      async toSignal(symbolIn, picks) {
+        const r = ref.current;
+        if (!r) return null;
+        const symbol = symbolIn || active.symbol || tracked()[0];
+        if (!symbol) { patch({ note: "Open a chart to look for signals." }); return null; }
+        if (!STRATEGY_IDS.some((id) => picks?.[id]?.on)) { patch({ note: "Tick a strategy first, under Strategies." }); return null; }
+        const token = move();
+        const start = r.cursor;
+        patch({ playing: false, loading: true, note: "Looking for the next signal…" });
+        try {
+          const wantFlow = !!contractOf(symbol) && STRATEGY_IDS.some((id) => picks[id]?.on && STRATEGIES[id].flow);
+          let through = start + 2 * DAY;
+          let noFlow = 0;
+          // Up to two months ahead, two days at a time.
+          for (let k = 0; k < 31; k++) {
+            const d = await ensure(symbol, through);
+            if (token !== moveSeq) return null;
+            if (!d?.ready) throw new Error(d?.error || `No candles for ${symbol}.`);
+            const m = d.minutes.slice(countBefore(d.minutes, start - DAY));
+            const closed = m.filter((b) => b.time + 60 <= d.loadedTo);
+            let flow = null;
+            if (wantFlow) {
+              const got = await strategyFlow(symbol, start - DAY, d.loadedTo);
+              if (token !== moveSeq) return null;
+              flow = got.flow;
+              noFlow = got.missing;
+            }
+            const s = nextSignal(pickedSignals(picks, closed, flow), start);
+            if (s) {
+              const t = s.time + 60;
+              const exits = Object.values(ref.current.book).some((a) => a.qty || a.orders?.length);
+              if (exits || t - start <= 3 * DAY) {
+                await advance(start, t, token);
+                if (token === moveSeq) patch({ moveId: (ref.current?.moveId || 0) + 1, note: null });
+              } else rewind(t);
+              return token === moveSeq ? s : null;
+            }
+            if (d.loadedTo >= latest() - 60) break;
+            through = d.loadedTo + 2 * DAY;
+          }
+          if (token === moveSeq) {
+            patch({ loading: false, note: `No signal ahead${noFlow ? ` (${noFlow} day${noFlow > 1 ? "s" : ""} without saved CME trades: the Box fade needs them)` : ""}. Try another session or strategy.` });
+          }
+          return null;
+        } catch (e) {
+          if (token === moveSeq) patch({ loading: false, note: e.message });
+          return null;
+        }
       },
 
       // One step back: the last candle of the step unit on the active chart

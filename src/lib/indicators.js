@@ -204,7 +204,23 @@ export function volumeProfile(bars, rows = 60, va = 70) {
 // after the London tests: "put this indicator on the chart. Make it as an
 // indicator, so I can try to train myself on it manually").
 export const DVA_SESSIONS = { london: ["03:00", "09:30"], ny: ["09:30", "16:00"], asia: ["18:00", "03:00"], day: ["18:00", "17:00"] };
-const hmMinutes = (s) => { const [h, m] = String(s).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+export const hmMinutes = (s) => { const [h, m] = String(s).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+
+/**
+ * Where moment `t` falls in a session that runs `start`-`end`, New York time:
+ * { key, mins } (which session, minutes since it opened), or null outside it.
+ * The same keys as developingValueArea.
+ * @param {number} t @param {string} start @param {string} end
+ */
+export function sessionSlot(t, start, end) {
+  const S = hmMinutes(start);
+  const len = ((hmMinutes(end) - S + 1440) % 1440) || 1440;
+  const local = t + nyOffset(t);
+  const mins = ((Math.floor(local / 60) % 1440) + 1440) % 1440;
+  const off = (mins - S + 1440) % 1440;
+  if (off >= len) return null;
+  return { key: Math.floor((local - S * 60) / 86400), mins: off };
+}
 
 /**
  * The value area as it builds through a session, candle by candle, from only

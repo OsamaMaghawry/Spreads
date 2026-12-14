@@ -7,7 +7,7 @@ import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import "@/components/terminal/terminal.css";
 import { invokeFunction } from "@/lib/functions";
-import { readWatchlist, cleanWatchlist, withCoinsOnce, cleanWatchlists, activeWatchlist, withActiveSymbols, px, pctText, sizeText, isCrypto, isFutures, marketOf, WATCHLIST_MAX, shareFeed, SHARE_FEEDS } from "@/lib/terminal";
+import { readWatchlist, cleanWatchlist, withCoinsOnce, cleanWatchlists, activeWatchlist, withActiveSymbols, px, pxFor, pctText, sizeText, isCrypto, isFutures, marketOf, WATCHLIST_MAX, shareFeed, SHARE_FEEDS } from "@/lib/terminal";
 import FuturesChallenge, { FUTURES_DEFAULT, cleanFutures, rulesOf, futuresTerms } from "@/components/terminal/FuturesChallenge";
 import { futuresFigures } from "@/lib/futuresPlay";
 import { DEFAULT_LAYOUTS, BREAKPOINTS, COLS, MARGIN, cleanLayouts, rowHeightFor, fromFirstVersion, foldWatch } from "@/lib/terminalLayout";
@@ -37,6 +37,7 @@ import SymbolSearch from "@/components/terminal/SymbolSearch";
 import PhoneTerminal from "@/components/terminal/phone/PhoneTerminal";
 import PhoneReplay from "@/components/terminal/phone/PhoneReplay";
 import { cleanHours } from "@/lib/replayHours";
+import { STRATEGIES, cleanStrategyPicks } from "@/lib/replayStrategies";
 import useAccountSetting from "@/components/terminal/useAccountSetting";
 import { cleanSizes, cleanTicks, sendPlan, orderBlocks } from "@/lib/accountGroup";
 import useTradeLines from "@/components/terminal/useTradeLines";
@@ -143,6 +144,10 @@ export default function Terminal() {
   // the account; the replay reads the terms through a ref.
   // The hours a replay draws (lib/replayHours.js): a screen filter only.
   const [replayHours, setReplayHours] = useAccountSetting("replayhours", { localKey: "terminal.replayhours", initial: () => null, clean: cleanHours });
+  // The strategies the replay shows and stops at (lib/strategies.js; 14 Dec,
+  // the owner: "I need something in the replay saying maybe strategies"):
+  // only inside a replay, never on the live chart.
+  const [replayStrategies, setReplayStrategies] = useAccountSetting("replaystrategies", { localKey: "terminal.replaystrategies", initial: () => cleanStrategyPicks(null), clean: cleanStrategyPicks });
   const [futures, setFutures] = useAccountSetting("futures", { localKey: "terminal.futures", initial: () => FUTURES_DEFAULT, clean: cleanFutures });
   const futuresRef = useRef(null);
   futuresRef.current = futuresTerms(futures);
@@ -782,12 +787,17 @@ session && (
       onAddTarget={(price, size) => replay.addTarget(symbol, price, size)} onRemoveTarget={(id) => replay.removeTarget(symbol, id)}
       gap={session.gap || null} onGapPrice={replay.gapPrice} onGapBuy={replay.gapBuy}
       hours={replayHours} onHours={setReplayHours}
+      strategies={replayStrategies} onStrategies={setReplayStrategies}
+      onNextSignal={async () => {
+        const s = await replay.toSignal(symbol, replayStrategies);
+        if (s) notify({ key: `rsig${s.time}${s.id}`, tone: "ok", title: `${STRATEGIES[s.id].name}: ${s.side > 0 ? "long" : "short"} signal`, detail: `At ${replayClock(s.time + 60, crypto)} (replay). Stop ${pxFor(symbol, s.stop)}, POC ${pxFor(symbol, s.target)}. Nothing is placed for you.` });
+      }}
     />
   )
   );
   const chartPane = (p, i, { onChartAction: own = null, ...extra } = {}) => (
     <PriceChart accountId={accountId} symbol={p.symbol} interval={p.interval} onInterval={paneInterval[i]} listen={listen} fills={fillsBySymbol[p.symbol] || NO_FILLS}
-      replay={replay} replayOn={replaying} replayCursor={session?.cursor ?? null} replayVersion={replayVersion} replayMove={session?.moveId || 0} replayAcct={session?.book[p.symbol] || null} replayHours={replayHours}
+      replay={replay} replayOn={replaying} replayCursor={session?.cursor ?? null} replayVersion={replayVersion} replayMove={session?.moveId || 0} replayAcct={session?.book[p.symbol] || null} replayHours={replayHours} replayStrategies={replayStrategies}
       onReplayButton={replayButton} active={panes.active === i} label={panes.list.length > 1} stockFeed={shares.history} liveSource={shares.live}
       onSearch={() => setChartSearch({ pane: i, initial: "" })} fullView={full || chartFill} gexLines={gexLines} onGexLines={setGexLines}
       onChartAction={(a) => (own ? own(a, p.symbol) : chartAction(a, p.symbol))} alerts={alerts.filter((a) => a.symbol === p.symbol)} {...extra} />

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Play, Pause, ChevronLeft, ChevronRight, RotateCcw, X, History, Save } from "lucide-react";
 import { px, pxFor, isFutures, sizeText, amountToQty } from "@/lib/terminal";
 import { FUTURES } from "../../../supabase/functions/_shared/futuresSpecs.js";
@@ -6,6 +6,7 @@ import useAccountSetting from "@/components/terminal/useAccountSetting";
 import { replayClock, exitOutcome, targetVsStop, stopVsTarget, runnerOf } from "@/lib/replay";
 import { fmtMoney } from "@/lib/format";
 import { HOURS_PRESETS, cleanHours, hoursText } from "@/lib/replayHours";
+import { STRATEGIES, STRATEGY_IDS, SESSION_NAMES, cleanStrategyPicks } from "@/lib/replayStrategies";
 
 // The replay's controls and its practice account, across the top of the
 // chart while a replay runs (lib/replay.js has the rules). Amber throughout,
@@ -187,7 +188,79 @@ function TargetField({ targets, pos, acct, crypto, onAdd, onRemove }) {
   );
 }
 
-export default function ReplayBar({ clock, playing, loading, note, unit, speed, value, acct, price, range = null, symbol, crypto, trades = 0, name = "", savedAt = null, at = "open", onRename, onSave, onPlay, onStep, onStepBack, onRestart, onUnit, onSpeed, onJump, onExit, onTrade, onFlatten, onStop, onAddTarget, onRemoveTarget, gap = null, onGapPrice, onGapBuy, hours = null, onHours = null }) {
+/**
+ * The replay's strategies (lib/strategies.js; 14 Dec, the owner: "I want to
+ * put multiple of strategies and try to find them all on the chart"): tick
+ * any of them to see their signals on the replayed chart, and "Next signal"
+ * jumps to the next one. Nothing is traded for you.
+ */
+export function StrategiesPicker({ picks, onPicks, onNext, busy = false }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => { if (!box.current?.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const p = cleanStrategyPicks(picks);
+  const on = STRATEGY_IDS.filter((id) => p[id].on);
+  const set = (id, patch) => onPicks(cleanStrategyPicks({ ...p, [id]: { ...p[id], ...patch } }));
+  return (
+    <span className="relative flex items-center gap-1" ref={box}>
+      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+        className={`flex items-center gap-1 rounded border px-1.5 py-0.5 ${on.length ? "border-amber-500 bg-white font-semibold" : "border-amber-400 hover:bg-amber-100"}`}>
+        Strategies{on.length ? ` (${on.length})` : ""}
+        {on.map((id) => <span key={id} className="h-2 w-2 rounded-full" style={{ background: STRATEGIES[id].color }} />)}
+      </button>
+      {on.length > 0 && onNext && (
+        <button type="button" onClick={onNext} disabled={busy} title="Plays forward and stops at the close of the next signal's minute, the first moment it could be seen live"
+          className="rounded bg-amber-600 px-1.5 py-0.5 font-semibold text-white hover:bg-amber-700 disabled:opacity-50">Next signal ▸</button>
+      )}
+      {open && (
+        <div role="dialog" aria-label="Strategies" className="absolute left-0 top-full z-50 mt-1 w-80 space-y-2 rounded-md border border-amber-300 bg-white p-2 text-[11px] text-slate-800 shadow-lg">
+          <p className="text-slate-500">Signals are drawn on this replay only, from the minutes already played. Nothing is placed for you.</p>
+          {STRATEGY_IDS.map((id) => {
+            const st = STRATEGIES[id];
+            const q = p[id];
+            return (
+              <div key={id} className="space-y-1 rounded border border-slate-200 p-1.5">
+                <label className="flex items-center gap-1.5 font-semibold">
+                  <input type="checkbox" checked={q.on} onChange={(e) => set(id, { on: e.target.checked })} />
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: st.color }} />
+                  {st.name}
+                </label>
+                <div className="flex flex-wrap items-center gap-1 pl-5">
+                  <select className={field} value={q.sess} onChange={(e) => set(id, { sess: e.target.value })} aria-label={`${st.name} session`}>
+                    {Object.entries(SESSION_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                  {q.sess === "custom" && (
+                    <>
+                      <input type="time" step={60} className={field} value={q.from} onChange={(e) => set(id, { from: e.target.value })} aria-label={`${st.name} from`} />
+                      <span>to</span>
+                      <input type="time" step={60} className={field} value={q.to} onChange={(e) => set(id, { to: e.target.value })} aria-label={`${st.name} to`} />
+                    </>
+                  )}
+                  <span className="text-slate-400">New York time</span>
+                </div>
+                <p className="pl-5 text-slate-500">{st.about}{st.flow ? " Needs the saved CME trades (futures)." : ""}</p>
+              </div>
+            );
+          })}
+          <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={p.lines} onChange={(e) => onPicks(cleanStrategyPicks({ ...p, lines: e.target.checked }))} />
+            Show the last signal's stop and POC lines
+          </label>
+          <p className="text-slate-400">Entries from 2h30 to 5h20 after the session opens (London: 05:30 to 08:20), as tested.</p>
+        </div>
+      )}
+    </span>
+  );
+}
+
+export default function ReplayBar({ clock, playing, loading, note, unit, speed, value, acct, price, range = null, symbol, crypto, trades = 0, name = "", savedAt = null, at = "open", onRename, onSave, onPlay, onStep, onStepBack, onRestart, onUnit, onSpeed, onJump, onExit, onTrade, onFlatten, onStop, onAddTarget, onRemoveTarget, gap = null, onGapPrice, onGapBuy, hours = null, onHours = null, strategies = null, onStrategies = null, onNextSignal = null }) {
   const [qty, setQty] = useState(crypto ? "0.1" : "100");
   // A futures contract trades in whole contracts, never in dollars, with its own size.
   const contract = isFutures(symbol) ? FUTURES[symbol.slice(1)] : null;
@@ -234,6 +307,7 @@ export default function ReplayBar({ clock, playing, loading, note, unit, speed, 
           <select className={field} value={speed} onChange={(e) => onSpeed(Number(e.target.value))} aria-label="Speed">{SPEEDS.map((s) => <option key={s} value={s}>{s} per second</option>)}</select>
         </label>
         {onHours && <HoursPicker hours={hours} onHours={onHours} />}
+        {onStrategies && <StrategiesPicker picks={strategies} onPicks={onStrategies} onNext={onNextSignal} busy={playing || loading} />}
         <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); if (jump) onJump(jump, jumpAt); }}>
           <input type="date" aria-label="Jump to" className={field} value={jump} min="2016-01-04" onChange={(e) => setJump(e.target.value)} />
           <select className={field} value={jumpAt} onChange={(e) => setJumpAt(e.target.value)} aria-label="Jump to the day's open or close">
