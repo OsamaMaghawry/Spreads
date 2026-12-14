@@ -1,6 +1,6 @@
 {
-  "inputs": "459d9bae0e9201ffad28fb8267a627428feccd02cd59838b39de0a8aba6ad744",
-  "png": "79fa667e16b5c698544fb114a2523dc3922d1dfbe0818b62ffb1aaa53a37f620",
+  "inputs": "c16f7a00c572d21ba3d8d3a4268afb2b355f7412d7eb3fee0ca13530cbd03c99",
+  "png": "d9c699b93dd3980d4a9e423f439e612c6151ff114a1c84c588d5ca6af519c66a",
   "title": "Find, Trade & Track Options Positions",
   "description": "A scanner that finds trades based on your rules, orders that work to a fill with your broker, and a book that's really easy to understand and evaluate."
 }
