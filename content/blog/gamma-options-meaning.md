@@ -206,7 +206,7 @@ carrying positive gamma and a short one carrying negative gamma.
 It closes out the [foundations series](/blog/foundations)'s run through the
 sensitivities that sit on a chain row, after [delta](/blog/option-delta-explained),
 [theta](/blog/theta-decay-explained) and the volatility input that
-[vega](/blog/option-vega-explained) prices. What happens in
+[vega](/blog/option-vega-explained), covered later, prices. What happens in
 the account itself [when a short option is
 assigned](/blog/option-assignment-what-happens) is next.
 
