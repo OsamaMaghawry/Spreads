@@ -1,0 +1,35 @@
+<svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Bar chart of the vega of one hypothetical at-the-money XYZ 50 call at 40 percent implied volatility, in dollars per contract for each point of implied volatility, as days to expiration fall: about 11.36 dollars with 120 days left, 9.86 at 90, 8.06 at 60, 5.71 at 30, 3.90 at 14, 2.76 at 7 and 1.04 with one day left.">
+  <rect width="720" height="360" fill="#FFFFFF"/>
+  <text x="360" y="32" font-size="17" font-weight="600" text-anchor="middle" fill="#14151C">Vega per contract, per IV point</text>
+  <line x1="80" y1="290.0" x2="690" y2="290.0" stroke="#E6E8EF" stroke-width="1"/>
+  <text x="70" y="295.0" font-size="13" text-anchor="end" fill="#767B8E">$0</text>
+  <line x1="80" y1="213.3" x2="690" y2="213.3" stroke="#E6E8EF" stroke-width="1"/>
+  <text x="70" y="218.3" font-size="13" text-anchor="end" fill="#767B8E">$4</text>
+  <line x1="80" y1="136.7" x2="690" y2="136.7" stroke="#E6E8EF" stroke-width="1"/>
+  <text x="70" y="141.7" font-size="13" text-anchor="end" fill="#767B8E">$8</text>
+  <line x1="80" y1="60.0" x2="690" y2="60.0" stroke="#E6E8EF" stroke-width="1"/>
+  <text x="70" y="65.0" font-size="13" text-anchor="end" fill="#767B8E">$12</text>
+  <rect x="95.6" y="72.3" width="56" height="217.7" rx="3" fill="#C9CEDC"/>
+  <text x="123.6" y="64.3" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">11.36</text>
+  <text x="123.6" y="312.0" font-size="14" text-anchor="middle" fill="#767B8E">120</text>
+  <rect x="182.7" y="101.0" width="56" height="189.0" rx="3" fill="#C9CEDC"/>
+  <text x="210.7" y="93.0" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">9.86</text>
+  <text x="210.7" y="312.0" font-size="14" text-anchor="middle" fill="#767B8E">90</text>
+  <rect x="269.9" y="135.5" width="56" height="154.5" rx="3" fill="#14151C"/>
+  <text x="297.9" y="127.5" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">8.06</text>
+  <text x="297.9" y="312.0" font-size="14" text-anchor="middle" fill="#767B8E">60</text>
+  <rect x="357.0" y="180.6" width="56" height="109.4" rx="3" fill="#14151C"/>
+  <text x="385.0" y="172.6" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">5.71</text>
+  <text x="385.0" y="312.0" font-size="14" text-anchor="middle" fill="#767B8E">30</text>
+  <rect x="444.1" y="215.2" width="56" height="74.8" rx="3" fill="#C9CEDC"/>
+  <text x="472.1" y="207.2" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">3.90</text>
+  <text x="472.1" y="312.0" font-size="14" text-anchor="middle" fill="#767B8E">14</text>
+  <rect x="531.3" y="237.1" width="56" height="52.9" rx="3" fill="#C9CEDC"/>
+  <text x="559.3" y="229.1" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">2.76</text>
+  <text x="559.3" y="312.0" font-size="14" text-anchor="middle" fill="#767B8E">7</text>
+  <rect x="618.4" y="270.1" width="56" height="19.9" rx="3" fill="#C9CEDC"/>
+  <text x="646.4" y="262.1" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">1.04</text>
+  <text x="646.4" y="312.0" font-size="14" text-anchor="middle" fill="#767B8E">1</text>
+  <line x1="80" y1="290" x2="690" y2="290" stroke="#14151C" stroke-width="1.5"/>
+  <text x="385" y="342" font-size="14" text-anchor="middle" fill="#767B8E">days to expiration</text>
+</svg>

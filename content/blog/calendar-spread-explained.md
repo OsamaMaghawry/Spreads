@@ -86,6 +86,8 @@ Related: a [double calendar spread](/blog/double-calendar-spread) replaces the o
 
 The far call has more time left, so it carries more vega, the price change per point of implied volatility, than the near call. At the start the far leg's vega is about 0.081 per point and the near leg's about 0.057, so the spread is net long about 0.0235 per share, roughly $2.35 per spread for each point. A credit spread keeps both legs on one date, so their vega largely offsets.
 
+Related: [option vega explained](/blog/option-vega-explained) prices these two legs at three implied volatilities and shows why the 60-day leg carries more vega.
+
 When the near leg expires, only the far leg is left, and it carries all of the exposure. Hold XYZ at $50 and move implied volatility on that day:
 
 | Implied volatility at near expiration | Long call, 30 days left | Spread value | Gain vs 0.94 |
