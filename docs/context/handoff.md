@@ -44,8 +44,8 @@ Paper free and Live $29/$290 (`docs/product/pricing.md`).
   - site health at 06:17 UTC.
 - **Other CI:** `content-merge` merges content-only `claude/*` branches into
   `main`, which publishes the blog. `email-digest` sends agent reports.
-- **Staging vs main:** staging is far ahead of main. On 7 Dec, 1,830
-  commits on staging were not on main (20 Nov: 707). Releasing staging to main is the
+- **Staging vs main:** staging is far ahead of main. On 14 Dec, 1,939
+  commits on staging were not on main (7 Dec: 1,830; 20 Nov: 707). Releasing staging to main is the
   owner's decision. The oldest fix waiting for it is the market-clock fix (S1,
   escalated 5 Nov): main still runs the summer clock (re-executed 3 Dec by
   head-of-trading W49). Second date: Thu 24 Dec closes 13:00 ET and Fri 25 Dec
@@ -80,16 +80,24 @@ There is also a personal morning brief at 16:00. Two old Routines are switched
 off.
 
 **What is broken right now:**
-- **The Content Routine failed on 20 Nov** (usage limit reached); it has
-  posted every day since (one post a day on main, 1–7 Dec checked 7 Dec).
+- **The Content Routine left no post on Tue 8 Dec** (no file, no branch;
+  escalated by duty-engineer 9 Dec). Every other day 7–14 Dec has its post
+  on main (checked 14 Dec). Earlier miss: 20 Nov (usage limit).
 - **Site health CI has been red every day since 28 Oct** on a robots.txt
   check that read any `Disallow: /` line as a block on search. Google kept
   indexing (77 of 99). Fixed on staging 7 Dec (`scripts/robotsRules.mjs`);
-  the scheduled job runs main's copy, so it stays red until that reaches main.
+  the scheduled job runs main's copy, so it stays red until that reaches main
+  (still red 8–13 Dec). Staging's own copy was also red on 14 Dec (stale share
+  image and Terms/Privacy PDFs); rebuilt on staging 14 Dec (`cf31ff66`).
+- **The metrics snapshot cron now starts 12–16 hours late** (17:39–22:52 UTC,
+  8–13 Dec), after the 14:52 SEO run, so every SEO daily reads the previous
+  day's snapshot (it says so in its own header). The reality check dispatches
+  it by hand on Mondays; the fix is to have the SEO Routine dispatch
+  `metrics-snapshot.yml` itself when today's file is missing.
 - **The reality check produced nothing on 23 and 30 Nov** (no file on any
-  branch). Resumed 7 Dec.
-- **Agent emails sent from a session do not arrive** (re-checked 7 Dec: SEO
-  daily 6 Dec, this run). CI's `email-digest` does deliver (`{"sent":true}`
+  branch). Ran 7 and 14 Dec.
+- **Agent emails sent from a session do not arrive** (re-checked 14 Dec: still 403 from this
+  session). CI's `email-digest` does deliver (`{"sent":true}`
   4 Dec), and a session can dispatch it with `ref=staging` and `files=`.
   Agent sessions cannot reach the production host that sends them (403 at
   the proxy). The fix is the owner's: allow
@@ -178,15 +186,17 @@ separate app, with nothing in flight.
 
 ## Waiting on the owner
 
-*Re-checked 26 Oct, 2 Nov, 9 Nov, 16 Nov and 7 Dec by the reality check (still no closing evidence; production still 403 from agent sessions): items 1–3 below have no evidence of closure in the repo, and production is unreachable from agent sessions (403 at the proxy), so they cannot be confirmed either way. Treat them as **unresolved, unverified** — the owner's one-word answer closes each. The live ledger of owner items is `docs/ops/queue.md` § Needs owner.*
+*Re-checked 26 Oct, 2 Nov, 9 Nov, 16 Nov, 7 Dec and 14 Dec by the reality check. Item 3 is closed (14 Dec evidence below). Items 1–2 have no evidence of closure in the repo, and production is unreachable from agent sessions (403 at the proxy), so they cannot be confirmed either way. Treat them as **unresolved, unverified** — the owner's one-word answer closes each. The live ledger of owner items is `docs/ops/queue.md` § Needs owner.*
 
 1. `BREVO_API_KEY` → Supabase (Spread) → Edge Functions → Secrets. Alerts are
    recorded but not emailed until this exists.
 2. Supabase → Authentication → SMTP Settings → Brevo SMTP creds (from Brevo's
    **SMTP tab**, not the `xkeysib-` API key), sender `DeltaMint
    <support@deltamint.app>`. Values are in `.github/workflows/auth-config.yml`.
-3. `npx wrangler deploy` — the `noindex` fix for the indexed
-   `/forgot-password` page is committed but NOT live.
+3. ~~`npx wrangler deploy` for the `/forgot-password` `noindex`~~ **Live.**
+   Production site-health run 49165927516 (13 Dec) logged
+   `dashboard noindex: /forgot-password — X-Robots-Tag` ok, and `/` and
+   `/register` the same.
 4. ~~Apply `supabase/migrations/0021_order_attempts.sql` to BOTH projects.~~
    **Done 1 Sep.** Applied to `Spread Staging` first, verified, then to `Spread`.
    Both show 19 columns, 4 indexes, RLS on, 1 policy (`own order attempts
