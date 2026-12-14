@@ -17,6 +17,7 @@ import { flowAt, flowDays, flowOnCandles } from "@/lib/futuresFlow";
 import { MODEL as STATE_MODEL, marketReader, priorLevels, sessionBars } from "@/lib/marketState";
 import { DeltaDots, MarketStateCards, MarketStateLine } from "./MarketStatePanel";
 import { candleInHours, cutToShown, hoursText, inHours } from "@/lib/replayHours";
+import { STRATEGIES, STRATEGY_IDS, pickedSignals, flowMap } from "@/lib/replayStrategies";
 import { SECOND_STEPS, isSeconds, secCandles, secFlow, secDay } from "@/lib/futuresSecs";
 import { liveStore, keepLiveTrade, withLiveTail } from "@/lib/liveFlow";
 import { DrawingLayer } from "./drawingLayer";
@@ -231,7 +232,7 @@ function ChartLegend({ subscribe, read, indicators, onToggle, onRemove, crypto, 
  */
 function PriceChart({
   accountId, symbol, interval, onInterval, listen, fills = [],
-  replay = null, replayOn = false, replayCursor = null, replayVersion = 0, replayMove = 0, replayAcct = null, replayHours = null, onReplayButton = () => {}, active = true, label = false,
+  replay = null, replayOn = false, replayCursor = null, replayVersion = 0, replayMove = 0, replayAcct = null, replayHours = null, replayStrategies = null, onReplayButton = () => {}, active = true, label = false,
   stockFeed = "iex", liveSource = "iex", onSearch = null, fullView = false, gexLines = null, onGexLines = null,
   tradeLines = null, onLineMove = null, phone = false,
   onChartAction = null, alerts = null
@@ -1336,38 +1337,6 @@ function PriceChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The account's fills on this symbol, as arrows on the candle each fell in:
-  // up under the bar for a buy, down over it for a sell.
-  useEffect(() => {
-    const times = timesRef.current;
-    if (!markersRef.current) return;
-    const at = (t) => {
-      let lo = 0;
-      let hi = times.length - 1;
-      if (hi < 0 || t < times[0]) return null;
-      while (lo < hi) {
-        const mid = (lo + hi + 1) >> 1;
-        if (times[mid] <= t) lo = mid;
-        else hi = mid - 1;
-      }
-      return times[lo];
-    };
-    // In a replay, the practice trades instead of the account's.
-    const list = !marks.arrows ? []
-      : replayOn ? (replayAcct?.trades || []).map((t) => ({ side: t.side, qty: t.qty, price: t.price, at: new Date(t.time * 1000).toISOString() })) : fills;
-    const markers = list
-      .map((f) => ({ f, time: at(Math.floor(Date.parse(f.at) / 1000)) }))
-      .filter((x) => x.time !== null)
-      .sort((a, b) => a.time - b.time)
-      .map(({ f, time }) => ({
-        time,
-        position: f.side === "buy" ? "belowBar" : "aboveBar",
-        shape: f.side === "buy" ? "arrowUp" : "arrowDown",
-        color: f.side === "buy" ? "#047857" : "#be123c",
-        text: marks.labels ? `${f.side === "buy" ? "B" : "S"} ${sizeText(f.qty)} @ ${px(f.price)}` : ""
-      }));
-    markersRef.current.setMarkers(markers);
-  }, [fills, state.count, session, replayOn, replayAcct, marks.arrows, marks.labels]);
 
   // ---------- replay ----------
 
@@ -1644,7 +1613,9 @@ function PriceChart({
   const cardsOpen = phone ? phoneCards : stateOpen;
   const stateRoot = contractOf(symbol)?.root || null;
   const stateHere = !!futDays && stateOn;
-  const futWant = flowKinds.length > 0 || stateHere;
+  // The replay's strategies (lib/strategies.js): the Box fade reads the minute delta.
+  const stratOn = replayOn ? STRATEGY_IDS.filter((id) => replayStrategies?.[id]?.on) : [];
+  const futWant = flowKinds.length > 0 || stateHere || (!!futDays && stratOn.some((id) => STRATEGIES[id].flow));
   const [futGot, setFutGot] = useState(0);
   // Every other kept day the chart shows (8 Dec, the owner: "I don't see the
   // delta ... in all prices"): the two weeks before by the minute, further
@@ -1775,6 +1746,83 @@ function PriceChart({
       ...(dva ? [{ ...dva, color: "#8b5cf6", alpha: 0.1, name: "Today's value area" }] : [])
     ]);
   }, [marketState, stateHere]);
+  // The ticked strategies' signals up to the replay's moment, from the
+  // minutes already closed (a signal shows once its minute is over).
+  const stratData = stratOn.length ? replay?.dataFor(symbol) : null;
+  const stratKey = stratOn.map((id) => JSON.stringify(replayStrategies[id])).join("|");
+  const stratSignals = useMemo(() => {
+    if (!stratOn.length || !replayCursor || !stratData?.ready) return [];
+    const m = stratData.minutes || [];
+    let i = m.length;
+    while (i > 0 && m[i - 1].time + 60 > replayCursor) i -= 1;
+    let j = i;
+    // The last five days' signals (a session needs its own start to build from).
+    while (j > 0 && m[j - 1].time >= replayCursor - 5 * 86400) j -= 1;
+    const flow = crypto === "cme" ? flowMap(futFlowList(symbol)) : null;
+    return pickedSignals(replayStrategies, m.slice(j, i), flow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stratKey, replayCursor, stratData, symbol, futGot, replayVersion, crypto]);
+  // The last signal's stop and POC, per strategy, while it is within its session's trading hours.
+  const stratLinesRef = useRef({ series: null, lines: [] });
+  useEffect(() => {
+    const was = stratLinesRef.current;
+    for (const l of was.lines) { try { was.series?.removePriceLine(l); } catch { /* the series is gone */ } }
+    stratLinesRef.current = { series: null, lines: [] };
+    const series = candlesRef.current;
+    if (!series || !stratSignals.length || replayStrategies?.lines === false) return;
+    const want = [];
+    for (const id of STRATEGY_IDS) {
+      const last = [...stratSignals].reverse().find((x) => x.id === id);
+      if (!last || replayCursor - last.time > 3 * 3600) continue;
+      const st = STRATEGIES[id];
+      want.push({ title: `${st.tag} stop`, price: last.stop, color: st.color, lineWidth: 1, lineStyle: LineStyle.Dashed });
+      want.push({ title: `${st.tag} POC`, price: last.target, color: st.color, lineWidth: 1, lineStyle: LineStyle.Dotted });
+    }
+    stratLinesRef.current = { series, lines: want.map((o) => series.createPriceLine({ ...o, axisLabelVisible: true })) };
+  }, [stratSignals, replayStrategies, replayCursor]);
+  // The account's fills on this symbol, as arrows on the candle each fell in:
+  // up under the bar for a buy, down over it for a sell.
+  useEffect(() => {
+    const times = timesRef.current;
+    if (!markersRef.current) return;
+    const at = (t) => {
+      let lo = 0;
+      let hi = times.length - 1;
+      if (hi < 0 || t < times[0]) return null;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (times[mid] <= t) lo = mid;
+        else hi = mid - 1;
+      }
+      return times[lo];
+    };
+    // In a replay, the practice trades instead of the account's.
+    const list = !marks.arrows ? []
+      : replayOn ? (replayAcct?.trades || []).map((t) => ({ side: t.side, qty: t.qty, price: t.price, at: new Date(t.time * 1000).toISOString() })) : fills;
+    const markers = list
+      .map((f) => ({ f, time: at(Math.floor(Date.parse(f.at) / 1000)) }))
+      .filter((x) => x.time !== null)
+      .sort((a, b) => a.time - b.time)
+      .map(({ f, time }) => ({
+        time,
+        position: f.side === "buy" ? "belowBar" : "aboveBar",
+        shape: f.side === "buy" ? "arrowUp" : "arrowDown",
+        color: f.side === "buy" ? "#047857" : "#be123c",
+        text: marks.labels ? `${f.side === "buy" ? "B" : "S"} ${sizeText(f.qty)} @ ${px(f.price)}` : ""
+      }));
+    // The replay's strategy signals, each in its colour, on the candle that holds its minute.
+    const sig = (replayOn ? stratSignals : [])
+      .map((x) => ({ x, time: at(x.time) }))
+      .filter((y) => y.time !== null)
+      .map(({ x, time }) => ({
+        time,
+        position: x.side > 0 ? "belowBar" : "aboveBar",
+        shape: x.side > 0 ? "arrowUp" : "arrowDown",
+        color: STRATEGIES[x.id].color,
+        text: `${STRATEGIES[x.id].tag} ${x.side > 0 ? "▲" : "▼"}`
+      }));
+    markersRef.current.setMarkers([...markers, ...sig].sort((a, b) => a.time - b.time));
+  }, [fills, state.count, session, replayOn, replayAcct, marks.arrows, marks.labels, stratSignals]);
   const futGapPrice = async () => {
     const g = futGap;
     if (!g) return;
