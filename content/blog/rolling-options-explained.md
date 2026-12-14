@@ -1,6 +1,6 @@
 ---
 title: "Rolling options explained: one ticket, two trades"
-search_title: "Rolling Options: How a Roll Works and What It Realizes"
+search_title: "Rolling Options: How to Roll an Option and What It Realizes"
 slug: rolling-options-explained
 excerpt: Rolling a short option means buying it back and selling a later one on the same ticket, and the credit on that ticket is not a profit, because the loss on the closed option has already happened.
 meta_description: "Rolling options: a short call or put is bought back and a later one, or a new strike, sold on one ticket. A worked put roll shows the credit is not a profit."

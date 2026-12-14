@@ -60,7 +60,7 @@ The call prices are assumptions about time value left, not quotes.
 
 Exercising always produces the same number, the full max loss, because the shares settle exactly one width apart. Selling the call and buying back the shares ends with a smaller loss in these figures, because the call still carries time value. At 112 that is $0.75 per share, the difference between the two columns. At 108 the call is out of the money, so exercising it would mean paying 110 for shares trading at 108, while selling it recovers its remaining value.
 
-This is [early exercise](/blog/early-exercise-options) from the holder's side: exercising forfeits extrinsic value, and selling keeps it.
+This is [early exercise](/blog/early-exercise-options) from the holder's side: exercising forfeits extrinsic value, and selling keeps it. Related: [exercise vs sell to close](/blog/exercise-vs-sell-to-close) takes one in-the-money call through both exits, 30 days out and on expiration day.
 
 ## What triggers early assignment on a credit spread
 
