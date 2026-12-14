@@ -1,0 +1,40 @@
+<svg viewBox="0 0 720 290" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Two rows of prices for the hypothetical XYZ 50 call with the stock at 50. The 30-day call costs 1.72 at 30 percent implied volatility, 2.29 at 40 percent and 2.86 at 50 percent, rising 0.57 for each ten points. The 60-day call costs 2.42, 3.23 and 4.04 at the same three levels, rising 0.81 for each ten points.">
+  <rect width="720" height="290" fill="#FFFFFF"/>
+
+  <text x="250" y="40" font-size="14" text-anchor="middle" fill="#767B8E">IV 30%</text>
+  <text x="440" y="40" font-size="14" text-anchor="middle" fill="#767B8E">IV 40%</text>
+  <text x="630" y="40" font-size="14" text-anchor="middle" fill="#767B8E">IV 50%</text>
+
+  <!-- 30-day row -->
+  <text x="30" y="113" font-size="16" font-weight="600" fill="#14151C">30-day</text>
+  <text x="30" y="135" font-size="14" fill="#767B8E">50 call</text>
+  <rect x="195" y="78" width="110" height="64" rx="8" fill="#FFFFFF" stroke="#14151C" stroke-width="2"/>
+  <text x="250" y="117" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">1.72</text>
+  <rect x="385" y="78" width="110" height="64" rx="8" fill="#FFFFFF" stroke="#14151C" stroke-width="2.5"/>
+  <text x="440" y="117" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">2.29</text>
+  <rect x="575" y="78" width="110" height="64" rx="8" fill="#FFFFFF" stroke="#14151C" stroke-width="2"/>
+  <text x="630" y="117" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">2.86</text>
+  <line x1="310" y1="110" x2="370" y2="110" stroke="#2E8B5F" stroke-width="2"/>
+  <polygon points="370,104 381,110 370,116" fill="#2E8B5F"/>
+  <text x="343" y="98" font-size="14" font-weight="600" text-anchor="middle" fill="#2E8B5F">+0.57</text>
+  <line x1="500" y1="110" x2="560" y2="110" stroke="#2E8B5F" stroke-width="2"/>
+  <polygon points="560,104 571,110 560,116" fill="#2E8B5F"/>
+  <text x="533" y="98" font-size="14" font-weight="600" text-anchor="middle" fill="#2E8B5F">+0.57</text>
+
+  <!-- 60-day row -->
+  <text x="30" y="223" font-size="16" font-weight="600" fill="#14151C">60-day</text>
+  <text x="30" y="245" font-size="14" fill="#767B8E">50 call</text>
+  <rect x="195" y="188" width="110" height="64" rx="8" fill="#FFFFFF" stroke="#14151C" stroke-width="2"/>
+  <text x="250" y="227" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">2.42</text>
+  <rect x="385" y="188" width="110" height="64" rx="8" fill="#FFFFFF" stroke="#14151C" stroke-width="2.5"/>
+  <text x="440" y="227" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">3.23</text>
+  <rect x="575" y="188" width="110" height="64" rx="8" fill="#FFFFFF" stroke="#14151C" stroke-width="2"/>
+  <text x="630" y="227" font-size="18" font-weight="600" text-anchor="middle" fill="#14151C">4.04</text>
+  <line x1="310" y1="220" x2="370" y2="220" stroke="#2E8B5F" stroke-width="2"/>
+  <polygon points="370,214 381,220 370,226" fill="#2E8B5F"/>
+  <text x="343" y="208" font-size="14" font-weight="600" text-anchor="middle" fill="#2E8B5F">+0.81</text>
+  <line x1="500" y1="220" x2="560" y2="220" stroke="#2E8B5F" stroke-width="2"/>
+  <polygon points="560,214 571,220 560,226" fill="#2E8B5F"/>
+  <text x="533" y="208" font-size="14" font-weight="600" text-anchor="middle" fill="#2E8B5F">+0.81</text>
+
+</svg>

@@ -91,6 +91,8 @@ extrinsic value left to revalue, so even a large move in implied volatility
 changes that contract's price very little in dollar terms - though what
 extrinsic value remains can still swing hard in percentage terms.
 
+Related: [option vega explained](/blog/option-vega-explained) prices one at-the-money call at three implied volatilities and follows its vega from 120 days to one.
+
 ## Example: one hypothetical chain priced at two volatility levels
 
 Take three calls on the hypothetical 50-strike series used earlier in this
