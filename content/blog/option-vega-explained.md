@@ -78,9 +78,9 @@ That is the same limit [delta](/blog/option-delta-explained) and [gamma](/blog/g
 The contract's vega is positive for calls and puts alike: more priced-in movement makes either option worth more. Which side of the fill the trader is on sets the sign of the position.
 
 - **One long 30-day 50 call.** About +$5.71 per point.
-- **One short 30-day 50 call.** About −$5.71 per point, marked down by the same rise.
-- **A [calendar spread](/blog/calendar-spread-explained) on that strike.** Short the 30-day, long the 60-day: +$8.06 − $5.71 = about +$2.35 per point, net long vega.
-- **A 48/46 [put credit spread](/blog/put-credit-spread-explained) at 30 days, 40%.** Short 48 put (−$5.25), long 46 put (+$4.20): about −$1.05 per point, net short vega.
+- **One short 30-day 50 call.** About -$5.71 per point, marked down by the same rise.
+- **A [calendar spread](/blog/calendar-spread-explained) on that strike.** Short the 30-day, long the 60-day: +$8.06 - $5.71 = about +$2.35 per point, net long vega.
+- **A 48/46 [put credit spread](/blog/put-credit-spread-explained) at 30 days, 40%.** Short 48 put (-$5.25), long 46 put (+$4.20): about -$1.05 per point, net short vega.
 
 Ten of any of these carry ten times the figure. That is the after-the-fill view the [managing posts](/blog/managing) take up: a book of positions on one underlying has one net vega, and a change in implied volatility reaches every line of it at once. The [double calendar](/blog/double-calendar-spread) shows the same addition across four legs.
 
