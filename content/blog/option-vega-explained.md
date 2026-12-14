@@ -3,7 +3,7 @@ title: "Option vega explained: one call priced at three implied volatilities"
 slug: option-vega-explained
 search_title: "Option Vega Explained With Example: Dollars Per IV Point"
 excerpt: Vega is the change in an option's price for one point of implied volatility. Priced on one hypothetical call at three volatilities and seven expirations, it comes out as a dollar figure per contract that shrinks as expiration nears.
-meta_description: "Option vega explained with one worked example: a 50 call priced at 30%, 40% and 50% IV, vega in dollars per contract, and why it falls near expiration."
+meta_description: "Option vega explained with one worked example: a 50 call at 30%, 40% and 50% IV, about $5.71 per contract per point, and why vega falls near expiration."
 author: Osama Safwat Maghawry
 category: foundations
 series_order: 85
@@ -21,7 +21,7 @@ This post adds to the [foundations series](/blog/foundations) after [implied vol
 - **It falls near expiration.** With one day left, the call's vega was about a fifth of its 30-day figure.
 - **The side sets the sign.** A bought option gains when implied volatility rises; a sold one loses.
 
-## One call at three implied volatilities shows what vega counts
+## One call at three implied volatilities shows what vega measures
 
 The example uses the hypothetical XYZ chain from the [calendar spread](/blog/calendar-spread-explained) post: the stock at $50, a Black-Scholes model, no interest rate and no dividend. Every price is the model's estimate per share. Nothing changes between the columns below except the implied volatility fed into the model.
 
