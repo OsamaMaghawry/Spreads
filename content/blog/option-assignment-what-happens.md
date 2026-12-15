@@ -2,8 +2,8 @@
 title: "Option assignment: what happens in your account"
 slug: option-assignment-what-happens
 excerpt: Option assignment is the seller's side of exercise - the option row disappears, shares and cash move at the strike, and you read about it afterwards.
-meta_description: What is option assignment? The seller's side of exercise. Who hands out the notice, why it lands overnight, and what changes in your account.
-search_title: What Is Option Assignment? What Happens to Your Account
+meta_description: "Assigned on a short equity option? 100 shares per contract change hands at the strike, the option row disappears, and you usually find out the next morning."
+search_title: "What Happens When You Get Assigned on an Option?"
 author: Osama Safwat Maghawry
 published_at: 2026-09-21T10:00:00+00:00
 category: foundations
@@ -55,6 +55,8 @@ adjusted to settle what it says.
 Assignment is also one of exactly [three ways a contract leaves your
 account](/blog/what-is-an-options-contract) - alongside closing it and letting
 it expire. It is the only one of the three that somebody else starts.
+
+Related: [exercise vs sell to close](/blog/exercise-vs-sell-to-close) is the holder's side of the same contract, on one in-the-money call taken through both exits.
 
 ## How is it decided which seller gets assigned?
 
