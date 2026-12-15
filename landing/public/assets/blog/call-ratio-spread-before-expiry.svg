@@ -1,7 +1,7 @@
-<svg viewBox="0 0 720 350" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="The same hypothetical 1x2 call ratio spread marked by stock price with 30 days left, 15 days left and at expiration. On the day of the fill it is close to zero near 50 and below zero everywhere above it, about minus $56 with the stock at 54. With 15 days left it shows about plus $38 at 54, and only at expiration does the peak reach plus $349. Above about 58 all three lines lose close to $100 per dollar.">
+<svg viewBox="0 0 720 350" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="The same hypothetical 1x2 call ratio spread marked by stock price with 30 days left, 15 days left and at expiration. On the day of the fill it is close to zero near 50 and below zero everywhere above it, about minus $56 with the stock at 54. With 15 days left it shows about plus $38 at 54, and only at expiration does the peak reach plus $349. Above 54 all three lines fall, the 30-day and 15-day lines below the expiration line, steepening toward its $100 per dollar as the stock rises.">
   <rect width="720" height="350" fill="#FFFFFF"/>
 
-  <text x="360" y="32" font-size="17" font-weight="600" text-anchor="middle" fill="#14151C">The same 1x2, marked before expiration</text>
+  <text x="360" y="32" font-size="17" font-weight="600" text-anchor="middle" fill="#14151C">Hypothetical 1x2 before expiration</text>
   <line x1="90" y1="150.0" x2="680" y2="150.0" stroke="#C9CEDC" stroke-width="1" stroke-dasharray="2 4"/>
   <text x="82" y="155.0" font-size="14" text-anchor="end" fill="#767B8E">$0</text>
   <line x1="267.0" y1="60" x2="267.0" y2="290" stroke="#E2E5EE" stroke-width="1" stroke-dasharray="2 4"/>
