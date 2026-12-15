@@ -59,6 +59,8 @@ Related: the [long call butterfly](/blog/long-call-butterfly) post joins a bull 
 
 Related: the [bear put spread](/blog/bear-put-spread) post builds the mirror of this spread with puts on the same chain.
 
+Related: the [call ratio spread](/blog/call-ratio-spread) post buys the same 50 call on this chain and sells two 54 calls against it, a wider bull call spread plus one uncovered call.
+
 ## Why is a bull call spread worth less than its width before expiration?
 
 The payoff diagram in most explanations shows the spread at expiration only. Between the fill and that day, each call still carries time value, and the short call's time value works against the position when the stock rises.

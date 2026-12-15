@@ -152,6 +152,7 @@ cleared by desk-editor; each topic gets a keywords row before it is written.
 83. Not enough buying power for an options trade: one hypothetical account, five orders against the same free balance, three refused for open shorts and working orders, the approval tier, and a spread legged in; a buy to close that still needs buying power - "not enough buying power for options trade" (managing)
 84. The double calendar spread: a 46 put calendar and a 54 call calendar priced on the series chain for one debit, two hills and a dip at the near expiration, and the long strangle left after it - "double calendar spread options example" (income)
 85. Option vega: one at-the-money call and its 60-day neighbour priced at 30%, 40% and 50% implied volatility on the series chain, vega in dollars per contract per point, and why it falls with the square root of the days left - "option vega explained with example" (foundations)
+86. The call ratio spread: one long 50 call against two short 54 calls on the series chain, the debit, both break-evens and the uncapped side, the peak that forms only at expiration, and the backspread as the same three contracts reversed - "call ratio spread example max loss" (income)
 
 ## Rules a writer keeps hitting
 

@@ -50,6 +50,8 @@ Losing the cover changes three more things:
 
 Related: [short strangle vs iron condor](/blog/short-strangle-vs-iron-condor) sells an uncovered call together with an uncovered put on one hypothetical chain, beside the same strikes with bought wings that cap the loss on each side.
 
+Related: the [call ratio spread](/blog/call-ratio-spread) post adds one uncovered call to a bull call spread on one hypothetical chain, and shows the loss above its upper break-even growing without a cap.
+
 ## How does a covered call or call spread become naked?
 
 Five ordinary trades do it, and none is a decision to sell a naked call. Each is a routine step, taken in an order that leaves the short call alone for a while, or for good.
