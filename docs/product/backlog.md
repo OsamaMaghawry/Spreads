@@ -8,26 +8,49 @@ recorded below, as prominently as additions.
 Every entry carries: the user problem in the user's words, its evidence, the
 smallest test that could disprove it, the kill criterion, and a cost guess.
 
-Last run: **2026-09-01** (vp-product, Tuesday cadence).
+Last run: **2026-12-15** (vp-product, Tuesday cadence). Previous: 2026-09-01.
+
+## Reconciliation, 2026-12-15 — what shipped against this file
+
+**This week (8–15 Dec) shipped no product code.** Every commit on `main` in
+the window is blog content, SEO, metrics snapshots or one brand rule for the
+blog (`a0ade21a`). The last commit touching `src/` or `supabase/` is
+`9e2e7925`, 12 Oct. So nothing below moved this week; what follows is the
+reconciliation this file missed between 1 Sep and today, read from
+`git log origin/main -- src supabase` and the code itself.
+
+| Proposal | Verdict | Evidence |
+| --- | --- | --- |
+| #1 Executable exit cost (quoted width) | **Half-shipped — the wrong half for the incident.** | `daf02826`/`bc972863` (22 Sep) added an *underlying* liquidity sieve to the whole-market universe: shares traded floor (default 1,000,000) and underlying quote width cap (default 1 %), `_shared/universe.ts` `judge()`, exposed in `ScannerConfig.jsx`. It applies only when universe = "Entire market", and it measures the **stock's** quote, not the option legs'. `ResultsTable.jsx` still renders no bid, ask or leg width; the AMD-style exit cost is still invisible at entry. Stays open, re-scoped below |
+| #2 Probability-of-profit column | **Left.** | No POP, probability or IV output anywhere in `src/` or `supabase/functions/` (grep 2026-12-15). Sorts are still RoR / credit / max risk |
+| #3 Record what was scanned | **Half-shipped, from an unexpected side.** | Migration `0059_connector_usage.sql` records every Claude-connector tool call in `connector_calls` (tool, args, ok) — so a `find_trades` scan *run through Claude* leaves its filters behind. A scan run in the app still leaves nothing: no `scan_runs`, `scanEntries` inserts nothing. The results (the half #1 and #2 need) are recorded nowhere |
+| Universe expansion (killed 1 Sep, parked in `ideas.md`) | **Shipped anyway, at the owner's direction.** | `scanUniverse` + `_shared/universe.ts`: "Entire market — filtered below", every active Alpaca `us_equity` (ETFs included, leveraged and inverse funds excluded by name), ceiling 20,000 symbols. Teardown row E8's gap is closed except index options and Canada. Removed from `ideas.md` |
+
+**The number that outranks the table.** The product funnel on 15 Dec
+(`docs/growth/metrics/README.md`): 4 signed up, **0 this week**, 4
+connected, 4 traded, 0 paying. Every person who has signed up has
+connected and traded. Activation is not the constraint on this business
+today; arrivals are. This file ranks by activation, so every proposal in it
+currently scores near zero against what actually limits growth — that is
+why no slot was filled this run, and why none of the three below should be
+built ahead of vp-growth's work. Acquisition is vp-growth's question, not
+this file's; it is stated here so the ranking is not read as urgency.
 
 ## Open proposals
 
-**Three of five slots used.** Two deliberately left empty — this run killed one
-proposal and found that a second's test rested on data that does not exist, so
-the honest state is fewer, better-tested entries, not five.
-
-What changed this run, in one line each:
-
-- **#1 re-scoped and strengthened.** It now has a *real user*, not a
-  constructed one, and the mechanism moved from open interest to quoted
-  width — which is cheaper to measure and is what actually cost the user money.
-- **#2 (was #3) test made cheaper** and given a second kill criterion found in
-  our own `impliedVol` code.
-- **#3 is new** and exists because this run discovered that no scan is
-  recorded anywhere.
-- **Universe demand instrumentation: killed.** See below.
+**Three of five slots used. No additions, no kills this run.** Two slots stay
+empty: no new evidence arrived (no forum quote names a product gap, no
+support conversation, no new owner screenshot in `research/`), and a
+proposal without evidence goes to `ideas.md`, not here.
 
 ### 1. Show the executable exit cost on scan results (quoted width), and let the user floor it
+
+> **Status 2026-12-15: half-shipped, re-scoped.** The underlying-stock half
+> exists (whole-market sieve, 22 Sep). What remains is the option-leg half:
+> show summed leg `ask − bid` per row and let the user cap it. The test below
+> is unchanged and still has not been run — it needs only the owner's paper
+> account and a browser, no deploy. Still the highest-ranked entry because it
+> is the only one with a real user's words behind it.
 
 - **User problem:** *"I could not close my AMD spread. I watched it for five
   minutes with the price on screen sitting right where I wanted, and nothing
@@ -84,6 +107,10 @@ What changed this run, in one line each:
 
 ### 2. Probability-of-profit column and sort
 
+> **Status 2026-12-15: left, unchanged.** Not started. Still constructed
+> evidence only; kill criterion 2 (`impliedVol()` silent 0.25 fallback) still
+> live — the fallback is unchanged in `_shared/optionScan.ts`.
+
 - **User problem:** "The top result is always the spread right next to the
   money — I can't tell which of these I'd actually win." (Still constructed.
   No user has said this; the test below is what checks whether ranking would
@@ -115,6 +142,12 @@ What changed this run, in one line each:
   kill criterion 2 does not fire.
 
 ### 3. Record what was scanned (the measurement three questions need)
+
+> **Status 2026-12-15: half-shipped.** `connector_calls` (migration 0059)
+> already records scans requested through the Claude connector, with their
+> filters. The smallest remaining version is now cheaper: reuse that pattern
+> for `scanEntries` and add the top-ten results. With four users, the data
+> would answer nothing for months — ranked last for that reason as well.
 
 - **User problem:** none. This is not a user-facing proposal and scores zero
   on the ranking criterion. It is here because this run discovered that we
@@ -148,6 +181,13 @@ What changed this run, in one line each:
   effect on activation is zero.
 
 ## Killed
+
+### Universe demand instrumentation — killed 2026-09-01, then shipped 2026-09-22
+
+Recorded for honesty: the kill below was on the *test*, not the feature, and
+the owner had the feature built without the test (`daf02826`, `bc972863`).
+That is his call to make. It is now shipped product, not a proposal, and
+`features.md` row S2 says so.
 
 ### Universe demand instrumentation — killed 2026-09-01
 

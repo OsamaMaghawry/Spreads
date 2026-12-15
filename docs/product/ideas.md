@@ -9,13 +9,7 @@ with a user:
 
 - Alert center in the app (the `positionWatch` alerts table will need a surface)
 - Multi-broker support beyond Alpaca (the positioning doc's admitted biggest gap)
-- Expand scan universe beyond the S&P 500 list in `src/lib/sp500.js` —
-  **returned from the backlog 2026-09-01.** Carries a verified competitor fact
-  (teardown row E8: Barchart sweeps the full optionable US+Canada universe,
-  ETFs and indices included) but no way to test demand: nothing records a scan,
-  and `scan_last_used` keeps one overwritten row per user, not a history. It
-  returns to the backlog when `scan_runs` exists and the number clears the bar,
-  or when a user asks for it in their own words.
+- ~~Expand scan universe beyond the S&P 500 list~~ — **shipped 2026-09-22** ("Entire market", `scanUniverse`), at the owner's direction. Removed from the waiting list; see `backlog.md` reconciliation 2026-12-15.
 - An open-interest / volume floor on scan results, Barchart-style (row E3) —
   parked behind the cheaper width test in backlog #1; needs a new field plumbed
   from Alpaca's `/options/contracts`, where width needs nothing.

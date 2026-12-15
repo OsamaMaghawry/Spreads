@@ -154,6 +154,29 @@ dump (`dumpBrokerFeed`, migration 0024 on staging); last-active stamping via
 a security-definer RPC. `oauthDiag` is reachable by any signed-in user —
 handed to systems-engineer.
 
+## Changes since the 2 Sep walk — reconciled 2026-12-15
+
+Not a full re-walk; read from `git log origin/main -- src supabase` (last
+product commit `9e2e7925`, 12 Oct; nothing since) and the files named. Rows
+above that these change are corrected here rather than in place, so the
+September table stays readable as the baseline.
+
+| # | Change | Where | Live | Call |
+| --- | --- | --- | --- | --- |
+| S2 → | Universe adds **"Entire market — filtered below"**: every active Alpaca US equity, ETFs included, up to 20,000 symbols, swept eight batches at a time. Leveraged and inverse funds dropped by name. Indices and Canada still absent | `scanUniverse/index.ts`, `_shared/universe.ts`, `ScannerConfig.jsx` | main (22 Sep) | FREE |
+| S4 → | Whole-market sieve filters: price band (default $5–$100), shares traded (default 1M, judged on the busier of today and the last full session), underlying quote width (default 1 %), capital per contract as % of equity. **Still no option-leg volume, OI, bid-ask or IV filter** | `_shared/universe.ts` `judge()` | main | FREE |
+| S3, T1, A5 | Were `staging` on 2 Sep; all on `main` | — | main | as above |
+| S16 | Screener renamed **Strategy Scanner** everywhere a user reads it | `8a51f951`, `aeb0f55f` | main (14 Sep) | — |
+| T21 | Save any ticket for later (opens and exits), reopens in the real ticket, never sends on its own | `0051`–`0053_saved_orders*`, `3b04795e`, `0084d356` | main (14 Sep) | FREE |
+| T22 | Fractional quantities to nine decimals; a closing order capped at what is held | `813e849e`, `2578cddf` | main (14 Sep) | FREE |
+| C9 | Alpaca's authorization disclosure shown inside DeltaMint before the redirect | `c6f07b8b` | main (24 Sep) | FREE |
+| X1 | **Claude connector**, read-only: accounts, positions as grouped, trade history, the Scanner, one chain. Three independent read-only locks | `supabase/functions/mcp/`, migrations 0058/0059, `docs/product/connector.md` | main (9 Oct) — production needs the owner to switch on its OAuth server | Undecided — see `pricing.md` §1 |
+| X2 | Eight free public calculators (credit spread, iron condor, CSP, covered call, roll, expected move, early assignment, annualised return), no login | `landing/public/tools/` | main (12 Oct) | FREE — acquisition, not product |
+| D1 | Weekly account email per connected account, opt-out link that works | migrations 0036/0039/0049, `weeklyDigest` | main | FREE |
+| M1 | **Demo mode + paper-only**: production runs on paper; a live account is watch-only and excluded from every scheduled read | migrations 0035, 0040 | main, seeded ON | — governs everything "PAID on live" above |
+| — | Second broker: SnapTrade and Tradier exist as owner-only lab probes, not user-facing | `lab.js`, `docs/product/broker-apis.md` | lab | one broker, still |
+| W6 | Unchanged: the watch still emails one global recipient | `watch_settings` | main | NOT YET SELLABLE |
+
 ## What this inventory says about packaging
 
 - Everything that activates a user — screening, connecting, placing and

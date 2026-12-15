@@ -8,6 +8,33 @@ Admin and the page ships through the normal release path.
 Supersedes the 1 Sep pitch ("The Nineteen Dollar Case"). What changed, and
 why, is in §3.
 
+## 0. Update, 2026-12-15 — facts only, no decision reopened
+
+Nothing moved the number. $29 / $290 stands. What changed underneath it:
+
+- **The pricing page no longer exists.** `landing/public/pricing/` was
+  removed on 12 Sep (`95b03b76`, "no prices on the site") when demo mode
+  went in. Decision 1 below is therefore settled by removal; the two-tier
+  copy in §2 is what ships when the owner turns prices back on.
+- **Billing code exists, nothing is charged.** `createCheckoutSession`
+  sells one plan, `live`, with a 7-day trial; the amount lives in Stripe.
+  Production runs paper-only (migrations 0035, 0040), so the Live tier has
+  nothing to sell until the broker approves live trading. 0 paying.
+- **Decision 3's "30 days free" is superseded** by the owner's 24 Sep
+  7-day instruction (quoted in §2). Not a new decision — the list below
+  predates it.
+- **Paper tier copy is now understated.** §2 says "put spreads, call spreads
+  and iron condors across the S&P 500 or your own list". The free Scanner
+  now also does cash-secured puts, covered calls and the Wheel, across the
+  entire US market. Update the copy when the page returns.
+- **One new item with no tier: the Claude connector** (read-only, shipped
+  9 Oct). Recommendation: **free on both tiers.** Alpaca's own MCP server
+  gives Claude the account, positions and order entry for nothing
+  (`positioning.md`, December section), so a price on ours would charge for
+  the part the broker gives away. It is an acquisition surface, like the
+  calculators. Not urgent — no page shows prices — so this goes to the
+  Friday board, not to the owner's inbox.
+
 ## 1. Current state
 
 - **No billing exists.** No Stripe code, no plan column, no subscription

@@ -15,6 +15,49 @@ not what makes an OAuth app function — see `compliance.md` — so a competitor
 running the flow proves only that their app is published. Treat their approval
 status as unknown.
 
+## What changed, December 2026 (vp-product, 2026-12-15)
+
+Re-read against the product as shipped (`docs/product/features.md`,
+"Changes since the 2 Sep walk") and against what the named competitors now
+publish. Three facts moved; nothing below this section has been re-verified
+beyond what is stated here.
+
+1. **The brokers now ship AI connectors themselves, so ours is not a
+   differentiator by existing.** Alpaca published an official MCP server on
+   20 Nov 2025 covering market data, positions, P/L **and order entry,
+   change and cancel**, usable from Claude, ChatGPT and others — **verified**,
+   fetched from `alpaca.markets/blog/introducing-official-mcp-server-…`
+   2026-12-15. Tradier, TradeStation, tastytrade and Interactive Brokers
+   each publish one too (**reported**, WebSearch 2026-12-15, vendor pages
+   not fetched). Our connector (shipped 9 Oct) is read-only and cannot place
+   anything. What it does that the broker's cannot: it hands Claude
+   positions **already grouped into structures by order provenance**,
+   rebuilt trade history, and our Scanner. That is the same "after the fill"
+   claim this file already makes, reached through a chat window — market it
+   as that, never as "AI access to your account", which Alpaca gives away.
+2. **The universe gap to Barchart is mostly closed.** Teardown row E8
+   (Barchart sweeps the full optionable US + Canada universe, ETFs and
+   indices) stood against our 500-name S&P list. Since 22 Sep the Scanner
+   sweeps every active US equity on Alpaca, ETFs included, leveraged and
+   inverse funds excluded. Still absent: index options and Canada. This does
+   not change the "Opportunity screening — commodity" verdict below; it
+   removes a reason to lose a comparison, it does not create one to win it.
+3. **Tiblio's Alpaca link is now unconfirmed.** This file says Tiblio
+   connects to Alpaca by OAuth. A December search found Tiblio sources
+   naming only Tradier (a Tradier press release on commission-free trading
+   for Tiblio users; one review saying Tiblio works only with Tradier) and
+   two prices ($34.95/mo and "from $49.99/mo"). `tiblio.com` is still 403 at
+   the proxy, so neither side can be settled from here. Treat "Tiblio on
+   Alpaca" as **reported, disputed** until the owner screenshots its broker
+   list into `docs/product/research/`. If it is Tradier-only, "two
+   competitors on our broker" becomes one (Puthouse, itself unverified) —
+   which is a smaller pond argument, not a moat.
+
+Unchanged and still true: one broker for users (SnapTrade and Tradier are
+owner-only lab probes), no data archive, end-of-session assignment
+de-risking **not yet built**, and every user-facing "live" feature is
+currently behind demo mode / paper-only.
+
 ## The market, honestly sized
 
 There is no measurable "multi-leg options strategies market"; nobody clears or
