@@ -1,7 +1,7 @@
 ---
 title: "Adjusting an iron condor: what rolling the tested wing does to credit and max loss"
 slug: adjust-iron-condor
-search_title: "Adjust an Iron Condor: Close or Roll the Tested Side"
+search_title: "Iron Condor Adjustments: Close or Roll the Tested Side"
 excerpt: When one wing of an iron condor is tested, closing it or rolling it are new trades at today's prices. Each one changes the credit and the maximum loss, and neither erases the loss already on the wing.
 meta_description: "Adjust a tested iron condor: close the wing or roll it down. The new credit, max loss and break-evens on one hypothetical trade, and the loss that stays."
 author: Osama Safwat Maghawry

@@ -3,7 +3,7 @@ title: "Tail risk hedge cost: what always being hedged adds up to"
 slug: tail-risk-hedge-cost
 excerpt: A permanent hedge pays its premium every quarter and collects in only some falls, so its cost is best read over a full year, not one crash.
 meta_description: "Tail risk hedge cost on one hypothetical lot: $480 of puts in a calm year, dearer puts after a crash, and a slow slide where the hedge adds to the loss."
-search_title: "Tail risk hedge cost: what a year of puts costs and pays"
+search_title: "Tail Risk Hedge Cost: What a Year of Protective Puts Costs"
 author: Osama Safwat Maghawry
 category: hedging
 series_order: 37
