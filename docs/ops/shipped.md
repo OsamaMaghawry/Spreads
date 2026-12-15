@@ -3,6 +3,7 @@
 One line per change that reached `main`. What a user can now do, in plain
 English. Newest first.
 
+- 2026-12-15 · New blog post: the call ratio spread (1x2) with a worked example — max loss, both break-evens, the uncovered-call tail, and the backspread as the reverse — with two diagrams, linked from the bull call spread and naked call posts (`abd01a1`, published `725e53e`). Search titles and meta descriptions revised on the option-assignment, iron-condor-adjustment and tail-hedge posts, plus a link to the limit-order-not-filling post (`4e499df`, published `efaa492`).
 - 2026-10-06 · New blog post: the diagonal spread explained, with two diagrams comparing it to a calendar spread (`4cef92c`).
 - 2026-09-28 · New blog post: the wheel strategy explained, with two diagrams, and a cross-link from the covered-call post (`9a76e9d`).
 - 2026-09-27 · The Saturday weekly digest no longer goes silent for

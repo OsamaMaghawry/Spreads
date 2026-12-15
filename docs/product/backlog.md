@@ -10,6 +10,10 @@ smallest test that could disprove it, the kill criterion, and a cost guess.
 
 Last run: **2026-09-01** (vp-product, Tuesday cadence).
 
+End-of-day reconcile 2026-12-15: nothing that shipped to `main` today touches
+any proposal (content, SEO and ops only). All three still open, none shipped or
+half-shipped. The ranking itself is 15 weeks old — see `daily/2026-12-15.md`.
+
 ## Open proposals
 
 **Three of five slots used.** Two deliberately left empty — this run killed one
