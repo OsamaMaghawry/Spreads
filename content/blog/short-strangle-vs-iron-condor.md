@@ -107,6 +107,8 @@ ceiling, which is the case the [naked call risk post](/blog/naked-call-risk)
 takes apart. None of this says which shape anyone ought to hold, only where
 each one stops.
 
+Related: a [jade lizard](/blog/jade-lizard) sells the same 48 put and 52 call at these bids and adds a long 53 call to cap the call side, priced on the same hypothetical chain.
+
 ## Short strangle buying power: a formula that moves with the stock
 
 The condor's reserve usually follows its payoff: the width less the whole
