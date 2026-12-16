@@ -14,7 +14,7 @@ A **jade lizard** is a short out-of-the-money put combined with a short out-of-t
 
 This [income](/blog/income) post prices one hypothetical jade lizard on the XYZ chain used across the series, follows it to expiration at every price, and then sets the rule beside what it leaves out. It describes how the structure behaves and does not suggest anyone trade it.
 
-**Key Takeaways:**
+## Key takeaways
 
 - **It is three legs, one credit.** A short put, a short call and a long call above the short call.
 - **The upside rule is arithmetic.** Credit larger than call spread width means no loss above the call strikes at expiration, before fees.

@@ -12,7 +12,7 @@ tags: credit spread, closing early, expiration, max loss, buy to close
 
 **Closing a credit spread early** means buying the spread back before expiration, at a price lower than the credit you received. Holding means leaving both legs open until the options expire, are exercised or are assigned. The two are not a choice between good and bad. They trade a smaller result that is fixed today for a larger one that depends on where the stock finishes, and the arithmetic of that trade is the same on every spread.
 
-Key Takeaways:
+## Key takeaways
 
 - **Closing fixes the result.** Once the spread is bought back, nothing the stock does afterwards changes it.
 - **The credit is earned unevenly.** Much of it can be gone from the spread's price well before expiration, especially if the stock moves away from the short strike, and if the spread is held, the max loss is the same as on day one.
@@ -99,7 +99,7 @@ The end of a spread's life is where holding and closing differ most in kind. Bef
 
 Put plainly, closing early turns an open-ended question into a settled one, and holding keeps the question open for the sake of the remaining credit. A spread that has been closed carries none of these. One that is held through expiration may carry all of them, or none, depending on where the stock finishes. The arithmetic above prices the dollars; this list is about the situations that surround them.
 
-## FAQ
+## Frequently asked questions
 
 **Is there a correct time to close?** No rule is correct for every spread. Rules of thumb exist, but they are conventions rather than mechanics, and the example above is built to show the arithmetic they rest on, not to endorse any of them.
 

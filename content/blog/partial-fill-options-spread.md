@@ -14,7 +14,7 @@ A **partial fill** on an options spread happens when an order for several spread
 
 This post sits in the [After the fill](/blog/managing) series, which is about what a position needs once it exists. It builds on [what a put credit spread is](/blog/put-credit-spread-explained) and on [the maximum loss of a credit spread](/blog/credit-spread-max-loss), and uses one hypothetical order throughout.
 
-Key Takeaways:
+## Key takeaways
 
 - **A partial fill is two things at once.** A smaller position that is already live, and a working order that may or may not fill later.
 - **Credit and risk scale with the filled quantity.** Four filled spreads carry four spreads' credit, max loss and collateral, nothing more.
@@ -87,7 +87,7 @@ The practical effect is that a position stays in a half-built state, and the usu
 - **Treat each fill's price as its own lot.** If the position is later closed early, [as in closing early versus holding](/blog/close-credit-spread-early-or-hold), the total realized result equals what the blended price across the fills implies, and on a rolled position [the rolling post](/blog/rolling-options-explained) shows what the credit has to carry.
 - **Count the collateral by fills.** A filled position ties up buying power, and at many brokers a working order does too, which is easy to lose track of with many positions, as in [managing many positions at once](/blog/managing-multiple-option-positions).
 
-## FAQ
+## Frequently asked questions
 
 **Does a partial fill mean the order failed?** No. The part that filled is a real position at the agreed price. The order is simply not finished.
 
@@ -101,6 +101,6 @@ The practical effect is that a position stays in a half-built state, and the usu
 
 A partial fill splits an order into a position and a promise. The position is exactly the quantity that traded, with its credit, maximum loss and collateral scaled to that number. The promise is whatever is still working, and at many brokers it keeps reserving buying power until it fills or is cancelled. Cancelling, waiting or repricing each leave the account in a different state, and the arithmetic above shows what each state holds.
 
-Read next: [an options limit order that is not filling](/blog/options-limit-order-not-filling), on what walking the price of the unfilled part costs.
+Related: [an options limit order that is not filling](/blog/options-limit-order-not-filling), on what walking the price of the unfilled part costs.
 
 All figures on this page are hypothetical and are there to show the mechanics. This post is educational and is not investment advice.

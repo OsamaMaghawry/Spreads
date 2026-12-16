@@ -14,7 +14,7 @@ A **naked call**, or uncovered call, is a short call option with neither 100 sha
 
 This post closes the [After the fill](/blog/managing) series. It builds on the [covered call](/blog/covered-call-explained) and the [call credit spread](/blog/call-credit-spread-explained), and reuses their hypothetical XYZ chain to show mechanics, not results.
 
-Key Takeaways:
+## Key takeaways
 
 - **Cover is a pairing.** The same call is covered or naked depending on what else the account holds.
 - **The cover can leave first.** A share sale or a long call closed or expired leaves the short call alone.

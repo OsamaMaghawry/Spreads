@@ -14,7 +14,7 @@ A **double calendar spread** is two calendar spreads opened together: a put cale
 
 This post continues the [income series](/blog/income) from [the calendar spread](/blog/calendar-spread-explained), on the same hypothetical XYZ chain. It prices one double calendar, draws its payoff at the near expiration, and follows the position past that date. It describes how the structure behaves and does not suggest anyone open one.
 
-**Key Takeaways:**
+## Key takeaways
 
 - **It is a debit.** Both far options cost more than the near options sold, and in this model the debit paid is the most the position can lose while all four legs are held.
 - **The payoff has two hills.** Each calendar peaks at its own strike, so between the strikes the line dips instead of peaking.

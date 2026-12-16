@@ -14,7 +14,7 @@ An **options position alert** is a notification that fires when a condition on a
 
 This post sits in the [After the fill](/blog/managing) series. It builds on [managing multiple option positions](/blog/managing-multiple-option-positions), which sorted a book by days left and the cushion to the short strike, and turns that sort into conditions. One hypothetical put spread runs through it, invented to show the mechanics; it describes no result.
 
-Key Takeaways:
+## Key takeaways
 
 - **Alert on state, not on wiggle.** The conditions that matter are the ones after which the position behaves differently: a short strike crossed, a date passed, a leg gone.
 - **Dates are known at the fill.** Expiration, the earnings report and an ex-dividend date can be written down the day the order fills. They need a calendar entry, not a price watcher.

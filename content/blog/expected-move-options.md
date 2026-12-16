@@ -14,7 +14,7 @@ The **expected move** is the range the options market prices a stock to move wit
 
 This [foundations](/blog/foundations) post works all three on one hypothetical chain, after [implied volatility](/blog/implied-volatility-options-explained) and [how to read an option chain](/blog/how-to-read-an-option-chain). The [expected move calculator](/tools/expected-move-calculator) gives readings 1 and 2 below; it does not compute the shortcuts.
 
-Key Takeaways:
+## Key takeaways
 
 - **The formula is price x IV x the square root of time.** It gives one standard deviation either way.
 - **The straddle is smaller than that move.** It prices the average move, about 0.8 of one standard deviation.

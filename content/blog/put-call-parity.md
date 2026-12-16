@@ -14,7 +14,7 @@ tags: put-call parity, synthetic long stock, option pricing, interest rates, fou
 
 This [foundations](/blog/foundations) post reads parity off one hypothetical chain, quote by quote, after the [call and put from both sides](/blog/call-vs-put-option-explained) and [how to read an option chain](/blog/how-to-read-an-option-chain).
 
-Key Takeaways:
+## Key takeaways
 
 - **The formula is C - P = S - PV(K).** Call minus put equals the stock minus the discounted strike.
 - **The gap is interest.** At the money, call minus put is roughly the interest on the strike.
