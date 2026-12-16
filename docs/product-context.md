@@ -340,13 +340,13 @@ Binding for every post, foundations first and the rest as they are rewritten.
 - **Definition in the first sentence.** The term, bolded, defined plainly. No
   preamble, no scene-setting. A reader who reads only sentence one has the
   definition.
-- **Key Takeaways** near the top: 3–5 standalone bullets. A reader who reads
+- **Key takeaways** (the H2 `## Key takeaways`) near the top: 3–5 standalone bullets. A reader who reads
   only the box gets the article.
 - **Plain question headings** — "How does a call option work?" Not clever.
 - **Paragraphs of 2–3 sentences.** Split anything longer.
 - **One worked example**, labelled, with arithmetic the reader can check.
 - **A table** wherever two things are compared.
-- **FAQ** (3–4 real beginner questions) and **The Bottom Line** to close.
+- **Frequently asked questions** (3–4 real beginner questions) and **The bottom line** to close, both H2s as written in the W50 rule.
 - **900–1,200 words**, hard ceiling 1,300. If it will not fit, it is two
   posts. For scale, the 2,143-word `credit-spread-max-loss` is what this rule
   exists to prevent.
@@ -532,6 +532,13 @@ pages at `deltamint.app` and `dashboard.deltamint.app`.
 
 - **(proposed)** A blog section heading is exactly `## Key takeaways`, `## Frequently asked questions` or `## The bottom line`, with no clause after a colon; the point goes in the section's first sentence.
 - **(proposed)** "take-profit" is hyphenated in every Terminal string, server notes included; on the chart handles the pair abbreviates as `SL` and `TP` (the owner's own words, "TP & SL"), the one sanctioned use of "SL".
+
+### Rules added by the audit (proposed, 2026-W51)
+
+- **(proposed)** A blog post's pointer line to a sibling post starts `Related:`, never `Read next:` or `See also:`.
+- **(proposed)** A post's key takeaways and FAQ are never a bold or plain label line and never `## FAQ`; they are the H2s in the W50 rule.
+- **(proposed)** In the Terminal, a market regime (trending, mean-reverting, random, momentum) is a market state under the W46 rule: it takes neutral or blue, never emerald or rose, which stay for buy/sell and gain/loss.
+- **(proposed)** A new diagram's `<text>` words are counted before publish (cap 15); assumptions and sentences go to the caption.
 
 ---
 
