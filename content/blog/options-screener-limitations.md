@@ -16,7 +16,7 @@ None of this makes a screen wrong. It answers a narrow question exactly: which c
 
 This post closes the [measuring](/blog/measuring) series. It builds on [how to read an option chain](/blog/how-to-read-an-option-chain), which covers the columns a screen draws from, and on [peak capital at risk](/blog/capital-at-risk-options-portfolio), which covers the part a screen leaves out.
 
-Key Takeaways:
+## Key takeaways
 
 - **A screen reads one snapshot.** Before the open, it can be hours old.
 - **A credit at the mid is not a fill.** On wide quotes the market pays less.

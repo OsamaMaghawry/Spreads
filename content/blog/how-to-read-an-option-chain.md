@@ -49,7 +49,7 @@ where a stock will go; this post does not make it. Here, volume is used
 only to tell whether a row has traded today, and open interest is not read
 at all.
 
-Read next: [open interest vs volume in options](/blog/open-interest-vs-volume-options)
+Related: [open interest vs volume in options](/blog/open-interest-vs-volume-options)
 reads both columns on one row, and what they do and do not say about a fill.
 
 ## Example: one hypothetical XYZ chain across two expirations

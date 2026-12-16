@@ -14,7 +14,7 @@ A **call ratio spread** buys one call and sells more calls than it buys, commonl
 
 This [income](/blog/income) post prices one hypothetical 1x2 on the XYZ chain used across the series, follows it to expiration and back to the day of the fill, and then sets it beside the call backspread, the same three contracts with every side reversed. Some pages use "ratio spread" for both, which can make their max-loss figures look inconsistent. It describes how the structures behave and does not suggest anyone trade either.
 
-**Key Takeaways:**
+## Key takeaways
 
 - **It is a spread plus one naked call.** The second short call has nothing behind it.
 - **The loss is small on one side and open on the other.** The debit below the long strike; no limit above the upper break-even.

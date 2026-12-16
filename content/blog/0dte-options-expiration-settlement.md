@@ -14,7 +14,7 @@ tags: 0dte, expiration, cash settlement, index options, assignment
 
 That last part is where two positions that look identical on a screen stop being identical. This [managing](/blog/managing) post follows one hypothetical same-day put spread through the close twice, once on a cash-settled index and once on a share-settled fund that tracks it, into what each account holds the next morning. The general rules are in [what happens at options expiration](/blog/what-happens-options-expiration).
 
-Key Takeaways:
+## Key takeaways
 
 - **A 0DTE option is just an option on its last day.** It settles by the contract's own rules.
 - **Most broad index options settle in cash.** An in-the-money contract becomes a cash debit or credit, and the account holds nothing afterwards.

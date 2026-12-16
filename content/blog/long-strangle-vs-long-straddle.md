@@ -16,7 +16,7 @@ The usual comparison prices the two on separate made-up premiums and stops at ex
 
 It belongs to the [foundations](/blog/foundations) series and builds on [long straddle break-even](/blog/long-straddle-break-even), which works the straddle alone on the same chain.
 
-Key Takeaways:
+## Key takeaways
 
 - **The strangle costs about half as much.** 1.84 against 3.49 at the ask.
 - **Its expiration break-evens sit further out.** 46.16 and 53.84, against 46.51 and 53.49.

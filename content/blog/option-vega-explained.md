@@ -14,7 +14,7 @@ tags: vega, implied volatility, option greeks, time to expiration, foundations
 
 This post adds to the [foundations series](/blog/foundations) after [implied volatility explained](/blog/implied-volatility-options-explained), which introduced vega in a paragraph. Here it gets a worked example of its own: one hypothetical at-the-money call and its 60-day neighbour, each priced at three implied volatilities, then the same call followed from 120 days to one. It describes how the number behaves and does not suggest anyone trade on it.
 
-**Key Takeaways:**
+## Key takeaways
 
 - **Vega is dollars per point.** Multiply the per-share figure by 100 for one contract.
 - **More days, more vega.** The 60-day call carried about 1.4 times the 30-day call's vega.

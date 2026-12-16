@@ -16,7 +16,7 @@ That formula is the expiration picture. Before expiration the same straddle has 
 
 This [foundations](/blog/foundations) post builds one straddle on the hypothetical XYZ chain from [expected move from options](/blog/expected-move-options), where the same 50 straddle was read as a range. Here it is read as a position.
 
-Key Takeaways:
+## Key takeaways
 
 - **Two long options, one debit.** A call and a put at one strike and one expiration.
 - **Break-evens at expiration are strike plus or minus the debit.** On the example, 46.57 and 53.43.

@@ -14,7 +14,7 @@ tags: iron condor, adjustment, rolling, max loss, credit spread
 
 This post continues from [iron condor explained](/blog/iron-condor-explained) and uses the same hypothetical position, so the starting numbers are the ones from that post. It sits in the [After the fill](/blog/managing) series, which is about what a position needs once it exists.
 
-Key Takeaways:
+## Key takeaways
 
 - **An adjustment is a new trade.** It is filled at today's bids and asks, not at the prices of the original trade, and it can only be judged by what the position looks like afterward.
 - **The loss on the tested wing is already there.** Closing or rolling it makes that loss realized. It does not remove it.
@@ -108,7 +108,7 @@ If the stock later reaches the long strike on a spread, the same two states appl
 
 Related: [short strangle vs iron condor](/blog/short-strangle-vs-iron-condor) sells the same 48 put and 52 call with and without the bought wings, and shows the loss the wings cap on each side.
 
-## FAQ
+## Frequently asked questions
 
 **Does adjusting an iron condor reduce the risk?** It moves the risk. Rolling the tested wing away from the stock widens the range where the position makes money and also raises the maximum loss, because the credit that was spent no longer offsets it.
 

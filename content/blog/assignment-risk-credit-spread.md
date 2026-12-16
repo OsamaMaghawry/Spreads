@@ -12,7 +12,7 @@ tags: assignment, credit spread, short leg, early exercise, risk
 
 **Assignment risk on a credit spread** is the chance that the person holding the option you sold uses it, so that you must buy or sell 100 shares at the strike per contract. Only the short leg can be assigned. The long leg is a right you own, so nobody can exercise it against you. That one-sided fact is why a defined-risk position can wake up as a stock position, and why the long leg does not close anything unless you act on it.
 
-Key Takeaways:
+## Key takeaways
 
 - **One leg is exposed.** The option you sold carries the obligation; the option you bought only caps the loss.
 - **Assignment arrives overnight.** The notice usually shows up before the next open, with the shares already in the account.
@@ -100,7 +100,7 @@ Not the worst case: the loss is still capped at $380 for as long as the long cal
 
 None of this is a view on whether to hold a spread. With many spreads open, which short legs are close to the money, and how many days are left on each, is the question [managing multiple option positions](/blog/managing-multiple-option-positions) is built around.
 
-## FAQ
+## Frequently asked questions
 
 **Is the long leg assigned too?** No. Only the option you sold can be assigned. The long leg is yours to exercise, sell or let expire.
 

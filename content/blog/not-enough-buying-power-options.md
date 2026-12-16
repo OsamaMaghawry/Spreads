@@ -14,7 +14,7 @@ An options order refused for **not enough buying power** is one the broker has c
 
 That is why a refusal often arrives in an account that looks well funded. This [after-the-fill](/blog/managing) post walks one hypothetical account through five orders and shows which are refused and why. It builds on [the options buying power requirement](/blog/options-buying-power-requirement), which sets out what each structure holds, and on [options approval levels](/blog/options-approval-levels), which covers the other check an order meets at entry.
 
-**Key Takeaways:**
+## Key takeaways
 
 - **Buying power is not cash.** It is what is left after open positions and working orders have taken their share.
 - **Working orders count.** Many brokers hold an unfilled opening order's requirement as if it had filled.
@@ -87,7 +87,7 @@ Three situations bring an account to that point:
 
 Some brokers then route the close as one multi-leg order, or ask for another position to be closed first; the exact rule is the broker's own policy.
 
-The DeltaMint dashboard shows each connected account's buying power as the broker reported it at the last sync, beside the open positions and their total risk: spreads at their defined maximum loss, and single-leg positions such as a cash-secured put at a defined adverse move. The buying power figure is the broker's, not a DeltaMint calculation.
+The DeltaMint Dashboard shows each connected account's buying power as the broker reported it at the last sync, beside the open positions and their total risk: spreads at their defined maximum loss, and single-leg positions such as a cash-secured put at a defined adverse move. The buying power figure is the broker's, not a DeltaMint calculation.
 
 ## Frequently asked questions
 

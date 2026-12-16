@@ -16,7 +16,7 @@ The difference matters because the same collateral gets used more than once. A s
 
 This post continues the [measuring](/blog/measuring) series after [what a closed-position record has to contain](/blog/options-trade-record-realized-pl), and builds on [return on risk against return on capital](/blog/return-on-risk-vs-return-on-capital), which sets one position's max loss as its denominator. Here the question moves from one position to a whole book.
 
-Key Takeaways:
+## Key takeaways
 
 - **One position's capital at risk is its max loss.** On a vertical credit spread that is width less credit, times 100, times contracts.
 - **A book's capital at risk is a peak.** It is the largest running total of max losses open at the same time.
@@ -97,6 +97,6 @@ A spread counts at (width - credit) × 100 × contracts, a short option with no 
 
 In the worked example, five spreads with $1,600 of max loss between them never had more than $900 open at once, and the largest of them alone was $400. The figure that describes the account is the $900, read from the timeline on the days it happened. Later posts in the [measuring series](/blog/measuring) use that peak where a book's result needs a denominator.
 
-Read next: [why an options win rate is misleading](/blog/options-win-rate-misleading), on what a count of winning trades leaves out.
+Related: [why an options win rate is misleading](/blog/options-win-rate-misleading), on what a count of winning trades leaves out.
 
 All figures on this page are hypothetical and are there to show the mechanics. This post is educational and is not investment advice.

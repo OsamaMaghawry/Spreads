@@ -14,7 +14,7 @@ An **options approval level** is the set of option trades a broker permits in on
 
 This [foundations](/blog/foundations) post places five positions from one hypothetical XYZ chain on a common ladder of tiers, including the [covered call](/blog/covered-call-explained), [cash-secured put](/blog/cash-secured-put-explained) and [put credit spread](/blog/put-credit-spread-explained) already priced on it.
 
-Key Takeaways:
+## Key takeaways
 
 - **Approval is per account.** Two accounts held by one person can carry different levels.
 - **Tiers follow the cover.** Shares or cash, then the premium paid, then a long leg, then nothing.

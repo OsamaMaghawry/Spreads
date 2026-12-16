@@ -14,7 +14,7 @@ An **options limit order that is not filling** is an order resting at a price no
 
 This post sits in the [After the fill](/blog/managing) series. It builds on [what a bid-ask spread costs on an option](/blog/options-bid-ask-spread) and on [the maximum loss of a credit spread](/blog/credit-spread-max-loss), and it uses one hypothetical order throughout.
 
-Key Takeaways:
+## Key takeaways
 
 - **A limit is a ceiling or a floor, not a request.** It fills only when another participant will trade at that price or better.
 - **The mid is arithmetic.** Nobody has to be quoting it, so an order there can wait indefinitely.
@@ -95,7 +95,7 @@ Three things in that example are general rather than particular to it:
 - **The natural is a price for the displayed size only.** A ten-lot can be larger than what is shown, in which case even the natural may not fill all of it at once.
 - **The fill is the record.** The spread's cost basis is 0.56, not 0.60 and not whatever the mid shows later.
 
-## FAQ
+## Frequently asked questions
 
 **Where is an options limit order on a spread usually priced?** Anywhere between the natural and the far price, and the choice is the trader's: it trades price against time. The mid sits halfway between the two sides, but nobody has agreed to trade there.
 

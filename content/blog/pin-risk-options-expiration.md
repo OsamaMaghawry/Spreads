@@ -14,7 +14,7 @@ tags: pin risk, expiration, assignment, credit spread, managing
 
 The rules behind it, exercise by exception at one cent in the money and the instruction cutoff, are in [what happens at options expiration](/blog/what-happens-options-expiration). This [managing](/blog/managing) post follows one hypothetical spread that closes exactly on its short strike, from Friday's close to each account it can wake up to on Monday.
 
-Key Takeaways:
+## Key takeaways
 
 - **On the strike, there is no automatic answer.** The holder decides after the close, until the broker's cutoff.
 - **The option stops trading at 4:00 p.m.** The stock does not, and its after-hours price is what the holder sees.

@@ -12,7 +12,7 @@ tags: credit spread, in the money, assignment, max loss, closing
 
 **A credit spread in the money** is a spread whose short option has gone through its strike: the stock is below the short strike on a put credit spread, or above it on a call credit spread. As the stock moves further through that strike, the result at expiration shifts from a kept credit toward a loss with a ceiling. The position has two distinct states from there, partly in the money and fully in the money, and the dollars, the assignment risk and the cost of leaving are different in each.
 
-Key Takeaways:
+## Key takeaways
 
 - **There are two states, not one.** With only the short leg in the money the loss still depends on the stock. At expiration, with both legs in the money, the result is the max loss.
 - **Max loss is a ceiling, not a forecast.** Reaching it is the worst case for the spread, and the position can sit anywhere between full credit and that ceiling.
@@ -93,7 +93,7 @@ The two states look alike on a position screen, where both are a red number. The
 
 With many spreads open, that check fails by omission; the wider problem is in [managing multiple option positions](/blog/managing-multiple-option-positions). Rolling to a later date changes the credit and the max loss as well as the date, and is covered in [rolling options](/blog/rolling-options-explained).
 
-## FAQ
+## Frequently asked questions
 
 **Is a spread at max loss lost for good?** Not necessarily. If the stock recovers above the long strike before expiration, the long put loses value and the spread's loss begins to shrink. The result is final once the position is closed or expires.
 
