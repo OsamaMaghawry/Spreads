@@ -3,6 +3,9 @@
 One line per change that reached `main`. What a user can now do, in plain
 English. Newest first.
 
+- 2026-12-16 · New blog post: the jade lizard, in the income series, with its credit-versus-width diagram, reviewed by seo-editor, desk-editor and compliance-gate (`48a0c818`, published `b1752c3e`).
+- 2026-12-16 · Blog posts read one way throughout: "Key takeaways" is a heading in all 26 posts that had it, "FAQ" sections are titled "Frequently asked questions", and "Read next:" pointers say "Related:". Links unchanged (`74dcc5fe`, published `fe7bbd89`).
+- 2026-12-16 · Search: the expiration post has a new search title and meta description, the strike-by-delta post has its own search title, and a link to the not-enough-buying-power post was added. Article text unchanged (`d445afdd`, published `1706a398`).
 - 2026-10-06 · New blog post: the diagonal spread explained, with two diagrams comparing it to a calendar spread (`4cef92c`).
 - 2026-09-28 · New blog post: the wheel strategy explained, with two diagrams, and a cross-link from the covered-call post (`9a76e9d`).
 - 2026-09-27 · The Saturday weekly digest no longer goes silent for

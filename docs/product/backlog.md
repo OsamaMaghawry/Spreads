@@ -10,6 +10,8 @@ smallest test that could disprove it, the kill criterion, and a cost guess.
 
 Last run: **2026-09-01** (vp-product, Tuesday cadence).
 
+End-of-day reconcile **2026-12-16**: nothing that shipped to `main` today (a blog post, blog wording, search titles) touches the screener. #1, #2 and #3 stay open, unshipped and unchanged. Checked: no commit today on `main` touches `src/`, `supabase/` or `_shared/optionScan.ts`.
+
 ## Open proposals
 
 **Three of five slots used.** Two deliberately left empty — this run killed one
