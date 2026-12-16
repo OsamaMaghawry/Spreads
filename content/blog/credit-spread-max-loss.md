@@ -118,6 +118,8 @@ the losing case arrives - only about what is posted while you wait to find out.
 
 Related: [capital at risk in an options portfolio](/blog/capital-at-risk-options-portfolio) works out how much of that total was open at once for a book whose spreads open and close on different days.
 
+Related: [not enough buying power for an options trade](/blog/not-enough-buying-power-options) shows one spread held at its width less its credit when sent as one order, and its short leg held on its own, as a cash-secured put in the example account, when sent alone.
+
 ## Before expiration the cap is a boundary, not your current profit and loss
 
 The payoff diagram describes one instant - the last one. Every day until then,
