@@ -136,7 +136,7 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
           <Note>{s.phase[1]}. {s.day}.</Note>
         </Card>
       </>)}
-      <div title="Every readout uses only the minutes already played. The odds are past frequencies from 135 NQ sessions (Jun–Dec 2026), not promises."><Note>Odds are past frequencies, not promises.</Note></div>
+      <div title="Every readout uses only the minutes already played. The odds are past frequencies from 135 NQ sessions (Jun to Dec 2026), not promises."><Note>Odds are past frequencies, not promises.</Note></div>
     </div>
   );
 }
@@ -158,7 +158,7 @@ export function DeltaDots({ dots }) {
           <span className="mt-0.5 text-[9px] font-medium text-slate-500">{d.name}</span>
         </div>
       ))}
-      <span className="ml-1 self-center text-[10px] font-semibold tabular-nums" style={{ color: buy > sell ? TONE.buy : sell > buy ? TONE.sell : TONE.flat }}>{buy}–{sell}</span>
+      <span className="ml-1 self-center text-[10px] font-semibold tabular-nums" style={{ color: buy > sell ? TONE.buy : sell > buy ? TONE.sell : TONE.flat }}>{buy} to {sell}</span>
     </div>
   );
 }

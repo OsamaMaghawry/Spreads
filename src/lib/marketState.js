@@ -322,7 +322,7 @@ export function marketReader(B, L) {
       if (!d) {
         let hi = -Infinity, lo = Infinity;
         for (let i = Math.max(0, j - 14); i <= j; i++) { hi = Math.max(hi, B[i].h); lo = Math.min(lo, B[i].l); }
-        return note("flat", `No change: balanced, range ${fmt(lo)}–${fmt(hi)}.`);
+        return note("flat", `No change: balanced, range ${fmt(lo)} to ${fmt(hi)}.`);
       }
       const lv = d > 0 ? sup : res;
       return note(d > 0 ? "buy" : "sell", `No change: ${sideName(d).toLowerCase()} ${s.strength === "full" ? "in control" : "gaining control"} (${pts(c.move)} pts/15m).${lv ? ` Key level ${lvTxt(lv)}.` : ""}`);
@@ -410,7 +410,7 @@ export function marketReader(B, L) {
       day = up && dn ? "Both sides of the first hour broken: rotation day"
         : up ? (x.c > ibH ? "Trend day up so far: above the first hour's range" : "Broke up, now back inside: failed breakout")
           : dn ? (x.c < ibL ? "Trend day down so far: below the first hour's range" : "Broke down, now back inside: failed breakdown")
-            : `Inside the first hour's range (${fmt(ibL)}–${fmt(ibH)})`;
+            : `Inside the first hour's range (${fmt(ibL)} to ${fmt(ibH)})`;
     } else if (x.m < 570 || x.m >= 1020) day = "Day type is read in New York hours";
     // Agreement: which side the readouts favour.
     const votes = tf.map((c) => (Math.abs(c.score) > 0.2 ? sign(c.score) : 0));
