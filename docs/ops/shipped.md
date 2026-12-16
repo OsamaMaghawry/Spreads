@@ -746,3 +746,4 @@ English. Newest first.
 - 2026-12-13 · (staging) Indicator settings: a number outside its range now moves to the nearest end of the range and the window says so. Before, it silently went back to the default (`6d9f9dbc`).
 - 2026-12-14 · (staging) The share image and the Terms and Privacy PDFs were rebuilt to match their pages. No page text changed (`cf31ff66`).
 - 2026-12-14 · (staging) Terminal, futures replay: a strategies picker. Box fade and Failed break signals show on the replay chart in their own colours, for London, New York, Tokyo or custom session hours, and "Next signal" plays forward and stops at the next one. Nothing is placed automatically (`064b0916`).
+- 2026-12-16 · (staging) Terminal market-state panel: ranges now read "lo to hi" instead of using an en dash, in the balanced-range note, the first hour's range, the buy/sell dot count and the sessions tooltip. Wording only; no number changed (`9f360c14`).
