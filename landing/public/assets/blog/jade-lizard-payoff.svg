@@ -1,0 +1,27 @@
+<svg viewBox="0 0 720 350" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Expiration payoff of one hypothetical jade lizard on XYZ: short one 48 put, short one 52 call and long one 53 call for a 1.56 credit. It keeps the full $156 between 48 and 52, falls to plus $56 at 53 and stays there at any higher price, and below 48 loses a dollar a share for every dollar lower, crossing zero at 46.44. A dashed line shows the 48 put sold alone for 1.33, which crosses zero at 46.67 and runs $23 below the jade lizard on the downside.">
+  <rect width="720" height="350" fill="#FFFFFF"/>
+
+  <text x="360" y="32" font-size="17" font-weight="600" text-anchor="middle" fill="#14151C">Hypothetical jade lizard at expiration</text>
+  <line x1="90" y1="120.0" x2="680" y2="120.0" stroke="#C9CEDC" stroke-width="1" stroke-dasharray="2 4"/>
+  <text x="82" y="125.0" font-size="14" text-anchor="end" fill="#767B8E">$0</text>
+  <line x1="311.3" y1="56" x2="311.3" y2="290" stroke="#E2E5EE" stroke-width="1" stroke-dasharray="2 4"/>
+  <text x="311.3" y="312" font-size="14" text-anchor="middle" fill="#14151C">48</text>
+  <line x1="458.8" y1="56" x2="458.8" y2="290" stroke="#E2E5EE" stroke-width="1" stroke-dasharray="2 4"/>
+  <text x="452.8" y="312" font-size="14" text-anchor="middle" fill="#14151C">52</text>
+  <line x1="495.6" y1="56" x2="495.6" y2="290" stroke="#E2E5EE" stroke-width="1" stroke-dasharray="2 4"/>
+  <text x="501.6" y="312" font-size="14" text-anchor="middle" fill="#14151C">53</text>
+  <text x="680" y="336" font-size="14" text-anchor="end" fill="#767B8E">stock price →</text>
+
+  <path d="M90.0 279.8 L253.7 120.0 L90.0 120.0 Z" fill="#FBE7EB"/>
+  <path d="M90.0 279.8 L253.7 120.0" fill="none" stroke="#B4485C" stroke-width="3"/>
+  <path d="M253.7 120.0 L311.3 63.8 L458.8 63.8 L495.6 99.8 L680.0 99.8 L680.0 120.0 Z" fill="#DFF1E7"/>
+  <path d="M253.7 120.0 L311.3 63.8 L458.8 63.8 L495.6 99.8 L680.0 99.8" fill="none" stroke="#2E8B5F" stroke-width="3" stroke-linejoin="round"/>
+
+  <path d="M90.0 288.1 L262.2 120.0 L311.3 72.1 L680.0 72.1" fill="none" stroke="#767B8E" stroke-width="2" stroke-dasharray="6 5"/>
+
+  <text x="385.0" y="52.0" font-size="15" font-weight="600" text-anchor="middle" fill="#2E8B5F">+$156</text>
+  <text x="590.0" y="113.0" font-size="15" font-weight="600" text-anchor="middle" fill="#2E8B5F">+$56</text>
+  <text x="675.0" y="62.0" font-size="14" text-anchor="end" fill="#767B8E">48 put alone</text>
+  <circle cx="253.7" cy="120.0" r="4" fill="#FFFFFF" stroke="#14151C" stroke-width="1.5"/>
+  <text x="243.7" y="110.0" font-size="14" text-anchor="end" fill="#14151C">46.44</text>
+</svg>
