@@ -463,3 +463,29 @@ export function marketReader(B, L) {
   };
   return { at, ribbon, levels, size: N, flowSeen };
 }
+
+const signedPts = (x) => `${x >= 0 ? "+" : ""}${Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/**
+ * The Pressure note and the Absorption card's words for a reading `s` from
+ * marketReader().at(). Without order flow, buy/sell imbalance is zero from
+ * zeros, not from a balanced tape, so neither card gives a flow verdict.
+ */
+export function flowCards(s) {
+  const c15 = s.c15;
+  const price = `price ${signedPts(s.c5.move)} pts`;
+  if (!s.flowSeen) {
+    return {
+      pressure: `No order flow: who is hitting harder is not read; ${price}`,
+      absorption: { title: "Not read", text: "No order flow: absorption and exhaustion are not read", warn: false },
+    };
+  }
+  return {
+    pressure: `Last 5 min: ${Math.abs(s.c5.imb) < 0.03 ? "both sides hitting about equally" : `${s.c5.imb > 0 ? "buyers" : "sellers"} hitting harder`}, ${(Math.abs(s.c5.imb) * 100).toFixed(0)}% net; ${price}`,
+    absorption: {
+      title: c15.absorbed ? s.label : s.exh ? s.exh.title : "None right now",
+      text: c15.absorbed ? `Heavy ${c15.pusher.toLowerCase()} but price ${signedPts(c15.move)} pts in 15 min` : s.exh ? s.exh.text : "Effort and result agree",
+      warn: Boolean(c15.absorbed || s.exh),
+    },
+  };
+}

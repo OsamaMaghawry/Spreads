@@ -1,6 +1,7 @@
 // The futures replay's market state (lib/marketState.js): a state line over
 // the chart and, beside it (on a phone, over it on a tap), the readouts.
 import { useState } from "react";
+import { flowCards } from "../../lib/marketState.js";
 
 const TONE = { buy: "#059669", sell: "#e11d48", warn: "#d97706", flat: "#94a3b8" };
 const toneOf = (c) => (c.absorbed ? "warn" : c.kind);
@@ -57,6 +58,7 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
   if (!s) return null;
   const { c15, shift: so, watch } = s;
   const mw = Math.abs(c15.score) * 50;
+  const fc = flowCards(s);
   const lean = s.flowSeen ? null : <Note>The odds and control need the session's CME trades; only saved days have them.</Note>;
   return (
     <div className={`flex flex-col gap-1.5 overflow-y-auto bg-slate-50 p-2 ${phone ? "absolute inset-0 z-30" : "w-72 shrink-0 border-l border-slate-200"}`}>
@@ -119,11 +121,11 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
       {more && (<>
         <Card title="Pressure">
           <Big>{s.prWord}: {s.pressure.toFixed(1)}× normal volume</Big>
-          <Note>Last 5 min: {Math.abs(s.c5.imb) < 0.03 ? "both sides hitting about equally" : `${s.c5.imb > 0 ? "buyers" : "sellers"} hitting harder`}, {(Math.abs(s.c5.imb) * 100).toFixed(0)}% net; price {signed(s.c5.move)} pts</Note>
+          <Note>{fc.pressure}</Note>
         </Card>
         <Card title="Absorption and exhaustion">
-          <Big color={c15.absorbed || s.exh ? TONE.warn : undefined}>{c15.absorbed ? s.label : s.exh ? s.exh.title : "None right now"}</Big>
-          <Note>{c15.absorbed ? `Heavy ${c15.pusher.toLowerCase()} but price ${signed(c15.move)} pts in 15 min` : s.exh ? s.exh.text : "Effort and result agree"}</Note>
+          <Big color={fc.absorption.warn ? TONE.warn : undefined}>{fc.absorption.title}</Big>
+          <Note>{fc.absorption.text}</Note>
         </Card>
         <Card title="Trapped traders">
           <Big color={s.trap ? TONE.warn : undefined}>{s.trap ? `${s.trap.side} trapped ${s.trap.side === "Buyers" ? "above" : "below"} ${fmt(s.trap.price)}` : "None in the last hour"}</Big>

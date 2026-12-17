@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { marketReader, phase, priorLevels, sessionBars } from "./marketState.js";
+import { flowCards, marketReader, phase, priorLevels, sessionBars } from "./marketState.js";
 
 // 18 Nov 2026 09:30 New York (EST) = 14:30 UTC.
 const OPEN = Date.UTC(2026, 10, 18, 14, 30) / 1000;
@@ -312,4 +312,26 @@ test("priorLevels: no volume gives no value area", () => {
   assert.equal(r.at().value, null);
   assert.ok(r.levels().every(([, p]) => Number.isFinite(p)));
   assert.ok([r.at().above, r.at().below].every((x) => !x || Number.isFinite(x[1])));
+});
+
+// W51 F2 sibling: with no flow, the Pressure card said "both sides hitting
+// about equally, 0% net" and the Absorption card "None right now / Effort and
+// result agree" — flow verdicts read from zeros, not from a balanced tape.
+test("without flow the pressure and absorption cards say flow was not read", () => {
+  const s = marketReader(session(OPEN, 40, (i) => ({ c: 100 + i * 2, b: 0, s: 0 })), null).at();
+  assert.equal(s.flowSeen, false);
+  const r = flowCards(s);
+  assert.match(r.pressure, /^No order flow: who is hitting harder is not read; price \+/);
+  assert.equal(r.absorption.title, "Not read");
+  assert.equal(r.absorption.text, "No order flow: absorption and exhaustion are not read");
+  assert.equal(r.absorption.warn, false);
+});
+
+test("with flow the pressure and absorption cards keep their readings", () => {
+  const s = marketReader(session(OPEN, 40, () => ({ c: 100, b: 50, s: 50 })), null).at();
+  assert.equal(s.flowSeen, true);
+  const r = flowCards(s);
+  assert.match(r.pressure, /^Last 5 min: both sides hitting about equally, 0% net; price /);
+  assert.equal(r.absorption.title, "None right now");
+  assert.equal(r.absorption.text, "Effort and result agree");
 });
