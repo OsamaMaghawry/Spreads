@@ -1,0 +1,24 @@
+<svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="One hypothetical XYZ 48 put sold for 1.33 has a single expiration payoff whether it is held cash-secured or naked: plus $133 at or above 48, zero at 46.67, minus $667 at 40, falling a dollar a share for every dollar lower. Beside it, two bars show what the same contract holds: $4,800 of reserved cash when cash-secured, and an illustrative $933 margin requirement when held naked.">
+  <rect width="720" height="360" fill="#FFFFFF"/>
+  <text x="360" y="32" font-size="17" font-weight="600" text-anchor="middle" fill="#14151C">Same payoff, different collateral</text>
+  <line x1="70" y1="125.6" x2="420" y2="125.6" stroke="#C9CEDC" stroke-width="1" stroke-dasharray="2 4"/>
+  <text x="62" y="130.6" font-size="14" text-anchor="end" fill="#767B8E">$0</text>
+  <line x1="270.0" y1="60" x2="270.0" y2="320" stroke="#E2E5EE" stroke-width="1" stroke-dasharray="2 4"/>
+  <text x="270.0" y="342" font-size="14" text-anchor="middle" fill="#14151C">48</text>
+  <text x="70.0" y="342" font-size="14" text-anchor="middle" fill="#14151C">40</text>
+  <path d="M70.0 310.8 L236.8 125.6 L70.0 125.6 Z" fill="#FBE7EB"/>
+  <path d="M70.0 310.8 L236.8 125.6" fill="none" stroke="#B4485C" stroke-width="3"/>
+  <path d="M236.8 125.6 L270.0 88.6 L420.0 88.6 L420.0 125.6 Z" fill="#DFF1E7"/>
+  <path d="M236.8 125.6 L270.0 88.6 L420.0 88.6" fill="none" stroke="#2E8B5F" stroke-width="3" stroke-linejoin="round"/>
+  <text x="345.0" y="78.6" font-size="15" font-weight="600" text-anchor="middle" fill="#2E8B5F">+$133</text>
+  <text x="78.0" y="314.8" font-size="15" font-weight="600" text-anchor="start" fill="#B4485C">-$667</text>
+  <circle cx="236.8" cy="125.6" r="4" fill="#FFFFFF" stroke="#14151C" stroke-width="1.5"/>
+  <text x="226.8" y="115.6" font-size="14" text-anchor="end" fill="#14151C">46.67</text>
+  <line x1="480" y1="320" x2="690" y2="320" stroke="#C9CEDC" stroke-width="1"/>
+  <rect x="500" y="90.0" width="64" height="230.0" fill="#E2E5EE" stroke="#767B8E" stroke-width="1.5"/>
+  <text x="532" y="80.0" font-size="15" font-weight="600" text-anchor="middle" fill="#14151C">$4,800</text>
+  <text x="532" y="342" font-size="14" text-anchor="middle" fill="#767B8E">Cash-secured</text>
+  <rect x="610" y="275.3" width="64" height="44.7" fill="#E2E5EE" stroke="#767B8E" stroke-width="1.5"/>
+  <text x="642" y="265.3" font-size="15" font-weight="600" text-anchor="middle" fill="#14151C">$933</text>
+  <text x="642" y="342" font-size="14" text-anchor="middle" fill="#767B8E">Naked</text>
+</svg>

@@ -1,0 +1,23 @@
+<svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Requirement for one hypothetical short XYZ 48 put with 29 days left, against XYZ prices from 40 to 54. Held cash-secured it stays flat at $4,800 at every price. Held naked under an illustrative exchange minimum it rises as the stock falls: about $524 at 54, $935 at 50 the morning after the sale, and $1,469 at 42 after a gap, still well below the cash-secured line.">
+  <rect width="720" height="360" fill="#FFFFFF"/>
+  <text x="360" y="32" font-size="17" font-weight="600" text-anchor="middle" fill="#14151C">Requirement against XYZ price</text>
+  <line x1="90" y1="300" x2="680" y2="300" stroke="#C9CEDC" stroke-width="1"/>
+  <text x="82" y="305" font-size="14" text-anchor="end" fill="#767B8E">$0</text>
+  <line x1="174.3" y1="56" x2="174.3" y2="300" stroke="#E2E5EE" stroke-width="1" stroke-dasharray="2 4"/>
+  <text x="90" y="322" font-size="14" text-anchor="middle" fill="#14151C">40</text>
+  <text x="174.3" y="322" font-size="14" text-anchor="middle" fill="#14151C">42</text>
+  <line x1="427.1" y1="56" x2="427.1" y2="300" stroke="#E2E5EE" stroke-width="1" stroke-dasharray="2 4"/>
+  <text x="427.1" y="322" font-size="14" text-anchor="middle" fill="#14151C">48</text>
+  <line x1="511.4" y1="56" x2="511.4" y2="300" stroke="#E2E5EE" stroke-width="1" stroke-dasharray="2 4"/>
+  <text x="511.4" y="322" font-size="14" text-anchor="middle" fill="#14151C">50</text>
+  <line x1="680.0" y1="56" x2="680.0" y2="300" stroke="#E2E5EE" stroke-width="1" stroke-dasharray="2 4"/>
+  <text x="680.0" y="322" font-size="14" text-anchor="middle" fill="#14151C">54</text>
+  <path d="M90 69.6 L680 69.6" fill="none" stroke="#767B8E" stroke-width="3"/>
+  <text x="675" y="59.6" font-size="15" font-weight="600" text-anchor="end" fill="#14151C">Cash-secured $4,800</text>
+  <path d="M90.0 222.7 L100.5 223.6 L111.1 224.4 L121.6 225.3 L132.1 226.2 L142.7 227.0 L153.2 227.8 L163.8 228.7 L174.3 229.5 L184.8 230.3 L195.4 231.1 L205.9 231.8 L216.4 232.6 L227.0 233.3 L237.5 234.0 L248.0 234.7 L258.6 235.4 L269.1 236.1 L279.6 236.7 L290.2 237.4 L300.7 238.0 L311.2 238.6 L321.8 239.1 L332.3 239.7 L342.9 240.2 L353.4 240.7 L363.9 241.2 L374.5 241.6 L385.0 242.1 L395.5 242.5 L406.1 242.9 L416.6 243.2 L427.1 243.6 L437.7 245.1 L448.2 246.6 L458.8 248.1 L469.3 249.5 L479.8 251.0 L490.4 252.4 L500.9 253.8 L511.4 255.1 L522.0 256.5 L532.5 257.8 L543.0 259.2 L553.6 260.5 L564.1 261.7 L574.6 263.0 L585.2 264.3 L595.7 265.5 L606.2 266.7 L616.8 267.9 L627.3 269.1 L637.9 270.3 L648.4 271.4 L658.9 272.6 L669.5 273.7 L680.0 274.9" fill="none" stroke="#B4485C" stroke-width="3" stroke-linejoin="round"/>
+  <text x="675.0" y="262.9" font-size="15" font-weight="600" text-anchor="end" fill="#B4485C">Naked</text>
+  <circle cx="511.4" cy="255.1" r="5" fill="#FFFFFF" stroke="#14151C" stroke-width="1.5"/>
+  <text x="519.4" y="243.1" font-size="14" text-anchor="start" fill="#14151C">$935</text>
+  <circle cx="174.3" cy="229.5" r="5" fill="#FFFFFF" stroke="#14151C" stroke-width="1.5"/>
+  <text x="182.3" y="217.5" font-size="14" text-anchor="start" fill="#14151C">$1,469</text>
+</svg>

@@ -173,6 +173,8 @@ Related: [put-call parity explained with an option chain](/blog/put-call-parity)
 
 Related: [covered call vs cash-secured put](/blog/covered-call-vs-cash-secured-put) puts the two side by side on that strike, with the dividend, collateral, fills and assignment route the payoff graph leaves out.
 
+Related: [naked put vs cash-secured put](/blog/naked-put-vs-cash-secured-put) holds one 48 put both ways on one account: the same payoff, a fixed cash reserve against a margin requirement that moves, and what a gap below the strike does to each.
+
 ## Frequently asked questions
 
 - **Is the premium kept if a cash-secured put is assigned?** Yes; it was paid at the fill, before assignment is even possible.
