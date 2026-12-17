@@ -112,6 +112,8 @@ How the account carries that exposure is a broker's formula, not a fixed number:
 - **Buying power.** Held with cash behind it the put ties up close to $4,800; on margin it is charged by a formula that moves with the stock, as the [buying power post](/blog/options-buying-power-requirement) shows. How a firm combines that with the call spread's requirement varies.
 - **Early assignment.** Either short leg can be assigned at any time before expiration, most often when it is deep in the money, which leaves shares, or a short share position, in the account ahead of the rest.
 
+Related: [naked put vs cash-secured put](/blog/naked-put-vs-cash-secured-put) holds the same 48 put both ways on one account, with its margin requirement priced at 50 and after a gap to 42.
+
 ## Frequently asked questions
 
 - **What is the max loss on a jade lizard?** On the example, $4,644 if XYZ goes to zero: the 48 strike less the 1.56 credit, times 100. At expiration, with the stock above 53, the result is +$56 before fees. Fees, or an early assignment of the short call, can change it.
