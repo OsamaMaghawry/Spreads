@@ -48,6 +48,8 @@ neither is [uncovered](/blog/naked-call-risk), and brokers generally restrict it
 accounts, while spreads are often available in more account types. Each broker
 sets its own rules, so it is worth reading them rather than assuming.
 
+Related: a [call ratio spread](/blog/call-ratio-spread) commonly sells two calls against one long call, so one short call is uncovered and the loss above its upper break-even has no cap.
+
 The two calls work against each other after the fill. As the stock rises
 through the short strike the obligation gets more expensive, and the right
 above it gets more valuable too, so each dollar the short call loses is partly
