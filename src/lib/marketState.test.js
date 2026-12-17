@@ -269,3 +269,47 @@ test("Hurst exponent and autocorrelation read the regime of known series", async
   assert.equal(hurst(walk, 200, 20)[198], null);
   assert.equal(autocorr(walk, 1, 100)[100], null);
 });
+
+// W51-F1 (trading audit 2026-W51): flow saved for one UTC day of the session
+// but not the next was joined as zero buying and zero selling, so the panel
+// read a balanced tape and gave a direction and a "don't fight it" flag.
+test("flow missing for one UTC day of the session is not read as balanced flow", () => {
+  const minutes = [];
+  // Tue 17 Nov 18:00 to Wed 18 Nov 11:00 New York: crosses 00:00 UTC (19:00 New York).
+  for (let t = ny(-6, 0), i = 0; t < ny(11, 0); t += 60, i++) minutes.push({ time: t, open: 100 + i * 0.1, high: 100.5 + i * 0.1, low: 99.5 + i * 0.1, close: 100 + i * 0.1, volume: 100 });
+  const firstUtcDay = Date.UTC(2026, 10, 18) / 1000;
+  // Flow saved only for 17 Nov UTC (18:00 to 19:00 New York).
+  const flow = minutes.filter((m) => m.time < firstUtcDay).map((m) => ({ time: m.time, buy: 50, sell: 50 }));
+  const { bars } = sessionBars(minutes, flow, ny(11, 0));
+  const s = marketReader(bars, null).at();
+  assert.equal(s.flowSeen, false);
+  assert.equal(s.flag, null);
+  assert.equal(s.shift, null);
+  assert.notEqual(s.lean.note, "Nothing unusual in the last hour.");
+  // The same session with every day's flow is read.
+  const all = minutes.map((m) => ({ time: m.time, buy: 50, sell: 50 }));
+  assert.equal(marketReader(sessionBars(minutes, all, ny(11, 0)).bars, null).at().flowSeen, true);
+});
+
+// W51-F2: with no flow the control chips were price-only verdicts, coloured,
+// under a card that says control needs one-sided volume.
+test("without flow every control timeframe is not known", () => {
+  const s = marketReader(session(OPEN, 40, (i) => ({ c: 100 + i * 2, b: 0, s: 0 })), null).at();
+  assert.equal(s.flowSeen, false);
+  assert.ok(s.tf.every((c) => c.kind === null && c.label === "Not known"));
+});
+
+// W51-F3: no volume in the prior session drew POC, VAH and VAL at the lowest close.
+test("priorLevels: no volume gives no value area", () => {
+  const L = priorLevels([{ h: 101, l: 99, c: 100, v: 0 }, { h: 121, l: 119, c: 120, v: 0 }, { h: 111, l: 109, c: 110, v: 0 }]);
+  assert.equal(L.pdh, 121);
+  assert.equal(L.pdl, 99);
+  assert.equal(L.poc, null);
+  assert.equal(L.vah, null);
+  assert.equal(L.val, null);
+  // The reader then gives no value verdict and no level line from it.
+  const r = marketReader(session(OPEN, 40, (i) => ({ c: 100 + i })), L);
+  assert.equal(r.at().value, null);
+  assert.ok(r.levels().every(([, p]) => Number.isFinite(p)));
+  assert.ok([r.at().above, r.at().below].every((x) => !x || Number.isFinite(x[1])));
+});

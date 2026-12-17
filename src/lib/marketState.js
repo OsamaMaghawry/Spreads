@@ -51,7 +51,7 @@ export function sessionBars(minutes, flow, cursor) {
   }
   const join = (m) => {
     const f = byT.get(m.time);
-    return { t: m.time, o: m.open, h: m.high, l: m.low, c: m.close, v: m.volume || 0, b: f?.buy || 0, s: f?.sell || 0, m: nyClock(m.time).minutes };
+    return { t: m.time, o: m.open, h: m.high, l: m.low, c: m.close, v: m.volume || 0, b: f?.buy || 0, s: f?.sell || 0, f: !!f, m: nyClock(m.time).minutes };
   };
   prior = prior.reverse().map((m) => ({ t: m.time, h: m.high, l: m.low, c: m.close, v: m.volume || 0 }));
   return { day, bars: today.reverse().map(join), prior };
@@ -60,6 +60,7 @@ export function sessionBars(minutes, flow, cursor) {
 /** The prior session's high, low and volume profile (volume at each close, by the tick; 70% value area), as in the research. */
 export function priorLevels(prior) {
   if (!prior?.length) return null;
+  const pdh = Math.max(...prior.map((b) => b.h)), pdl = Math.min(...prior.map((b) => b.l));
   const px = prior.map((b) => Math.round(b.c / TICK));
   const lo = Math.min(...px);
   const hist = new Array(Math.max(...px) - lo + 1).fill(0);
@@ -67,6 +68,8 @@ export function priorLevels(prior) {
   let poc = 0;
   for (let k = 1; k < hist.length; k++) if (hist[k] > hist[poc]) poc = k;
   const tot = hist.reduce((a, x) => a + x, 0);
+  // No volume, no profile: never a value area at the lowest close (W51-F3).
+  if (!(tot > 0)) return { pdh, pdl, poc: null, vah: null, val: null };
   let a = poc, z = poc, acc = hist[poc];
   while (acc < 0.7 * tot && (a > 0 || z < hist.length - 1)) {
     const up = z + 1 < hist.length ? hist[z + 1] : -1;
@@ -74,7 +77,7 @@ export function priorLevels(prior) {
     if (up >= dn) { z += 1; acc += up; } else { a -= 1; acc += dn; }
   }
   return {
-    pdh: Math.max(...prior.map((b) => b.h)), pdl: Math.min(...prior.map((b) => b.l)),
+    pdh, pdl,
     poc: (poc + lo) * TICK, vah: (z + lo) * TICK, val: (a + lo) * TICK
   };
 }
@@ -107,7 +110,14 @@ export function marketReader(B, L) {
   const on = rth0 > 0 ? B.slice(0, rth0) : [];
   const ONH = on.length ? Math.max(...on.map((x) => x.h)) : null;
   const ONL = on.length ? Math.min(...on.map((x) => x.l)) : null;
-  const flowSeen = B.some((x) => x.b + x.s > 0);
+  // Flow is saved by the UTC day, and a session spans two. A day not saved,
+  // not read or not ready is joined as zeros, which would read as a balanced
+  // tape (W51-F1): flow counts as seen only when every UTC day of the session
+  // has some.
+  const hasFlow = (x) => (x.f ?? x.b + x.s > 0);
+  const flowDays = new Map();
+  for (const x of B) { const d = Math.floor(x.t / 86400); flowDays.set(d, flowDays.get(d) || hasFlow(x)); }
+  const flowSeen = N > 0 && [...flowDays.values()].every(Boolean);
 
   const avgRange = (k) => { const a = Math.max(0, k - 29); let s = 0; for (let i = a; i <= k; i++) s += B[i].h - B[i].l; return Math.max(0.25, s / (k + 1 - a)); };
   const ctlMemo = new Map();
@@ -362,7 +372,7 @@ export function marketReader(B, L) {
     }
     const sum = items.reduce((a, it) => a + it.d, 0);
     const side = !items.length ? null : sum > 0 ? "buy" : sum < 0 ? "sell" : "mixed";
-    return { side, items, note: items.length ? null : "Nothing unusual in the last hour." };
+    return { side, items, note: items.length ? null : flowSeen ? "Nothing unusual in the last hour." : "Order flow not read: only a stretched run is judged." };
   }
 
   function dots(k) {
@@ -396,9 +406,10 @@ export function marketReader(B, L) {
     if (flowSeen && Math.min(...last3.map((b) => b.l)) <= sessLo && c15.imb > was.imb + 0.06 && c15.imb > -0.05) exh = { title: "Sellers fading at the low", text: `New low, but selling behind it fell from ${(-was.imb * 100).toFixed(0)}% to ${(-c15.imb * 100).toFixed(0)}% net`, bias: 1 };
     const trap = flowSeen ? trapped(k) : null;
     const vw = vwap[k], dv = x.c - vw;
-    const value = !L ? null : x.c > L.vah ? "above yesterday's value" : x.c < L.val ? "below yesterday's value" : "inside yesterday's value";
+    const hasVa = !!L && Number.isFinite(L.vah) && Number.isFinite(L.val);
+    const value = !hasVa ? null : x.c > L.vah ? "above yesterday's value" : x.c < L.val ? "below yesterday's value" : "inside yesterday's value";
     const lv = [["VWAP", vw], ["today's high", sessHi], ["today's low", sessLo]];
-    if (L) lv.push(["prior high", L.pdh], ["prior low", L.pdl], ["prior POC", L.poc], ["prior VAH", L.vah], ["prior VAL", L.val]);
+    if (L) lv.push(...[["prior high", L.pdh], ["prior low", L.pdl], ["prior POC", L.poc], ["prior VAH", L.vah], ["prior VAL", L.val]].filter(([, p]) => Number.isFinite(p)));
     if (rth0 > 30 && k >= rth0) lv.push(["overnight high", ONH], ["overnight low", ONL]);
     const above = lv.filter(([, p]) => p > x.c + 1).sort((a, b) => a[1] - b[1])[0];
     const below = lv.filter(([, p]) => p < x.c - 1).sort((a, b) => b[1] - a[1])[0];
@@ -414,8 +425,10 @@ export function marketReader(B, L) {
     } else if (x.m < 570 || x.m >= 1020) day = "Day type is read in New York hours";
     // Agreement: which side the readouts favour.
     const votes = tf.map((c) => (Math.abs(c.score) > 0.2 ? sign(c.score) : 0));
-    votes.push(sign(dv), !L ? 0 : x.c > L.vah ? 1 : x.c < L.val ? -1 : 0, trap ? trap.bias : 0, exh ? exh.bias : 0);
+    votes.push(sign(dv), !hasVa ? 0 : x.c > L.vah ? 1 : x.c < L.val ? -1 : 0, trap ? trap.bias : 0, exh ? exh.bias : 0);
     const bulls = votes.filter((v) => v > 0).length, bears = votes.filter((v) => v < 0).length;
+    // Without flow the control chips are price only: not known (W51-F2).
+    if (!flowSeen) tf.forEach((c, i) => { tf[i] = { ...c, kind: null, strength: "", label: "Not known" }; });
     const flag = !flowSeen ? null : bears >= 5 && now.kind === "sell" && !c15.absorbed ? "sell" : bulls >= 5 && now.kind === "buy" && !c15.absorbed ? "buy" : null;
     const feed = [];
     for (let j = k; j >= Math.max(0, k - 240) && feed.length < 6; j--) if (st[j].note) feed.push(st[j].note);
@@ -444,7 +457,7 @@ export function marketReader(B, L) {
   const ribbon = (k = N - 1) => { ensure(k); return B.slice(0, k + 1).map((x, j) => ({ time: x.t, kind: control(j, 15).absorbed ? "absorbed" : st[j].kind })); };
   const levels = () => {
     const out = [];
-    if (L) out.push(["Prior high", L.pdh], ["Prior low", L.pdl], ["Prior POC", L.poc], ["Prior VAH", L.vah], ["Prior VAL", L.val]);
+    if (L) out.push(...[["Prior high", L.pdh], ["Prior low", L.pdl], ["Prior POC", L.poc], ["Prior VAH", L.vah], ["Prior VAL", L.val]].filter(([, p]) => Number.isFinite(p)));
     if (rth0 > 30 && N > rth0) out.push(["Overnight high", ONH], ["Overnight low", ONL]);
     return out;
   };

@@ -102,6 +102,7 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
         )) : <Note>Notes appear as the market changes.</Note>}
       </Card>
       <Card title="Who is in control" tip="Gaining control: one side ahead but the other still pushing back. In control: price moving their way faster than usual, with one-sided volume behind it.">
+        {!s.flowSeen ? <Note>No order flow: control not read.</Note> : (<>
         <div className="grid grid-cols-4 gap-1">
           {s.tf.map((c) => (
             <div key={c.name} className="rounded px-1 py-1 text-center text-[11px] font-semibold leading-tight text-white" style={{ background: TONE[toneOf(c)] }}>
@@ -111,6 +112,7 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
         </div>
         <Meter from={c15.score >= 0 ? 50 : 50 - mw} width={mw} color={TONE[toneOf(c15)]} />
         <Note>15 min: {Math.abs(c15.imb) < 0.005 ? "buying and selling even" : `${Math.abs(c15.imb * 100).toFixed(0)}% net ${c15.imb > 0 ? "buying" : "selling"}`}, price {signed(c15.move)} pts</Note>
+        </>)}
       </Card>
       <button type="button" onClick={() => setMore((v) => !v)} className="self-start text-[11px] font-medium text-slate-600 underline-offset-2 hover:underline">
         {more ? "Fewer readouts" : "Pressure, absorption, traps, location, session"}</button>
