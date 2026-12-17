@@ -300,3 +300,16 @@ test("developing value area indicator: five lines that break between sessions; t
   assert.equal(wide.lines[4].data[0].value, (vah + val) / 2 - 65);
   assert.equal(indicatorSeries({ ...x, params: { ...x.params, half: "" } }, bars, () => 0).lines[3].data.filter((q) => "value" in q).length, 0);
 });
+
+// W51-F4a (trading audit 2026-W51): at the shortest window the slope fit gave
+// values outside 0..1 (down to -2 on a random walk), tinted "Mean-reverting".
+test("Hurst: no reading outside 0 to 1", async () => {
+  const { hurst } = await import("./indicators.js");
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const closes = [100];
+  for (let i = 1; i < 3000; i++) closes.push(closes[i - 1] * Math.exp((rnd() + rnd() + rnd() - 1.5) * 0.002));
+  const h = hurst(closes, 16, 20);
+  assert.ok(h.some((v) => v !== null));
+  assert.ok(h.every((v) => v === null || (v >= 0 && v <= 1)));
+});

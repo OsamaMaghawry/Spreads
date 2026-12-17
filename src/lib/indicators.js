@@ -1033,7 +1033,9 @@ export function hurst(closes, n, maxLag) {
     const my = ly.reduce((a, v) => a + v, 0) / ly.length;
     let sxy = 0;
     for (let i = 0; i < lx.length; i++) sxy += (lx[i] - mx) * (ly[i] - my);
-    out[end] = sxy / sxx;
+    // A slope outside 0..1 is not a Hurst exponent; it is withheld (W51-F4a).
+    const h = sxy / sxx;
+    out[end] = h >= 0 && h <= 1 ? h : null;
   }
   return out;
 }
