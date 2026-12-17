@@ -1,7 +1,7 @@
 ---
 title: "LEAPS position sizing: premium, exposure and what each contract adds"
 slug: leaps-position-sizing
-search_title: "LEAPS Position Sizing: Premium, Delta Exposure, Notional"
+search_title: "LEAPS Position Sizing: Why Percent of Account Rules Disagree"
 excerpt: One LEAPS contract has three sizes at once: the premium paid, the share exposure its delta implies, and the notional it controls. Sizing a position means knowing which one you are counting.
 meta_description: "LEAPS position sizing on one hypothetical call: premium paid, delta-adjusted exposure and notional, and why percent-of-account rules disagree."
 author: Osama Safwat Maghawry

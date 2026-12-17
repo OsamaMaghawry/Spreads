@@ -71,6 +71,8 @@ Related: [selling puts to buy stock](/blog/sell-puts-to-buy-stock) covers what h
 
 On the naked put, the $365 loss at $44 is two movements netted: the mark lost 2.35 of time value, and the gap added 6.00 of intrinsic value. Each dollar lower on the open adds roughly another $100 per contract, all the way down. A short put is the same position naked in a [margin account](/blog/options-buying-power-requirement), where the broker holds collateral against the loss, or [cash-secured](/blog/cash-secured-put-explained) with $5,000 set aside; the cash pays for shares if assigned and does not change the loss.
 
+Related: [naked put vs cash-secured put](/blog/naked-put-vs-cash-secured-put) holds one 48 put both ways, with the same maximum loss and a different amount set aside.
+
 On the spread, the gap added intrinsic value to both legs: 6.00 on the short put and 4.00 on the long, a net of 2.00, which is the full width. The spread's mark of 1.95 sits just under that because the long 48 put, being less deep in the money, holds slightly more time value than the short 50 put. The $104 mark loss is already close to the $109 the [max loss post](/blog/credit-spread-max-loss) formula gives: ($2.00 − $0.91) × 100.
 
 ![At expiration a hypothetical naked 50 put sold for 2.36 keeps losing as the stock falls, while a 50/48 put spread sold for 0.91 stops at a 1.09 loss below 48, and a gap to 44 lands below both strikes.](/assets/blog/earnings-gap-naked-vs-spread.svg)
