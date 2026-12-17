@@ -128,8 +128,8 @@ export function MarketStateCards({ s, base, phone = false, onClose = undefined }
           <Note>{fc.absorption.text}</Note>
         </Card>
         <Card title="Trapped traders">
-          <Big color={s.trap ? TONE.warn : undefined}>{s.trap ? `${s.trap.side} trapped ${s.trap.side === "Buyers" ? "above" : "below"} ${fmt(s.trap.price)}` : "None in the last hour"}</Big>
-          <Note>{s.trap ? `Heavy ${s.trap.side.toLowerCase()} at ${etTime(s.trap.at)}, then price went straight back through them` : "Heavy one-sided minutes that failed show here"}</Note>
+          <Big color={s.trap ? TONE.warn : undefined}>{s.trap ? `${s.trap.side} trapped ${s.trap.side === "Buyers" ? "above" : "below"} ${fmt(s.trap.price)}` : fc.trap.title}</Big>
+          <Note>{s.trap ? `Heavy ${s.trap.side.toLowerCase()} at ${etTime(s.trap.at)}, then price went straight back through them` : fc.trap.text}</Note>
         </Card>
         <Card title="Location and room">
           <Big>{s.dv >= 0 ? "Above" : "Below"} VWAP{s.value ? `, ${s.value}` : ""}</Big>

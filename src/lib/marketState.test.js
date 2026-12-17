@@ -335,3 +335,23 @@ test("with flow the pressure and absorption cards keep their readings", () => {
   assert.equal(r.absorption.title, "None right now");
   assert.equal(r.absorption.text, "Effort and result agree");
 });
+
+// Queue 2026-12-17 (F2 sibling, third card): with no flow, "Trapped traders"
+// said "None in the last hour", a flow verdict read from zeros.
+test("without flow the trapped-traders card says flow was not read", () => {
+  const s = marketReader(session(OPEN, 40, (i) => ({ c: 100 + i * 2, b: 0, s: 0 })), null).at();
+  assert.equal(s.flowSeen, false);
+  const r = flowCards(s);
+  assert.equal(r.trap.title, "Not read");
+  assert.equal(r.trap.text, "No order flow: trapped traders are not read");
+  assert.equal(r.trap.warn, false);
+});
+
+test("with flow and no trap the trapped-traders card keeps its reading", () => {
+  const s = marketReader(session(OPEN, 40, () => ({ c: 100, b: 50, s: 50 })), null).at();
+  assert.equal(s.flowSeen, true);
+  assert.equal(s.trap, null);
+  const r = flowCards(s);
+  assert.equal(r.trap.title, "None in the last hour");
+  assert.equal(r.trap.text, "Heavy one-sided minutes that failed show here");
+});

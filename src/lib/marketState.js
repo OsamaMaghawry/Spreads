@@ -470,6 +470,8 @@ const signedPts = (x) => `${x >= 0 ? "+" : ""}${Number(x).toLocaleString("en-US"
  * The Pressure note and the Absorption card's words for a reading `s` from
  * marketReader().at(). Without order flow, buy/sell imbalance is zero from
  * zeros, not from a balanced tape, so neither card gives a flow verdict.
+ * `trap` is the Trapped traders card's words when no trap is shown (the card
+ * renders a found trap itself); without flow, "none" would be read from zeros.
  */
 export function flowCards(s) {
   const c15 = s.c15;
@@ -478,6 +480,7 @@ export function flowCards(s) {
     return {
       pressure: `No order flow: who is hitting harder is not read; ${price}`,
       absorption: { title: "Not read", text: "No order flow: absorption and exhaustion are not read", warn: false },
+      trap: { title: "Not read", text: "No order flow: trapped traders are not read", warn: false },
     };
   }
   return {
@@ -487,5 +490,6 @@ export function flowCards(s) {
       text: c15.absorbed ? `Heavy ${c15.pusher.toLowerCase()} but price ${signedPts(c15.move)} pts in 15 min` : s.exh ? s.exh.text : "Effort and result agree",
       warn: Boolean(c15.absorbed || s.exh),
     },
+    trap: s.trap ? null : { title: "None in the last hour", text: "Heavy one-sided minutes that failed show here", warn: false },
   };
 }
