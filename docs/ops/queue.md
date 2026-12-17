@@ -657,7 +657,7 @@ silence there is not clearance. All of it is still open:
   +      return { flow: flowMap(kept), missing, unread };
   (caller) let noFlow = 0, unread = 0; ... unread = got.unread; ... note adds `${unread} day(s) of CME trades could not be read`
   ```
-- [open] 2026-12-17 · duty engineer (15:03) · **F2 sibling, third card: with no order flow, "Trapped traders" still says "None in the last hour".** `src/lib/marketState.js:407` sets `trap` to null when `flowSeen` is false, and `MarketStatePanel.jsx` ("Trapped traders") then prints "None in the last hour", a flow verdict from zeros. Not folded into aa796fdb to keep that fix to the two cards the ticket named. Fix: same as aa796fdb, "No order flow: not read" when `!s.flowSeen`, with a library test.
+- [fixed 4ce85d35] 2026-12-17 · duty engineer (15:03) · **F2 sibling, third card: with no order flow, "Trapped traders" still says "None in the last hour".** `src/lib/marketState.js:407` sets `trap` to null when `flowSeen` is false, and `MarketStatePanel.jsx` ("Trapped traders") then prints "None in the last hour", a flow verdict from zeros. Not folded into aa796fdb to keep that fix to the two cards the ticket named. Fix: same as aa796fdb, "No order flow: not read" when `!s.flowSeen`, with a library test.
 
 
 ## Fixed
