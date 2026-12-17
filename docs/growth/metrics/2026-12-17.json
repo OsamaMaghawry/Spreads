@@ -1,0 +1,393 @@
+{
+  "day": "2026-12-17",
+  "search": {
+    "site": "sc-domain:deltamint.app",
+    "window": {
+      "start": "2026-11-17",
+      "end": "2026-12-14"
+    },
+    "lastDay": {
+      "clicks": 0,
+      "impressions": 2
+    },
+    "last28": {
+      "clicks": 1,
+      "impressions": 60,
+      "ctr": 0.016666666666666666,
+      "position": 61
+    },
+    "topQueries": [
+      {
+        "query": "account rolling",
+        "clicks": 0,
+        "impressions": 2,
+        "position": 66
+      },
+      {
+        "query": "day trade buying power",
+        "clicks": 0,
+        "impressions": 1,
+        "position": 56
+      },
+      {
+        "query": "how do you roll an option",
+        "clicks": 0,
+        "impressions": 1,
+        "position": 81
+      },
+      {
+        "query": "how iv affects options pricing",
+        "clicks": 0,
+        "impressions": 1,
+        "position": 60
+      },
+      {
+        "query": "how to roll an option",
+        "clicks": 0,
+        "impressions": 1,
+        "position": 78
+      },
+      {
+        "query": "intraday buying power",
+        "clicks": 0,
+        "impressions": 1,
+        "position": 39
+      },
+      {
+        "query": "mint76630",
+        "clicks": 0,
+        "impressions": 1,
+        "position": 99
+      },
+      {
+        "query": "net credit calculator",
+        "clicks": 0,
+        "impressions": 1,
+        "position": 16
+      },
+      {
+        "query": "option buying power",
+        "clicks": 0,
+        "impressions": 1,
+        "position": 76
+      },
+      {
+        "query": "options buying power",
+        "clicks": 0,
+        "impressions": 1,
+        "position": 75
+      },
+      {
+        "query": "options roll over",
+        "clicks": 0,
+        "impressions": 1,
+        "position": 91
+      },
+      {
+        "query": "rolling stock trading",
+        "clicks": 0,
+        "impressions": 3,
+        "position": 76
+      },
+      {
+        "query": "rolling tariff meaning",
+        "clicks": 0,
+        "impressions": 3,
+        "position": 82.3
+      },
+      {
+        "query": "standard equity option contract represents 100 shares occ",
+        "clicks": 0,
+        "impressions": 1,
+        "position": 78
+      },
+      {
+        "query": "what is options roll over",
+        "clicks": 0,
+        "impressions": 1,
+        "position": 95
+      }
+    ],
+    "topPages": [
+      {
+        "page": "https://deltamint.app/",
+        "clicks": 1,
+        "impressions": 7
+      },
+      {
+        "page": "https://deltamint.app/blog/assignment-risk-credit-spread",
+        "clicks": 0,
+        "impressions": 2
+      },
+      {
+        "page": "https://deltamint.app/blog/calendar-spread-explained",
+        "clicks": 0,
+        "impressions": 1
+      },
+      {
+        "page": "https://deltamint.app/blog/covered-call-after-assignment",
+        "clicks": 0,
+        "impressions": 2
+      },
+      {
+        "page": "https://deltamint.app/blog/covered-call-dividend-risk-assignment",
+        "clicks": 0,
+        "impressions": 5
+      },
+      {
+        "page": "https://deltamint.app/blog/implied-volatility-options-explained",
+        "clicks": 0,
+        "impressions": 3
+      },
+      {
+        "page": "https://deltamint.app/blog/option-assignment-what-happens",
+        "clicks": 0,
+        "impressions": 2
+      },
+      {
+        "page": "https://deltamint.app/blog/options-buying-power-requirement",
+        "clicks": 0,
+        "impressions": 8
+      },
+      {
+        "page": "https://deltamint.app/blog/options-limit-order-not-filling",
+        "clicks": 0,
+        "impressions": 1
+      },
+      {
+        "page": "https://deltamint.app/blog/rolling-options-explained",
+        "clicks": 0,
+        "impressions": 25
+      },
+      {
+        "page": "https://deltamint.app/blog/what-happens-options-expiration",
+        "clicks": 0,
+        "impressions": 1
+      },
+      {
+        "page": "https://deltamint.app/blog/what-is-an-options-contract",
+        "clicks": 0,
+        "impressions": 1
+      },
+      {
+        "page": "https://deltamint.app/tools/early-assignment-calculator",
+        "clicks": 0,
+        "impressions": 1
+      },
+      {
+        "page": "https://deltamint.app/tools/option-roll-calculator",
+        "clicks": 0,
+        "impressions": 1
+      }
+    ]
+  },
+  "indexing": {
+    "sitemap": "https://deltamint.app/sitemap.xml",
+    "checked": 110,
+    "indexed": 77,
+    "notIndexed": [
+      {
+        "url": "https://deltamint.app/blog/investing",
+        "coverage": "URL is unknown to Google",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/naked-put-vs-cash-secured-put",
+        "coverage": "URL is unknown to Google",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/jade-lizard",
+        "coverage": "URL is unknown to Google",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/call-ratio-spread",
+        "coverage": "URL is unknown to Google",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/option-vega-explained",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/double-calendar-spread",
+        "coverage": "URL is unknown to Google",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/not-enough-buying-power-options",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/covered-call-vs-cash-secured-put",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/exercise-vs-sell-to-close",
+        "coverage": "URL is unknown to Google",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/open-interest-vs-volume-options",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/bear-put-spread",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/long-strangle-vs-long-straddle",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/0dte-options-expiration-settlement",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/short-strangle-vs-iron-condor",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/broken-wing-butterfly",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/long-call-butterfly",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/pin-risk-options-expiration",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/long-straddle-break-even",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/bull-call-spread-explained",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/expected-move-options",
+        "coverage": "URL is unknown to Google",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/put-call-parity",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/options-approval-levels",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/iron-butterfly-explained",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/debit-spread-vs-credit-spread",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/options-screener-limitations",
+        "coverage": "URL is unknown to Google",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/annualized-return-options-small-sample",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/credit-spread-premium-capture",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/options-win-rate-misleading",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/capital-at-risk-options-portfolio",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/sell-puts-to-buy-stock",
+        "coverage": "URL is unknown to Google",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/pmcc-vs-covered-call",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/stock-replacement-strategy",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      },
+      {
+        "url": "https://deltamint.app/blog/leaps-options-explained",
+        "coverage": "Discovered - currently not indexed",
+        "lastCrawl": null
+      }
+    ],
+    "canonicalMismatch": []
+  },
+  "submission": {
+    "google": {
+      "submitted": false,
+      "error": "Search Console refused (403). Give deltamint-metrics@deltamint-metrics.iam.gserviceaccount.com \"Full\" permission: Search Console → Settings → Users and permissions.",
+      "google": {
+        "known": true,
+        "lastSubmitted": "2026-09-12T13:22:05.660Z",
+        "lastDownloaded": "2026-12-14T18:12:21.432Z",
+        "isPending": false,
+        "errors": 0,
+        "warnings": 0,
+        "submittedUrls": 107
+      }
+    },
+    "indexNow": {
+      "sent": 1,
+      "status": 200,
+      "urls": [
+        "https://deltamint.app/blog/naked-put-vs-cash-secured-put"
+      ]
+    }
+  },
+  "analytics": {
+    "unavailable": "ga4 not configured"
+  },
+  "funnel": {
+    "signedUp": 4,
+    "signedUpLast7": 0,
+    "connected": 4,
+    "traded": 4,
+    "tradedLive": 2,
+    "paying": 0,
+    "bySource": {
+      "unknown": 4
+    }
+  }
+}
