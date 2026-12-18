@@ -52,6 +52,8 @@ Related: [short strangle vs iron condor](/blog/short-strangle-vs-iron-condor) se
 
 Related: the [call ratio spread](/blog/call-ratio-spread) post adds one uncovered call to a bull call spread on one hypothetical chain, and shows the loss above its upper break-even growing without a cap.
 
+Related: a [jade lizard](/blog/jade-lizard) sells a call with a higher call bought in the same order, plus a short put, so the call side is a spread while both calls are held. That post covers what an assignment between the two call strikes leaves behind.
+
 ## How does a covered call or call spread become naked?
 
 Five ordinary trades do it, and none is a decision to sell a naked call. Each is a routine step, taken in an order that leaves the short call alone for a while, or for good.

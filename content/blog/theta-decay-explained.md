@@ -149,6 +149,8 @@ of whatever is there right now, not a fixed amount set at the trade.
 
 Related: a [calendar spread](/blog/calendar-spread-explained) holds a short and a long option with different expirations, so the two legs decay at different rates. A [diagonal spread](/blog/diagonal-spread-explained) adds different strikes to that mix.
 
+Related: a [double calendar spread](/blog/double-calendar-spread) holds two calendars at once, one on a put below the stock and one on a call above it.
+
 ## Is theta decay free money?
 
 No, and the framing is worth being precise about. Theta describes an

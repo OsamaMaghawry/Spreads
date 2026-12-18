@@ -3,7 +3,7 @@ title: "Put credit spread explained: width, credit and the fill"
 slug: put-credit-spread-explained
 excerpt: A put credit spread sells one put and buys a cheaper one below it, so the account is paid at the fill and the loss is capped at the strikes' gap less that credit.
 meta_description: Put credit spread (bull put spread) explained on one hypothetical chain: the credit, the max loss, the break-even, and what width changes.
-search_title: Put Credit Spread Explained: Max Loss and Break-Even
+search_title: "Put Credit Spread (Bull Put Spread) Explained With Example"
 author: Osama Safwat Maghawry
 category: income
 series_order: 18
