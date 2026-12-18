@@ -1,0 +1,42 @@
+<svg viewBox="0 0 720 420" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Bar chart of rho for one hypothetical at-the-money XYZ 50 call and 50 put, stock at 50, 40 percent implied volatility, 4 percent interest, in dollars per contract for one point of interest rate. The call bars rise above zero and the put bars fall below it, both growing with time left: call about 2.00 and put about minus 2.09 at 30 days, 5.86 and minus 6.35 at 90 days, 11.41 and minus 12.76 at 180 days, 22.11 and minus 25.93 at one year, and 40.96 and minus 51.35 at two years.">
+  <rect width="720" height="420" fill="#FFFFFF"/>
+  <text x="360" y="32" font-size="17" font-weight="600" text-anchor="middle" fill="#14151C">Rho per contract, per rate point</text>
+  <rect x="250" y="46" width="14" height="14" rx="2" fill="#2E8B5F"/><text x="270" y="58" font-size="13" fill="#767B8E">50 call</text>
+  <rect x="380" y="46" width="14" height="14" rx="2" fill="#B4485C"/><text x="400" y="58" font-size="13" fill="#767B8E">50 put</text>
+  <line x1="80" y1="100.0" x2="690" y2="100.0" stroke="#E6E8EF" stroke-width="1"/>
+  <text x="70" y="105.0" font-size="13" text-anchor="end" fill="#767B8E">$40</text>
+  <line x1="80" y1="148.0" x2="690" y2="148.0" stroke="#E6E8EF" stroke-width="1"/>
+  <text x="70" y="153.0" font-size="13" text-anchor="end" fill="#767B8E">$20</text>
+  <line x1="80" y1="244.0" x2="690" y2="244.0" stroke="#E6E8EF" stroke-width="1"/>
+  <text x="70" y="249.0" font-size="13" text-anchor="end" fill="#767B8E">-$20</text>
+  <line x1="80" y1="292.0" x2="690" y2="292.0" stroke="#E6E8EF" stroke-width="1"/>
+  <text x="70" y="297.0" font-size="13" text-anchor="end" fill="#767B8E">-$40</text>
+  <text x="70" y="201" font-size="13" text-anchor="end" fill="#767B8E">$0</text>
+  <rect x="100" y="191.2" width="38" height="4.8" rx="3" fill="#2E8B5F"/>
+  <text x="119" y="183.2" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">2.00</text>
+  <rect x="142" y="196" width="38" height="5.0" rx="3" fill="#B4485C"/>
+  <text x="161" y="219.0" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">-2.09</text>
+  <text x="140" y="378" font-size="14" text-anchor="middle" fill="#767B8E">30</text>
+  <rect x="222" y="181.9" width="38" height="14.1" rx="3" fill="#2E8B5F"/>
+  <text x="241" y="173.9" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">5.86</text>
+  <rect x="264" y="196" width="38" height="15.2" rx="3" fill="#B4485C"/>
+  <text x="283" y="229.2" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">-6.35</text>
+  <text x="262" y="378" font-size="14" text-anchor="middle" fill="#767B8E">90</text>
+  <rect x="344" y="168.6" width="38" height="27.4" rx="3" fill="#2E8B5F"/>
+  <text x="363" y="160.6" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">11.41</text>
+  <rect x="386" y="196" width="38" height="30.6" rx="3" fill="#B4485C"/>
+  <text x="405" y="244.6" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">-12.76</text>
+  <text x="384" y="378" font-size="14" text-anchor="middle" fill="#767B8E">180</text>
+  <rect x="466" y="142.9" width="38" height="53.1" rx="3" fill="#2E8B5F"/>
+  <text x="485" y="134.9" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">22.11</text>
+  <rect x="508" y="196" width="38" height="62.2" rx="3" fill="#B4485C"/>
+  <text x="527" y="276.2" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">-25.93</text>
+  <text x="506" y="378" font-size="14" text-anchor="middle" fill="#767B8E">365</text>
+  <rect x="588" y="97.7" width="38" height="98.3" rx="3" fill="#2E8B5F"/>
+  <text x="607" y="89.7" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">40.96</text>
+  <rect x="630" y="196" width="38" height="123.2" rx="3" fill="#B4485C"/>
+  <text x="649" y="337.2" font-size="14" font-weight="600" text-anchor="middle" fill="#14151C">-51.35</text>
+  <text x="628" y="378" font-size="14" text-anchor="middle" fill="#767B8E">730</text>
+  <line x1="80" y1="196" x2="690" y2="196" stroke="#14151C" stroke-width="1.5"/>
+  <text x="385" y="404" font-size="14" text-anchor="middle" fill="#767B8E">days to expiration</text>
+</svg>
