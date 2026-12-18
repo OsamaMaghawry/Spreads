@@ -3,6 +3,7 @@
 One line per change that reached `main`. What a user can now do, in plain
 English. Newest first.
 
+- 2026-12-18 · New blog post: option rho explained, with a diagram of rho by days left (`0f457c5c`, published `6af2371a`); three posts got new search titles (put credit spread, hedging cash-secured puts, strike/expiration/premium) and two indexed posts now link to the double calendar and jade lizard posts (`ade18ebb`, published `9dd7e349`). Content only — no product change reached `main` today.
 - 2026-10-06 · New blog post: the diagonal spread explained, with two diagrams comparing it to a calendar spread (`4cef92c`).
 - 2026-09-28 · New blog post: the wheel strategy explained, with two diagrams, and a cross-link from the covered-call post (`9a76e9d`).
 - 2026-09-27 · The Saturday weekly digest no longer goes silent for
