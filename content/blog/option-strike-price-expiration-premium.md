@@ -1,6 +1,6 @@
 ---
 title: "Option strike price, expiration and premium"
-search_title: "Option Strike Price, Expiration and Premium: One Chain Row"
+search_title: "Option Strike Price, Expiration and Premium Explained"
 slug: option-strike-price-expiration-premium
 excerpt: Three numbers describe every listed option - the strike shares would change hands at, the last day the contract exists, and the price of the contract itself.
 meta_description: "The strike price is where shares would change hands, the expiration date is its last day, and the premium is quoted per share. Read off one chain row."
