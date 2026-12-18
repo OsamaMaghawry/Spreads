@@ -52,6 +52,8 @@ Two things move that gap, and both are covered in earlier posts:
 
 Most broad index options, such as SPX, are European-style and cash-settled, so the equation (with the index's dividends) applies without the early-exercise bounds.
 
+Related: [option rho explained](/blog/option-rho-explained) moves the rate from 4% to 5% on one strike and shows this gap widening, by about 0.9 a share on a two-year option.
+
 ## Worked example: parity on a hypothetical XYZ chain is a band, not a line
 
 The hypothetical XYZ trades at $50.00, pays no dividend before expiration, and has options 60 days out. Interest is taken at 4%. These numbers are invented to show the mechanics and say nothing about any result.

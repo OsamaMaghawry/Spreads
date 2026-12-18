@@ -86,6 +86,8 @@ Moving implied volatility five points either way on the 24-month 40 call, the va
 
 On the 24-month call, five points of volatility move the price by 0.87 down and 0.95 up, or about $87 to $95 per contract. On the one-month call it moves by 0.01. This is the part of a LEAPS that a share does not have: with the stock unchanged, a drop in implied volatility lowers its value, and a rise lifts it. As the contract ages, vega shrinks toward zero, so the exposure is front-loaded.
 
+Related: [option rho explained](/blog/option-rho-explained) prices the interest-rate term on a hypothetical two-year at-the-money call, where, on that hypothetical chain, a point of interest moves the two-year model price more than a point of implied volatility does.
+
 ## How a held LEAPS's Greeks change in a year
 
 The numbers above are for one day. A holder lives through all of them. Take one contract of the 24-month 40 call, hold it for a year with XYZ unchanged, and compare:

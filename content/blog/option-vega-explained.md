@@ -96,4 +96,6 @@ On the hypothetical XYZ chain, the 30-day 50 call moved 0.57 for every ten point
 
 Vega joins [delta](/blog/option-delta-explained), [theta](/blog/theta-decay-explained) and [gamma](/blog/gamma-options-meaning) in the [foundations series](/blog/foundations) as the sensitivity to the input the price implies.
 
+Read next: [option rho explained](/blog/option-rho-explained) prices the same chain's 50 call and put at two interest rates.
+
 All figures on this page are hypothetical and are there to show the mechanics. This post is educational and is not investment advice.
