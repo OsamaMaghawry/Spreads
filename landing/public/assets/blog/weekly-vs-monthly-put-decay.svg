@@ -1,0 +1,17 @@
+<svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Hypothetical XYZ 48 put with the stock held at 50 and implied volatility at 40 percent. One 30-day put starts at 1.38 a share and decays in a smooth curve that steepens through its last week and flattens on the final day to zero at day 30. Four 7-day puts each start at 0.36 and fall to zero within a week, drawn as a sawtooth with four expirations at days 7, 14, 21 and 28. The last week of the 30-day put follows the same path as a 7-day put.">
+  <rect width="720" height="340" fill="#FFFFFF"/>
+  <text x="80" y="40" font-size="18" font-weight="600" fill="#14151C">Hypothetical XYZ 48 put, stock flat</text>
+  <line x1="80" y1="290" x2="680" y2="290" stroke="#767B8E" stroke-width="1"/>
+  <line x1="80" y1="80" x2="80" y2="290" stroke="#767B8E" stroke-width="1"/>
+  <path d="M80.0,82.9 L100.0,88.2 L120.0,93.5 L140.0,99.0 L160.0,104.5 L180.0,110.2 L200.0,115.9 L220.0,121.7 L240.0,127.7 L260.0,133.7 L280.0,139.9 L300.0,146.2 L320.0,152.6 L340.0,159.2 L360.0,165.9 L380.0,172.8 L400.0,179.9 L420.0,187.1 L440.0,194.6 L460.0,202.2 L480.0,210.1 L500.0,218.3 L520.0,226.7 L540.0,235.4 L560.0,244.4 L580.0,253.6 L600.0,263.1 L620.0,272.6 L640.0,281.6 L660.0,288.5 L680.0,290.0" fill="none" stroke="#14151C" stroke-width="3"/>
+  <path d="M80.0,235.4 L100.0,244.4 L120.0,253.6 L140.0,263.1 L160.0,272.6 L180.0,281.6 L200.0,288.5 L220.0,290.0 L220.0,235.4 L240.0,244.4 L260.0,253.6 L280.0,263.1 L300.0,272.6 L320.0,281.6 L340.0,288.5 L360.0,290.0 L360.0,235.4 L380.0,244.4 L400.0,253.6 L420.0,263.1 L440.0,272.6 L460.0,281.6 L480.0,288.5 L500.0,290.0 L500.0,235.4 L520.0,244.4 L540.0,253.6 L560.0,263.1 L580.0,272.6 L600.0,281.6 L620.0,288.5 L640.0,290.0" fill="none" stroke="#2E8B5F" stroke-width="3"/>
+  <circle cx="220" cy="290" r="5" fill="#2E8B5F"/>
+  <circle cx="360" cy="290" r="5" fill="#2E8B5F"/>
+  <circle cx="500" cy="290" r="5" fill="#2E8B5F"/>
+  <circle cx="640" cy="290" r="5" fill="#2E8B5F"/>
+  <circle cx="680" cy="290" r="5" fill="#14151C"/>
+  <text x="90" y="76.9" font-size="16" font-weight="600" fill="#14151C">30-day: 1.38</text>
+  <text x="226" y="225.4" font-size="16" font-weight="600" fill="#2E8B5F">7-day: 0.36</text>
+  <text x="80" y="314" font-size="14" text-anchor="middle" fill="#767B8E">day 0</text>
+  <text x="680" y="314" font-size="14" text-anchor="middle" fill="#767B8E">30</text>
+</svg>

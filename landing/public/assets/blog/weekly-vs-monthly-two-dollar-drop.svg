@@ -1,0 +1,18 @@
+<svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', system-ui, sans-serif" role="img" aria-label="Hypothetical XYZ 48 put, priced with the stock at 50 and again the same day at 48. The 7-day put rises from 0.36 to 1.06 a share, almost three times its starting value. The 30-day put rises from 1.38 to 2.19, about 1.6 times. The 30-day put gains more in dollars, the 7-day put far more against its own premium.">
+  <rect width="720" height="300" fill="#FFFFFF"/>
+  <text x="40" y="40" font-size="18" font-weight="600" fill="#14151C">Hypothetical: put value at 50, then at 48</text>
+
+  <text x="140" y="104" font-size="18" font-weight="600" text-anchor="end" fill="#767B8E">7-day</text>
+  <rect x="160" y="78" width="72.8" height="22" rx="3" fill="#767B8E" fill-opacity="0.6"/>
+  <text x="242.8" y="95" font-size="16" font-weight="600" fill="#14151C">0.36</text>
+  <rect x="160" y="106" width="212.1" height="22" rx="3" fill="#B4485C"/>
+  <text x="382.1" y="123" font-size="16" font-weight="600" fill="#B4485C">1.06</text>
+
+  <text x="140" y="214" font-size="18" font-weight="600" text-anchor="end" fill="#767B8E">30-day</text>
+  <rect x="160" y="188" width="276.2" height="22" rx="3" fill="#767B8E" fill-opacity="0.6"/>
+  <text x="446.2" y="205" font-size="16" font-weight="600" fill="#14151C">1.38</text>
+  <rect x="160" y="216" width="439.0" height="22" rx="3" fill="#B4485C"/>
+  <text x="609.0" y="233" font-size="16" font-weight="600" fill="#B4485C">2.19</text>
+
+  <line x1="160" y1="66" x2="160" y2="252" stroke="#767B8E" stroke-width="1"/>
+</svg>
