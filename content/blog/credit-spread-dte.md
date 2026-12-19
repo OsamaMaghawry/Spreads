@@ -80,6 +80,8 @@ The right-hand column is the [net delta](/blog/credit-spread-delta-strike-select
 
 The two tables together are the whole trade-off. A short expiration pays out from a thin credit and punishes the stock arriving at the strike. A long one pays slowly from a thick credit and reacts less sharply to the same arrival. Neither is described as better here, because it depends on what the person running the position is willing to watch.
 
+Related: [weekly vs monthly options](/blog/weekly-vs-monthly-options) prices one put at the same strike with 7 and 30 days left, and sets four weekly fills beside one monthly.
+
 Related: [0DTE options at expiration](/blog/0dte-options-expiration-settlement) follows one hypothetical put spread through the day it expires, once on a cash-settled index and once on a share-settled fund.
 
 ## What a longer or shorter DTE trades on a credit spread
